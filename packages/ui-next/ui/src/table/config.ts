@@ -5,7 +5,24 @@ export const config = {
     animat: true,
     delayHover: 250,
     autoResize: true,
-    loadingConfig: {},
+    // minHeight: null,
+    // keepSource: false,
+    // showOverflow: null,
+    // showHeaderOverflow: null,
+    // showFooterOverflow: null,
+    // resizeInterval: 500,
+    // size: null,
+    // zIndex: null,
+    // stripe: false,
+    // border: false,
+    // round: false,
+    // emptyText: '暂无数据',
+    // emptyRender: {
+    //   name: ''
+    // },
+    // rowConfig: {
+    //   keyField: '_AS_ROW_KEY' // 行数据的唯一主键字段名
+    // },
     resizeConfig: {
       // refreshDelay: 20
     },
@@ -87,6 +104,7 @@ export const config = {
     },
     customConfig: {
       // enabled: false,
+      storeDriver: 'localStorage',
       allowVisible: true,
       allowResizable: true,
       allowFixed: true,
@@ -140,7 +158,7 @@ export const config = {
       destroyOnClose: true,
       multiple: true,
       showIcon: true,
-      maxHeight: 280,
+      maxHeight: 320,
     },
     floatingFilterConfig: {
       // enabled: false
@@ -152,21 +170,20 @@ export const config = {
       parentField: '_AS_ROW_PARENT_KEY',
       childrenField: '_AS_ROW_CHILDREN',
       mapChildrenField: '_AS_ROW_CHILD_LIST',
-      indent: 20,
       showIcon: true,
       maxGroupSize: 4,
       showAggFuncTitle: true,
     },
-    aggregateAccuracyConfig: {},
     treeConfig: {
       padding: true,
       rowField: 'id',
       parentField: 'parentId',
       childrenField: 'children',
       hasChildField: 'hasChild',
-      mapChildrenField: '_X_ROW_CHILD',
-      indent: 20,
+      mapChildrenField: '_AS_ROW_CHILD',
+      // indent: 20,
       showIcon: true,
+      // lineType: 'dashed',
       showRootLine: true,
     },
     expandConfig: {
@@ -208,6 +225,7 @@ export const config = {
     },
     areaConfig: {
       autoClear: true,
+      overlapMode: 'stack',
       selectCellByHeader: true,
       selectCellByBody: true,
       extendDirection: {
@@ -240,24 +258,17 @@ export const config = {
       oSize: 0,
     },
     scrollbarConfig: {
-      // width: 14,
-      // height: 14,
-      x: {
-        // position: 'bottom',
-        visible: true,
-      },
-      y: {
-        // position: 'right',
-        visible: true,
-      },
+      // xConfig: {
+      //   // position: 'bottom',
+      //   // visible: true
+      // },
+      // yConfig: {
+      //   // position: 'right',
+      //   // visible: true
+      // }
     },
     undoRedoHistoryConfig: {
       stackSize: 50,
-    },
-  },
-  grid: {
-    pagerConfig: {
-      enabled: true,
     },
   },
 };

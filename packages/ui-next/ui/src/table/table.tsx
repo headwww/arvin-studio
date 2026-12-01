@@ -142,6 +142,7 @@ import TableFilterPanelComponent from './module/filter/panel';
 import TableMenuPanelComponent from './module/menu/panel';
 import { getCrossTableDragRowInfo } from './store';
 import useStyle from './style';
+import { getTreeNodeLines } from './tree';
 import {
   clearTableAllStatus,
   colToVisible,
@@ -160,6 +161,7 @@ import {
   getColReMaxWidth,
   getColReMinWidth,
   getColumnList,
+  getDefaultConfig,
   getFuncText,
   getLastChildColumn,
   getRefElem,
@@ -173,6 +175,7 @@ import {
   handleRowidOrRow,
   hasChildrenList,
   hasDeepKey,
+  hasEnableConf,
   isEnableConf,
   restoreScrollLocation,
   rowToVisible,
@@ -204,6 +207,8 @@ const {
   interceptor,
   hooks,
   globalResize,
+  useFns,
+  dbUtils,
 } = ArvinStudio;
 const defaults = {
   size: 'medium',
@@ -334,7 +339,8 @@ export const Table = defineComponent<
       (AsTableConstructor & AsTablePrivateMethods) | null
     >('$asTable', null);
 
-    const mergedSize = useSize(computed(() => props.size ?? 'medium'));
+    const computeSize = useSize(computed(() => props.size ?? 'medium'));
+    const { computeIsVScrollbar } = useFns.useVScrollbar(props);
 
     const crossTableDragRowInfo = getCrossTableDragRowInfo();
 
@@ -450,14 +456,6 @@ export const Table = defineComponent<
       ) as AsTablePropTypes.VirtualYConfig & { gt: number };
     });
 
-    const computeVirtualScrollBars = computed(() => {
-      const { overflowX, scrollXLoad, overflowY, scrollYLoad } = reactData;
-      return {
-        x: overflowX && scrollXLoad,
-        y: overflowY && scrollYLoad,
-      };
-    });
-
     const computeScrollbarOpts = computed(() => {
       return Object.assign(
         {},
@@ -469,12 +467,72 @@ export const Table = defineComponent<
 
     const computeScrollbarXOpts = computed(() => {
       const scrollbarOpts = computeScrollbarOpts.value;
-      return Object.assign({}, scrollbarOpts.x, props.scrollbarConfig?.x || {});
+      return Object.assign(
+        {},
+        scrollbarOpts.xConfig,
+        props.scrollbarConfig?.xConfig || {},
+      );
     });
 
     const computeScrollbarYOpts = computed(() => {
       const scrollbarOpts = computeScrollbarOpts.value;
-      return Object.assign({}, scrollbarOpts.y, props.scrollbarConfig?.y || {});
+      return Object.assign(
+        {},
+        scrollbarOpts.yConfig,
+        props.scrollbarConfig?.yConfig || {},
+      );
+    });
+
+    const computeScrollXHeight = computed(() => {
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollbarXOpts = computeScrollbarXOpts.value;
+      return toNumber(
+        getDefaultConfig(
+          getDefaultConfig(scrollbarXOpts.height, scrollbarOpts.height),
+          12,
+        ),
+      );
+    });
+
+    const computeScrollYWidth = computed(() => {
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollbarYOpts = computeScrollbarYOpts.value;
+      return toNumber(
+        getDefaultConfig(
+          getDefaultConfig(scrollbarYOpts.width, scrollbarOpts.width),
+          12,
+        ),
+      );
+    });
+
+    const computeScrollXVisible = computed(() => {
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollbarXOpts = computeScrollbarXOpts.value;
+      return getDefaultConfig(scrollbarXOpts.visible, scrollbarOpts.visible);
+    });
+
+    const computeScrollYVisible = computed(() => {
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollbarYOpts = computeScrollbarYOpts.value;
+      return getDefaultConfig(scrollbarYOpts.visible, scrollbarOpts.visible);
+    });
+
+    const computeScrollXAutoHide = computed(() => {
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollbarXOpts = computeScrollbarXOpts.value;
+      return getDefaultConfig(
+        getDefaultConfig(scrollbarXOpts.autoHide, scrollbarOpts.autoHide),
+        true,
+      );
+    });
+
+    const computeScrollYAutoHide = computed(() => {
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollbarYOpts = computeScrollbarYOpts.value;
+      return getDefaultConfig(
+        getDefaultConfig(scrollbarYOpts.autoHide, scrollbarOpts.autoHide),
+        true,
+      );
     });
 
     const computeScrollbarXToTop = computed(() => {
@@ -485,6 +543,32 @@ export const Table = defineComponent<
     const computeScrollbarYToLeft = computed(() => {
       const scrollbarYOpts = computeScrollbarYOpts.value;
       return scrollbarYOpts.position === 'left';
+    });
+
+    const computeScrollbarWrapperClss = computed(() => {
+      const { yThumbHeight, xThumbWidth } = reactData;
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollbarXToTop = computeScrollbarXToTop.value;
+      const scrollbarYToLeft = computeScrollbarYToLeft.value;
+      const scrollXVisible = computeScrollXVisible.value;
+      const scrollYVisible = computeScrollYVisible.value;
+      return clsx(
+        [
+          `${prefixCls.value}-scrollbar`,
+          'is--virtual',
+          scrollbarOpts.fluentOverlay
+            ? 'is--fluent-overlay'
+            : 'is--default-mode',
+          `ov-x--${scrollXVisible === false ? 'hidden' : 'visible'}`,
+          `ov-y--${scrollYVisible === false ? 'hidden' : 'visible'}`,
+          `sx-pos--${scrollbarXToTop ? 'top' : 'bottom'}`,
+          `sy-pos--${scrollbarYToLeft ? 'left' : 'right'}`,
+        ],
+        {
+          'overflow-y': yThumbHeight,
+          'overflow-x': xThumbWidth,
+        },
+      );
     });
 
     const computeScrollYThreshold = computed(() => {
@@ -501,7 +585,7 @@ export const Table = defineComponent<
     });
 
     const computeDefaultRowHeight = computed(() => {
-      const vSize = mergedSize.value;
+      const vSize = computeSize.value;
       const rowHeightMaps = computeRowHeightMaps.value;
       return rowHeightMaps[vSize || 'medium'] || 18;
     });
@@ -535,6 +619,11 @@ export const Table = defineComponent<
         cellOpts.height = toNumber(cellOpts.height);
       }
       return cellOpts;
+    });
+
+    const computeCellHeitht = computed(() => {
+      const cellOpts = computeCellOpts.value;
+      return cellOpts.height;
     });
 
     const computeHeaderCellOpts = computed(() => {
@@ -596,7 +685,6 @@ export const Table = defineComponent<
     const computeAggregateAccuracyOpts = computed(() => {
       return Object.assign(
         {},
-        config.table.aggregateAccuracyConfig,
         cAggregateAccuracyConfig.value,
         props.aggregateAccuracyConfig,
       );
@@ -1022,6 +1110,16 @@ export const Table = defineComponent<
       ) as AsTablePropTypes.TreeOpts;
     });
 
+    const computeShowTreeLine = computed(() => {
+      const treeOpts = computeTreeOpts.value;
+      return treeOpts.showLine;
+    });
+
+    const computeShowTreeRootLine = computed(() => {
+      const treeOpts = computeTreeOpts.value;
+      return treeOpts.showRootLine;
+    });
+
     const computeEmptyOpts = computed(() => {
       return Object.assign(
         {},
@@ -1033,7 +1131,6 @@ export const Table = defineComponent<
     const computeLoadingOpts = computed(() => {
       return Object.assign(
         { text: locale?.value.loadingText },
-        config.table.loadingConfig,
         cLoadingConfig.value,
         props.loadingConfig,
       ) as AsTablePropTypes.LoadingConfig;
@@ -1236,6 +1333,14 @@ export const Table = defineComponent<
       return false;
     });
 
+    const computeVirtualScrollBars = computed(() => {
+      const { overflowX, scrollXLoad, overflowY, scrollYLoad } = reactData;
+      return {
+        x: overflowX && scrollXLoad,
+        y: overflowY && scrollYLoad,
+      };
+    });
+
     const computeRowGroupFields = computed(() => {
       const aggregateOpts = computeAggregateOpts.value;
       return aggregateOpts.groupFields ?? [];
@@ -1275,10 +1380,10 @@ export const Table = defineComponent<
     const refMaps: AsTablePrivateRef = {
       refElem,
       refTooltip,
-      refTableFilter,
-      refTableMenu,
-      refTableCustom,
       refValidTooltip,
+      refTableFilter,
+      refTableCustom,
+      refTableMenu,
       refTableHeader,
       refTableBody,
       refTableFooter,
@@ -1301,8 +1406,10 @@ export const Table = defineComponent<
     };
 
     const computeMaps: AsTablePrivateComputed = {
-      computeSize: mergedSize,
+      computeSize,
+      computeIsVScrollbar,
       computeTableId,
+      computeTableStyle,
       computeValidOpts,
       computeRowField,
       computeVirtualXOpts,
@@ -1310,8 +1417,15 @@ export const Table = defineComponent<
       computeScrollbarOpts,
       computeScrollbarXOpts,
       computeScrollbarYOpts,
+      computeScrollXHeight,
+      computeScrollYWidth,
+      computeScrollXVisible,
+      computeScrollYVisible,
+      computeScrollXAutoHide,
+      computeScrollYAutoHide,
       computeScrollbarXToTop,
       computeScrollbarYToLeft,
+      computeScrollbarWrapperClss,
       computeColumnOpts,
       computeCurrentColumnOpts,
       computeScrollXThreshold,
@@ -1356,6 +1470,8 @@ export const Table = defineComponent<
       computePrintOpts,
       computeExpandOpts,
       computeTreeOpts,
+      computeShowTreeLine,
+      computeShowTreeRootLine,
       computeEmptyOpts,
       computeLoadingOpts,
       computeCellOffsetWidth,
@@ -1390,8 +1506,27 @@ export const Table = defineComponent<
       getComputeMaps: () => computeMaps,
     } as unknown as AsTableConstructor & AsTableMethods & AsTablePrivateMethods;
 
-    // 暴露表格实例方法，便于通过 ref 调用 openCustom/openFilter 等 API
-    context.expose($asTable);
+    const customStoreDB = dbUtils
+      ? dbUtils.createStore<AsTableDefines.CustomStoreData>(customStorageKey, {
+          driver: computeCustomOpts.value.storeDriver,
+        })
+      : null;
+
+    const {
+      refTrackXElem,
+      refTrackYElem,
+      refThumbXElem,
+      refThumbYElem,
+      updateThumbSize,
+      updateThumbOffset,
+      clickTrackXEvent,
+      clickTrackYEvent,
+      pointerdownThumbXEvent,
+      pointermoveThumbXEvent,
+      cleatPointerThumbEvent,
+      pointerdownThumbYEvent,
+      pointermoveThumbYEvent,
+    } = useFns.useInitVScrollbar($asTable);
 
     const handleKeyField = () => {
       const keyField = computeRowField.value;
@@ -1408,16 +1543,31 @@ export const Table = defineComponent<
     };
 
     const getCustomStorageMap = (id?: string) => {
-      const rest = toStringJSON(localStorage.getItem(customStorageKey) || '');
-      const maps = rest && rest._v === version ? rest : { _v: version };
-      return (id ? maps[id] : maps) || {};
+      if (customStoreDB) {
+        return customStoreDB
+          .getById(id as any)
+          .then((dbRest) => (dbRest ? dbRest.data : {}));
+      }
+
+      // 已废弃，兼容旧版本
+      return new Promise<AsTableDefines.CustomStoreData>((resolve) => {
+        const rest = toStringJSON(localStorage.getItem(customStorageKey) || '');
+        const maps = rest && rest._v === version ? rest : { _v: version };
+        resolve((id ? maps[id] : maps) || {});
+      });
     };
 
     const setCustomStorageMap = (id: string, data: any) => {
-      const maps = getCustomStorageMap();
+      if (customStoreDB) {
+        return customStoreDB.updateById(id, data);
+      }
+
+      // 已废弃，兼容旧版本
+      const rest = toStringJSON(localStorage.getItem(customStorageKey) || '');
+      const maps = rest && rest._v === version ? rest : { _v: version };
       maps[id] = data || undefined;
-      maps._v = version;
       localStorage.setItem(customStorageKey, toJSONString(maps));
+      return Promise.resolve();
     };
 
     const getRecoverRowMaps = (keyMaps: Record<string, any>) => {
@@ -2279,7 +2429,7 @@ export const Table = defineComponent<
           internalData.tableFullGroupData = groupRest.treeData;
           reactData.isRowGroupStatus = true;
           reactData.rowGroupList = aggGroupConfs;
-          $asTable.cacheRowMap(false);
+          $asTable.cacheRowMap(false, false);
         }
         // 如果自定义了顺序
         if (isCustomSort && sortData) {
@@ -2366,10 +2516,9 @@ export const Table = defineComponent<
           log.error('reqProp', ['id']);
           return;
         }
-        const storeData: AsTableDefines.CustomStoreData =
-          getCustomStorageMap(tableId);
-        return restoreStore
-          ? Promise.resolve(
+        return getCustomStorageMap(tableId).then((storeData) => {
+          if (restoreStore) {
+            return Promise.resolve(
               restoreStore({
                 $table: $asTable,
                 id: tableId,
@@ -2383,9 +2532,12 @@ export const Table = defineComponent<
                 }
                 return handleCustomRestore(storeData);
               })
-              .catch((error) => error)
-          : handleCustomRestore(storeData);
+              .catch((error) => error);
+          }
+          return handleCustomRestore(storeData);
+        });
       }
+      return Promise.resolve();
     };
 
     /**
@@ -2843,6 +2995,7 @@ export const Table = defineComponent<
       rowid: number | string,
       rowRest: AsTableDefines.RowCacheItem,
       wrapperEl: HTMLDivElement,
+      cacheElemList?: HTMLElement[],
     ) => {
       const { fullCellHeightMaps } = internalData;
       let chRest = fullCellHeightMaps[rowid];
@@ -2850,35 +3003,60 @@ export const Table = defineComponent<
         chRest = {};
         fullCellHeightMaps[rowid] = chRest;
       }
-      const wrapperElemList = wrapperEl.querySelectorAll(
-        `.${prefixCls.value}-cell--wrapper[rowid="${CSS.escape(rowRest.rowid)}"]`,
-      );
-      let firstCellStyle: CSSStyleDeclaration | null = null;
-      let topBottomPadding = 0;
+      const wrapperElemList =
+        cacheElemList ||
+        Array.from(
+          wrapperEl.querySelectorAll<HTMLElement>(
+            `.${prefixCls.value}-cell--wrapper[rowid="${CSS.escape(rowRest.rowid)}"]`,
+          ),
+        );
+      const cellItemList: {
+        cellElem: HTMLTableCellElement;
+        colid: string;
+        orHeight: string;
+        wrapperElem: HTMLElement;
+      }[] = [];
       let changeCH = false;
-      for (const element of wrapperElemList) {
-        const wrapperElem = element as HTMLElement;
+      // 集中清除内联行高（写），避免「写-读-写」交替触发反复的强制同步布局
+      for (const wrapperElem of wrapperElemList) {
         const cellElem = wrapperElem.parentElement as HTMLTableCellElement;
-        const cellStyle = cellElem.style;
-        const orHeight = cellStyle.height;
-        const colid = wrapperElem.getAttribute('colid') || '';
-        cellStyle.height = '';
-        if (!firstCellStyle) {
-          firstCellStyle = getComputedStyle(cellElem);
-          topBottomPadding = firstCellStyle
-            ? Math.ceil(
-                toNumber(firstCellStyle.paddingTop) +
-                  toNumber(firstCellStyle.paddingBottom),
-              )
-            : 0;
+        if (!cellElem) {
+          continue;
         }
-        const cellHeight = wrapperElem ? wrapperElem.clientHeight : 0;
-        const colHeight = Math.ceil(cellHeight + topBottomPadding);
+        const orHeight = cellElem.style.height;
+        if (orHeight) {
+          cellElem.style.height = '';
+        }
+        cellItemList.push({
+          wrapperElem,
+          cellElem,
+          colid: wrapperElem.getAttribute('colid') || '',
+          orHeight,
+        });
+      }
+      // 集中读取：此阶段不再写样式，浏览器只需一次布局
+      let topBottomPadding = 0;
+      if (cellItemList.length > 0) {
+        const firstCellStyle = getComputedStyle(cellItemList[0]!.cellElem);
+        topBottomPadding = Math.ceil(
+          toNumber(firstCellStyle.paddingTop) +
+            toNumber(firstCellStyle.paddingBottom),
+        );
+      }
+      for (const { wrapperElem, colid } of cellItemList) {
+        const colHeight = Math.ceil(
+          wrapperElem.clientHeight + topBottomPadding,
+        );
         if (chRest[colid] !== colHeight) {
           changeCH = true;
           chRest[colid] = colHeight;
         }
-        cellStyle.height = orHeight;
+      }
+      // 统一恢复内联行高
+      for (const { cellElem, orHeight } of cellItemList) {
+        if (orHeight) {
+          cellElem.style.height = orHeight;
+        }
       }
       const cellMaxHeight = getRowMaxHeight(chRest, changeCH);
       return cellMaxHeight;
@@ -2895,23 +3073,38 @@ export const Table = defineComponent<
       if (!el || !el.clientWidth) {
         return;
       }
-      const treeOpts = computeTreeOpts.value;
       const defaultRowHeight = computeDefaultRowHeight.value;
+      const showTreeLine = computeShowTreeLine.value;
       if (
         !isAllOverflow &&
-        (scrollYLoad || scrollXLoad || (treeConfig && treeOpts.showLine))
+        (scrollYLoad || scrollXLoad || (treeConfig && showTreeLine))
       ) {
         const { handleGetRowId } = createHandleGetRowId($asTable);
+        // 一次扫描建立 rowid -> 单元格列表，避免逐行全表 querySelectorAll
+        const rowWrapperMaps: Record<string, HTMLElement[]> = {};
+        el.querySelectorAll<HTMLElement>(
+          `.${prefixCls.value}-cell--wrapper[rowid]`,
+        ).forEach((wrapperElem) => {
+          const rid = wrapperElem.getAttribute('rowid') || '';
+          const elemList = (rowWrapperMaps[rid] ||= []);
+          elemList.push(wrapperElem);
+        });
         el.dataset.calcRow = 'Y';
         tableData.forEach((row) => {
           const rowid = handleGetRowId(row);
           const rowRest = fullAllDataRowIdData[rowid];
           if (rowRest) {
-            const reHeight = calcCellAutoHeight(rowid, rowRest, el);
+            const reHeight = calcCellAutoHeight(
+              rowid,
+              rowRest,
+              el,
+              rowWrapperMaps[rowid] || [],
+            );
             rowRest.height = Math.max(defaultRowHeight, reHeight);
           }
-          delete el.dataset.calcRow;
         });
+        // 测量态统一退出，避免循环内反复增删属性造成样式失效
+        delete el.dataset.calcRow;
         reactData.calcCellHeightFlag++;
       }
     };
@@ -2983,52 +3176,146 @@ export const Table = defineComponent<
         afterTreeFullData,
       } = internalData;
       const treeOpts = computeTreeOpts.value;
-      const { transform, mapChildrenField } = treeOpts;
+      const { lazy, transform, mapChildrenField } = treeOpts;
       const childrenField = treeOpts.childrenField;
-      const fullMaps: any = {};
+      const hasChildField = treeOpts.hasChildField;
+      const showTreeLine = computeShowTreeLine.value;
+      const showTreeRootLine = computeShowTreeRootLine.value;
+      const fullMaps: Record<string, any> = {};
+      const treeFullSize = afterTreeFullData.length;
       let rowNum = 0;
       const { handleGetRowId } = createHandleGetRowId($asTable);
-      eachTree(
-        afterTreeFullData,
-        (row, index, items, path, parentRow) => {
-          const rowid = handleGetRowId(row);
-          const rowRest = fullAllDataRowIdData[rowid];
-          const seq = path
-            .map((num, i) => (i % 2 === 0 ? Number(num) + 1 : '.'))
-            .join('');
-          if (rowRest) {
-            rowRest.seq = seq;
-            rowRest._seq = rowNum;
-            rowRest.treeIndex = index;
-            rowRest._index = rowNum;
-            rowRest._tIndex = rowNum;
-          } else {
-            const rest = {
+
+      function handleTreeDFS(
+        row: any,
+        index: number,
+        items: any[],
+        parentRow: any,
+        depth: number,
+        isFirstRow: boolean,
+        isLastRow: boolean,
+        isLastChild: boolean,
+        stackMask: number,
+        seq: string,
+      ) {
+        const rowid = handleGetRowId(row);
+        let rowRest = fullAllDataRowIdData[rowid];
+        const rowChilds = row[transform ? mapChildrenField : childrenField];
+
+        if (rowRest) {
+          rowRest.seq = seq;
+          rowRest.items = items;
+          rowRest.treeIndex = index;
+        } else {
+          rowRest = {
+            row,
+            rowid,
+            _seq: 0,
+            seq: 0,
+            index,
+            $index: -1,
+            _index: 0,
+            treeIndex: index,
+            _tIndex: 0,
+            items,
+            parent: parentRow,
+            level: 0,
+            linesMask: 0,
+            height: 0,
+            resizeHeight: 0,
+            oTop: 0,
+            expandHeight: 0,
+          };
+          fullAllDataRowIdData[rowid] = rowRest;
+          fullDataRowIdData[rowid] = rowRest;
+        }
+
+        // 计算当前节点的线条标记
+        let linesMask = stackMask >> 1;
+        if (!isLastChild) {
+          linesMask |= 1 << (depth - 1);
+        }
+
+        rowRest.seq = seq;
+        rowRest._seq = rowNum;
+        rowRest._index = rowNum;
+        rowRest._tIndex = rowNum;
+
+        rowRest.level = depth - 1;
+        rowRest.linesMask = linesMask;
+
+        const hasChild = rowChilds && rowChilds.length > 0;
+        let hasLazyChilds = false;
+        let isLazyLoaded = false;
+        if (lazy) {
+          const rest = fullAllDataRowIdData[rowid];
+          hasLazyChilds = row[hasChildField];
+          isLazyLoaded = !!rest?.treeLoaded;
+        }
+        const isExpandable = lazy
+          ? isLazyLoaded
+            ? hasChild
+            : hasChild || hasLazyChilds
+          : hasChild;
+
+        // 树节点连接线
+        rowRest.treeLines = showTreeLine
+          ? getTreeNodeLines(
+              isExpandable,
+              depth,
+              linesMask,
+              isFirstRow,
+              isLastRow,
+              showTreeRootLine,
+              typeof treeOpts.indent === 'number' ? treeOpts.indent : 18,
+              18,
+            )
+          : [];
+
+        // 计算传给子节点的状态
+        let nextStackMask = stackMask;
+        if (!isLastChild) {
+          nextStackMask |= 1 << depth;
+        }
+
+        rowNum++;
+        fullMaps[rowid] = row;
+
+        // 递归子节点
+        if (rowChilds) {
+          for (let i = 0; i < rowChilds.length; i++) {
+            handleTreeDFS(
+              rowChilds[i],
+              i,
+              rowChilds,
               row,
-              rowid,
-              _seq: rowNum,
-              seq,
-              index,
-              $index: -1,
-              _index: rowNum,
-              treeIndex: index,
-              _tIndex: rowNum,
-              items,
-              parent: parentRow,
-              level: 0,
-              height: 0,
-              resizeHeight: 0,
-              oTop: 0,
-              expandHeight: 0,
-            };
-            fullAllDataRowIdData[rowid] = rest;
-            fullDataRowIdData[rowid] = rest;
+              depth + 1,
+              false,
+              false,
+              i === rowChilds.length - 1,
+              nextStackMask,
+              `${seq}.${i + 1}`,
+            );
           }
-          rowNum++;
-          fullMaps[rowid] = row;
-        },
-        { children: transform ? mapChildrenField : childrenField },
-      );
+        }
+      }
+
+      // 根节点 depth 从 1 开始
+      for (let i = 0; i < treeFullSize; i++) {
+        handleTreeDFS(
+          afterTreeFullData[i],
+          i,
+          afterTreeFullData,
+          null,
+          1,
+          !i,
+          i === treeFullSize - 1,
+          i === treeFullSize - 1,
+          0,
+          `${i + 1}`,
+        );
+      }
+
       if (transform) {
         afterFullData.forEach((row, index) => {
           const rowid = handleGetRowId(row);
@@ -3067,6 +3354,7 @@ export const Table = defineComponent<
             treeIndex: -1,
             _tIndex: -1,
             items: [],
+            linesMask: 0,
             parent: null,
             level: 0,
             height: 0,
@@ -3495,10 +3783,9 @@ export const Table = defineComponent<
         scrollbarHeight,
         scrollXWidth,
         columnStore,
-        isColLoading,
         editStore,
+        isColLoading,
       } = reactData;
-
       const {
         visibleColumn,
         tableHeight,
@@ -3510,28 +3797,22 @@ export const Table = defineComponent<
         tHeaderHeight,
         tFooterHeight,
       } = internalData;
-
+      // TODO const $xeGanttView = internalData.xeGanttView;
       const el = refElem.value;
       if (!el || (internalData.tBodyHeight && !el.clientHeight)) {
         return;
       }
-
       const containerList = ['main', 'left', 'right'];
       const { leftList, rightList } = columnStore;
-
       let osbWidth = overflowY ? scrollbarWidth : 0;
       let osbHeight = overflowX ? scrollbarHeight : 0;
-
       const emptyPlaceholderElem = refEmptyPlaceholder.value;
       const isHeaderRenderOptimize = computeIsHeaderRenderOptimize.value;
       const isBodyRenderOptimize = computeIsBodyRenderOptimize.value;
       const isFooterRenderOptimize = computeIsFooterRenderOptimize.value;
-      const scrollbarOpts = computeScrollbarOpts.value;
       const mouseOpts = computeMouseOpts.value;
-
       const bodyWrapperElem = getRefElem(elemStore['main-body-wrapper']);
       const bodyTableElem = getRefElem(elemStore['main-body-table']);
-
       if (emptyPlaceholderElem) {
         emptyPlaceholderElem.style.top = `${tHeaderHeight}px`;
         emptyPlaceholderElem.style.height = bodyWrapperElem
@@ -3539,39 +3820,38 @@ export const Table = defineComponent<
           : '';
       }
 
-      const scrollbarXConf = scrollbarOpts.x || {};
-      const scrollbarYConf = scrollbarOpts.y || {};
+      const scrollXVisible = computeScrollXVisible.value;
+      const scrollYVisible = computeScrollYVisible.value;
       const scrollbarYToLeft = computeScrollbarYToLeft.value;
 
       let xScrollbarVisible = overflowX ? 'visible' : 'hidden';
-      if (scrollbarXConf.visible === 'visible') {
-        // TODO if (scrollbarXConf.visible === 'visible' || $xeGanttView) {
+      const hideXScroll =
+        scrollXVisible === false || scrollXVisible === 'hidden';
+      if (
+        scrollXVisible === 'visible'
+        // TODO  || $xeGanttView
+      ) {
         osbHeight = scrollbarHeight;
         xScrollbarVisible = 'visible';
-      } else if (
-        scrollbarXConf.visible === 'hidden' ||
-        scrollbarXConf.visible === false
-      ) {
+      } else if (hideXScroll) {
         osbHeight = 0;
         xScrollbarVisible = 'hidden';
       }
 
       let yScrollbarVisible = overflowY ? 'visible' : 'hidden';
+      const hideYScroll =
+        scrollYVisible === false || scrollYVisible === 'hidden';
       if (
-        scrollbarYConf.visible === 'hidden' ||
-        scrollbarYConf.visible === false
+        hideYScroll
+        // TODO ||
+        // ($xeGantt &&
+        //   $xeGanttView &&
+        //   $xeGantt.reactData.showRightView &&
+        //   !scrollbarYToLeft)
       ) {
-        // TODO if (
-        //   scrollbarYConf.visible === 'hidden' ||
-        //   scrollbarYConf.visible === false ||
-        //   ($xeGantt &&
-        //     $xeGanttView &&
-        //     $xeGantt.reactData.showRightView &&
-        //     !scrollbarYToLeft)
-        // ) {
         osbWidth = 0;
         yScrollbarVisible = 'hidden';
-      } else if (scrollbarYConf.visible === 'visible') {
+      } else if (scrollYVisible === 'visible') {
         osbWidth = scrollbarWidth;
         yScrollbarVisible = 'visible';
       }
@@ -3598,6 +3878,7 @@ export const Table = defineComponent<
         }
         tbHeight = Math.max(bodyMinHeight, tbHeight);
       }
+
       const xLeftCornerEl = refScrollXLeftCornerElem.value;
       const xRightCornerEl = refScrollXRightCornerElem.value;
       const scrollXVirtualEl = refScrollXVirtualElem.value;
@@ -3660,6 +3941,7 @@ export const Table = defineComponent<
       }
 
       internalData.tBodyHeight = tbHeight;
+
       containerList.forEach((name, index) => {
         const fixedType = index > 0 ? name : '';
         const layoutList = ['header', 'body', 'footer'];
@@ -3863,7 +4145,7 @@ export const Table = defineComponent<
         $asTable.setCurrentRow(currentRow);
       }
       if (
-        mouseConfig &&
+        hasEnableConf(mouseConfig, mouseOpts) &&
         mouseOpts.selected &&
         editStore.selected.row &&
         editStore.selected.column
@@ -3871,7 +4153,7 @@ export const Table = defineComponent<
         $asTable.addCellSelectedClass();
       }
       // TODO if ($xeGanttView && $xeGanttView.handleUpdateStyle) {
-      //   $xeGanttView.handleUpdateStyle()
+      //   $xeGanttView.handleUpdateStyle();
       // }
       return nextTick();
     };
@@ -4588,7 +4870,6 @@ export const Table = defineComponent<
     const calcScrollbar = () => {
       const { scrollXWidth, scrollYHeight } = reactData;
       const { elemStore } = internalData;
-      const scrollbarOpts = computeScrollbarOpts.value;
       const el = refElem.value;
       if (!el || !el.clientWidth) {
         return;
@@ -4598,26 +4879,43 @@ export const Table = defineComponent<
       const footerTableElem = getRefElem(elemStore['main-footer-table']);
       const xHandleEl = refScrollXHandleElem.value;
       const yHandleEl = refScrollYHandleElem.value;
-
+      const thumbXElem = refThumbXElem.value;
+      const thumbYElem = refThumbYElem.value;
       let overflowY = false;
-
       let overflowX = false;
       if (bodyWrapperElem) {
+        const scrollbarOpts = computeScrollbarOpts.value;
+        const barWidth = computeScrollYWidth.value;
+        const barHeight = computeScrollXHeight.value;
         overflowY = scrollYHeight > bodyWrapperElem.clientHeight;
-        if (yHandleEl) {
+        // 如果是虚拟滚动条
+        if (thumbYElem) {
+          reactData.scrollbarHeight = scrollbarOpts.padding
+            ? thumbYElem.offsetWidth
+            : 0;
+        } else if (yHandleEl) {
           reactData.scrollbarWidth =
-            scrollbarOpts.width ||
+            barWidth ||
+            barHeight ||
             yHandleEl.offsetWidth - yHandleEl.clientWidth ||
             14;
         }
         reactData.overflowY = overflowY;
+
         overflowX = scrollXWidth > bodyWrapperElem.clientWidth;
-        if (xHandleEl) {
+        // 如果是虚拟滚动条
+        if (thumbXElem) {
+          reactData.scrollbarHeight = scrollbarOpts.padding
+            ? thumbXElem.offsetHeight
+            : 0;
+        } else if (xHandleEl) {
           reactData.scrollbarHeight =
-            scrollbarOpts.height ||
+            barHeight ||
+            barWidth ||
             xHandleEl.offsetHeight - xHandleEl.clientHeight ||
             14;
         }
+
         const hHeight = headerTableElem ? headerTableElem.clientHeight : 0;
         const fHeight = footerTableElem ? footerTableElem.clientHeight : 0;
         internalData.tableHeight = bodyWrapperElem.offsetHeight;
@@ -4683,11 +4981,23 @@ export const Table = defineComponent<
         if (reFull) {
           updateTreeLineStyle();
         }
+        updateScrollbar();
         internalData.rceRunTime = Date.now();
         if (reFull) {
           return computeScrollLoad();
         }
       });
+    };
+
+    const updateScrollbar = () => {
+      const isVScrollbar = computeIsVScrollbar.value;
+      if (isVScrollbar) {
+        return nextTick().then(() => {
+          updateThumbSize();
+          updateThumbOffset();
+        });
+      }
+      return Promise.resolve();
     };
     /**
      * 布局重算调度器
@@ -4709,13 +5019,12 @@ export const Table = defineComponent<
       const minRunDelay =
         (options ? options.minRunDelay : defaultMinRunDelay) ||
         defaultMinRunDelay;
-      const { tableData, tableColumn } = reactData;
-
       return new Promise<void>((resolve) => {
+        // TODO const $xeGanttView = internalData.xeGanttView;
+        const { customStore, tableData, tableColumn } = reactData;
         const { rceTimeout, rceRunTime } = internalData;
-        let rceDelay = internalData.rceDelay;
         const resizeOpts = computeResizeOpts.value;
-
+        let rceDelay = internalData.rceDelay;
         // 如果在500毫秒内频繁执行，则执行次数减缓
         rceDelay =
           rceRunTime && rceRunTime > Date.now() - 500
@@ -4727,11 +5036,14 @@ export const Table = defineComponent<
         internalData.rceDelay = rceDelay;
         const refreshDelay = resizeOpts.refreshDelay || 30;
         const reDelay = rceDelay + refreshDelay;
-
         const el = refElem.value;
+        updateScrollbar();
         if (el && el.clientWidth) {
           autoCellWidth();
           updateRowExpandStyle();
+        }
+        if (customStore.visible && $asTable.handleCustomStyle) {
+          $asTable.handleCustomStyle();
         }
 
         const renderCellSize = tableData.length * tableColumn.length;
@@ -4743,6 +5055,7 @@ export const Table = defineComponent<
         } else if (renderCellSize < 800) {
           rceDelay = 80;
         }
+
         if (rceTimeout) {
           clearTimeout(rceTimeout);
           // 多少毫秒内至少执行一次
@@ -4757,7 +5070,7 @@ export const Table = defineComponent<
           resolve(handleRecalculateStyle(reFull, reWidth, reHeight));
         }
         // TODO if ($xeGanttView && $xeGanttView.handleLazyRecalculate) {
-        //   $xeGanttView.handleLazyRecalculate()
+        //   $xeGanttView.handleLazyRecalculate();
         // }
         internalData.rceTimeout = setTimeout(() => {
           internalData.rceDelay = 0;
@@ -5167,7 +5480,7 @@ export const Table = defineComponent<
       isReload: boolean,
       isReset: boolean,
     ) => {
-      const { treeConfig, aggregateConfig, keepSource } = props;
+      const { keepSource, treeConfig, aggregateConfig, mouseConfig } = props;
       const { rowGroupList, scrollYLoad: oldScrollYLoad } = reactData;
       const {
         initStatus,
@@ -5178,23 +5491,20 @@ export const Table = defineComponent<
       } = internalData;
       const rowOpts = computeRowOpts.value;
       const treeOpts = computeTreeOpts.value;
+      const expandOpts = computeExpandOpts.value;
+      const mouseOpts = computeMouseOpts.value;
       const { transform } = treeOpts;
       const childrenField = treeOpts.childrenField;
-      const expandOpts = computeExpandOpts.value;
       let treeData = [];
       let fullData = reactive(datas ? datas.slice(0) : []); // 转为响应式数据
-      // 处理数据量过大发出警告
       if (fullData.length > supportMaxRow) {
-        log.warn('errMaxRow', [supportMaxRow]);
+        log.error('errMaxRow', [supportMaxRow]);
       }
-      // 行分组和树结构不兼容
       if (treeConfig && rowGroupList.length > 0) {
         log.error('noTree', ['aggregate-config']);
-        return nextTick(); // ← 直接结束！表格保持旧数据
+        return nextTick();
       }
-      // 行拖拽和行分组不能同时开
       if (rowOpts.drag && rowGroupList.length > 0) {
-        // ← 行拖拽 + 行分组 同时开
         log.error('errConflicts', ['row-config.drag', 'aggregate-config']);
         return nextTick();
       }
@@ -5220,7 +5530,11 @@ export const Table = defineComponent<
               'tree-config.mapChildrenField',
             ]);
           }
-          // 虚拟树的构建
+          // fullData.forEach(row => {
+          //   if (row[treeOpts.children] && row[treeOpts.children].length) {
+          //     warnLog('errConflicts', ['tree-config.transform', `row.${treeOpts.children}`])
+          //   }
+          // })
           treeData = toArrayTree(fullData, {
             key: treeOpts.rowField,
             parentKey: treeOpts.parentField,
@@ -5232,15 +5546,12 @@ export const Table = defineComponent<
           treeData = fullData.slice(0);
         }
       } else if (aggregateConfig && rowGroupList.length > 0) {
-        // 处理数据为行分组
         const groupRest = initGroupData(fullData, rowGroupList);
         treeData = groupRest.treeData;
         fullData = groupRest.fullData;
         isRGroup = true;
       }
-      // 全局标记现在是不是分组模式
       reactData.isRowGroupStatus = isRGroup;
-      //  当数据变动的时候需要把上一次的记忆全擦掉
       scrollYStore.startIndex = 0;
       scrollYStore.endIndex = 1;
       scrollXStore.startIndex = 0;
@@ -5257,41 +5568,31 @@ export const Table = defineComponent<
       internalData.fullCellHeightMaps = {};
       internalData.fullCellStoreMaps = {};
       const sYLoad = updateScrollYStatus(fullData);
-
-      // 全量（列表视图）
+      // 全量数据
       internalData.tableFullData = fullData;
-      // 全量的树：分组模式下为空
       internalData.tableFullTreeData = isRGroup ? [] : treeData;
-      // 全量的分组树：非分组模式为空
       internalData.tableFullGroupData = isRGroup ? treeData : [];
-
       // 缓存数据
-      $asTable.cacheRowMap(isReset);
+      $asTable.cacheRowMap(isReset, true);
       // 原始数据
       internalData.tableSynchData = datas;
       if (isReset) {
-        // 清掉"用户手动拖过行高"的标记：数据整体换了，实测行高作废
         internalData.isResizeCellHeight = false;
       }
       // 克隆原数据，用于显示编辑状态，与编辑值做对比
       if (keepSource) {
-        //  只有开了 keep-source 才做
-        // 深拷贝一份快照，用于脏检查 / revertData() 回滚
         $asTable.cacheSourceMap(fullData);
       }
-      if ($asTable.clearCellAreas && props.mouseConfig) {
-        // 开了鼠标框选才有这些方法;
-        $asTable.clearCellAreas(); //  清框选区域
-        $asTable.clearCopyCellArea(); //  清复制区域
+      if ($asTable.clearCellAreas && hasEnableConf(mouseConfig, mouseOpts)) {
+        $asTable.clearCellAreas();
+        $asTable.clearCopyCellArea();
       }
-      $asTable.clearMergeCells(); //  清行合并结果（基于旧的行列位置，必须作废）
-      $asTable.clearMergeFooterItems(); // 清表尾合并
-      $asTable.clearHistory(); // 清撤销/重做栈
-
+      $asTable.clearMergeCells();
+      $asTable.clearMergeFooterItems();
+      $asTable.clearHistory();
       $asTable.handleTableData(true);
-      $asTable.updateFooter(); //  重算表尾合计（依赖刚算好的 afterFullData）
-      $asTable.handleUpdateBodyMerge(); //  重算单元格合并（依赖新的行列索引）
-
+      $asTable.updateFooter();
+      $asTable.handleUpdateBodyMerge();
       return nextTick()
         .then(() => {
           updateHeight();
@@ -5299,7 +5600,7 @@ export const Table = defineComponent<
         })
         .then(() => {
           computeScrollLoad();
-          // TODO syncGanttScrollYStatus();
+          // TODO syncGanttScrollYStatus()
         })
         .then(() => {
           const virtualYOpts = computeVirtualYOpts.value;
@@ -5366,7 +5667,7 @@ export const Table = defineComponent<
                 reactData.isRowLoading = false;
                 handleRecalculateStyle(false, false, false);
                 updateTreeLineStyle();
-                // TODO syncGanttScrollYStatus();
+                // TODO syncGanttScrollYStatus()
 
                 // 如果是自动行高，特殊情况需调用 recalculate 手动刷新
                 if (!props.showOverflow) {
@@ -5462,22 +5763,16 @@ export const Table = defineComponent<
     const handleTableColumn = () => {
       const { scrollXLoad } = reactData;
       const { visibleColumn, scrollXStore, fullColumnIdData } = internalData;
-
-      // ① 决定渲染内容：开虚拟 X → 按区间切片；否则全量
-      //    slice() 一定是新数组，所以即使全量也会让引用变化（跟 staticColumns.slice(0) 同一个套路）
       const tableColumn = scrollXLoad
         ? visibleColumn.slice(scrollXStore.startIndex, scrollXStore.endIndex)
         : visibleColumn.slice(0);
-
-      // ② 顺手写"渲染中的虚拟下标 $index"（= 在切片内的位置）
       tableColumn.forEach((column, $index) => {
-        const colRest = fullColumnIdData[column.id];
+        const colid = column.id;
+        const colRest = fullColumnIdData[colid];
         if (colRest) {
-          colRest.$index = $index; // getVMColumnIndex() 读的就是它
+          colRest.$index = $index;
         }
       });
-
-      // ③ 提交到响应式状态 —— 渲染组件从这里取列
       reactData.tableColumn = tableColumn;
     };
 
@@ -5495,7 +5790,7 @@ export const Table = defineComponent<
 
     const loadScrollXData = () => {
       const { isScrollXBig } = reactData;
-      const { mergeBodyList, mergeFooterList, mergeBodyRowMaps, scrollXStore } =
+      const { mergeBodyList, mergeFooterList, mergeBodyColMaps, scrollXStore } =
         internalData;
       const { preloadSize, startIndex, endIndex, offsetSize } = scrollXStore;
       const { toVisibleIndex, visibleSize } = handleVirtualXVisible();
@@ -5514,7 +5809,7 @@ export const Table = defineComponent<
       scrollXStore.visibleEndIndex = toVisibleIndex + visibleSize + 1;
       calculateMergerOffsetIndex(
         mergeBodyList.concat(mergeFooterList),
-        mergeBodyRowMaps,
+        mergeBodyColMaps,
         offsetItem,
         'col',
       );
@@ -5536,9 +5831,9 @@ export const Table = defineComponent<
       const leftList: AsTableDefines.ColumnInfo[] = [];
       const centerList: AsTableDefines.ColumnInfo[] = [];
       const rightList: AsTableDefines.ColumnInfo[] = [];
-      const { collectColumn, tableFullColumn, fullColumnIdData, scrollXStore } =
-        internalData;
       const { isGroup, columnStore } = reactData;
+      const { collectColumn, tableFullColumn, scrollXStore, fullColumnIdData } =
+        internalData;
       // 如果是分组表头，如果子列全部被隐藏，则根列也隐藏
       if (isGroup) {
         const leftGroupList: AsTableDefines.ColumnInfo[] = [];
@@ -5557,7 +5852,6 @@ export const Table = defineComponent<
             log.error('groupFixed');
           }
           if (isColGroup) {
-            // 组自身的可见性 = 子树里是否存在可见叶子（"子列全隐藏 → 根列也隐藏"）
             column.visible = !!findTree(column.children, (subColumn) =>
               hasChildrenList(subColumn) ? false : subColumn.visible,
             );
@@ -5599,25 +5893,21 @@ export const Table = defineComponent<
           }
         });
       }
-      // 拼出"可见列"总顺序：左固定 → 中间 → 右固定
+      const oldVisibleColumn = internalData.visibleColumn;
       const visibleColumn = leftList.concat(centerList).concat(rightList);
       internalData.visibleColumn = visibleColumn;
       updateColumnOffsetLeft();
-      // 决定要不要开横向虚拟滚动
       const sXLoad = updateScrollXStatus();
       reactData.hasFixedColumn = leftList.length > 0 || rightList.length > 0;
-      // // 写回共享分类缓存
       Object.assign(columnStore, { leftList, centerList, rightList });
       if (sXLoad) {
-        // 虚拟 X 不支持合并
         if (props.spanMethod) {
-          log.error('scrollErrProp', ['span-method']);
+          log.warn('scrollErrProp', ['span-method']);
         }
         if (props.footerSpanMethod) {
-          log.error('scrollErrProp', ['footer-span-method']);
+          log.warn('scrollErrProp', ['footer-span-method']);
         }
         if (isReset) {
-          //  列结构重建时，把横向虚拟滚动的渲染区间重置到"第一屏"
           const { visibleSize } = handleVirtualXVisible();
           scrollXStore.startIndex = 0;
           scrollXStore.endIndex = visibleSize;
@@ -5626,19 +5916,17 @@ export const Table = defineComponent<
           scrollXStore.visibleEndIndex = visibleSize;
         }
       }
-      //  如果列被显示/隐藏，则清除合并状态
+      // 如果列被显示/隐藏，则清除合并状态
       // 如果列被设置为固定，则清除合并状态
       if (
-        visibleColumn.length !== internalData.visibleColumn.length ||
-        internalData.visibleColumn.some(
-          (column, index) => column !== visibleColumn[index],
+        oldVisibleColumn.length !== visibleColumn.length ||
+        visibleColumn.some(
+          (column, index) => column !== oldVisibleColumn[index],
         )
       ) {
         $asTable.clearMergeCells();
         $asTable.clearMergeFooterItems();
       }
-
-      // 写"可见列下标" _index
       visibleColumn.forEach((column, index) => {
         const colid = column.id;
         const colRest = fullColumnIdData[colid];
@@ -5646,7 +5934,6 @@ export const Table = defineComponent<
           colRest._index = index;
         }
       });
-      // 提交渲染列 + 聚合列
       handleTableColumn();
       handleUpdateAggValues();
       if (isReset) {
@@ -6053,8 +6340,12 @@ export const Table = defineComponent<
       }
     };
 
-    const handleCheckAllEvent = (evnt: Event | null, value: any) => {
-      handleCheckedAllCheckboxRow(value);
+    const handleCheckAllEvent = (
+      evnt: Event | null,
+      value: any,
+      isForce: boolean,
+    ) => {
+      handleCheckedAllCheckboxRow(value, isForce);
       if (evnt) {
         dispatchEvent(
           'checkboxAll',
@@ -6175,7 +6466,11 @@ export const Table = defineComponent<
       }, fpsTime);
     };
 
-    const handleSyncScroll = (isRollX: boolean, isRollY: boolean) => {
+    const handleSyncScroll = (
+      isRollX: boolean,
+      isRollY: boolean,
+      isCompensate?: boolean,
+    ) => {
       const { scrollXLoad, scrollYLoad, isAllOverflow } = reactData;
       const autoWidthColumnList = computeAutoWidthColumnList.value;
       internalData.lcsRunTime = Date.now();
@@ -6189,10 +6484,21 @@ export const Table = defineComponent<
       reactData.lazScrollLoading = false;
       internalData.scrollRenderType = '';
 
+      // TODO const $xeGanttView = internalData.xeGanttView;
+      // if ($xeGanttView) {
+      //   const ganttInternalData = $xeGanttView.internalData;
+      //   ganttInternalData.isSyncTableScrollTop = false;
+      // }
+
       let xRest = null;
       let yRest = null;
       if (!isAllOverflow) {
-        calcCellHeight();
+        // 与原有行为保持一致：滚动停止后首轮重新测量行高，
+        // 内容异步变化（图片/字体/外部 DOM）也能被自动修正；
+        // 补偿轮只做窗口同步，避免同一轮滚动重复全量测量
+        if (!isCompensate) {
+          calcCellHeight();
+        }
         updateRowOffsetTop();
       }
       if (isRollX && scrollXLoad) {
@@ -6208,7 +6514,9 @@ export const Table = defineComponent<
             autoCellWidth();
           }
           if (!isAllOverflow) {
-            calcCellHeight();
+            if (!isCompensate) {
+              calcCellHeight();
+            }
             updateRowOffsetTop();
           }
           return $asTable.updateScrollYSpace();
@@ -6233,8 +6541,9 @@ export const Table = defineComponent<
           if (reactData.scrollXLoad || reactData.scrollYLoad) {
             nextTick(() => {
               updateRowExpandStyle();
+              // 保留原有的补偿同步，仅跳过补偿轮里重复的全量行高测量
               if (!internalData.lcsTimeout) {
-                handleSyncScroll(isRollX, isRollY);
+                handleSyncScroll(isRollX, isRollY, true);
               }
             });
           }
@@ -6624,6 +6933,11 @@ export const Table = defineComponent<
       getEl() {
         return refElem.value;
       },
+      getScrollViewElem() {
+        const { elemStore } = internalData;
+        const viewEl = getRefElem(elemStore['main-body-scroll']);
+        return viewEl;
+      },
       /**
        * 重置表格的一切数据状态
        */
@@ -6793,6 +7107,7 @@ export const Table = defineComponent<
                 treeIndex: -1,
                 _tIndex: -1,
                 items,
+                linesMask: 0,
                 parent: parentRow,
                 level: parentLevel + nodes.length,
                 height: 0,
@@ -7022,7 +7337,7 @@ export const Table = defineComponent<
           if (reDelFlag) {
             reactData.removeRowFlag++;
             $asTable.updateFooter();
-            $asTable.cacheRowMap(false);
+            $asTable.cacheRowMap(false, true);
             $asTable.handleTableData(treeConfig && transform);
             if (!(treeConfig && transform)) {
               $asTable.updateAfterDataIndex();
@@ -7161,6 +7476,7 @@ export const Table = defineComponent<
         }
         const { editConfig } = props;
         const { formatter, editRender, cellRender } = column;
+        const rendererOpts = computeRendererOpts.value;
         let etOpSize = null;
         let etOgSize = null;
         let clOpSize = null;
@@ -7177,19 +7493,37 @@ export const Table = defineComponent<
             ? cellRender.optionGroups.length
             : 0;
         }
-        // formatter > tableCellFormatter
-        const renderOpts = formatter
+        const isEnableEdit = editConfig && isEnableConf(editConfig);
+        const editRenderOpts = formatter
           ? null
-          : editConfig && isEnableConf(editRender)
+          : isEnableEdit && isEnableConf(editRender)
             ? editRender
-            : isEnableConf(cellRender)
-              ? cellRender
-              : null;
-        const compConf = renderOpts ? renderer.get(renderOpts.name) : null;
-        const tcFormatter = compConf ? compConf.tableCellFormatter : null;
+            : null;
+        const cellRenderOpts = formatter
+          ? null
+          : isEnableConf(cellRender)
+            ? cellRender
+            : null;
+        // formatter > cellRender.tableCellFormatter > editRender.tableCellFormatter
+        const cellCompConf =
+          cellRenderOpts && cellRenderOpts.name
+            ? rendererOpts[cellRenderOpts.name] ||
+              renderer.get(cellRenderOpts.name)
+            : null;
+        const editCompConf =
+          editRenderOpts && editRenderOpts.name
+            ? rendererOpts[editRenderOpts.name] ||
+              renderer.get(editRenderOpts.name)
+            : null;
+        const cellDfFormatter = cellCompConf
+          ? cellCompConf.tableCellFormatter
+          : null;
+        const editDfFormatter = editCompConf
+          ? editCompConf.tableCellFormatter
+          : null;
         const cellValue = getCellValue(row, column);
         let cellLabel = cellValue;
-        if (formatter || tcFormatter) {
+        if (formatter || cellDfFormatter || editDfFormatter) {
           let formatData:
             | Record<string, AsTableDefines.RowCacheFormatObj>
             | undefined;
@@ -7200,7 +7534,7 @@ export const Table = defineComponent<
           if (rowRest) {
             formatData = rowRest.formatData;
             if (!formatData) {
-              formatData = fullAllDataRowIdData[rowid]!.formatData = {};
+              formatData = (fullAllDataRowIdData[rowid] as any).formatData = {};
             }
             if (rowRest && formatData[colid]) {
               const ftValue = formatData[colid].value;
@@ -7215,45 +7549,41 @@ export const Table = defineComponent<
                 return formatData[colid].label;
               }
             }
-            const formatParams = {
-              $table: $asTable,
-              cellValue,
-              row,
-              rowIndex: $asTable.getRowIndex(row),
-              column,
-              columnIndex: $asTable.getColumnIndex(column),
-            };
-            if (formatter) {
-              if (isString(formatter)) {
-                const gFormatOpts = formats.get(formatter);
-                const tcFormatMethod = gFormatOpts
-                  ? gFormatOpts.tableCellFormatMethod
-                  : null;
-                cellLabel = tcFormatMethod ? tcFormatMethod(formatParams) : '';
-              } else if (isArray(formatter)) {
-                const gFormatOpts = formats.get(formatter[0]);
-                const tcFormatMethod = gFormatOpts
-                  ? gFormatOpts.tableCellFormatMethod
-                  : null;
-                cellLabel = tcFormatMethod
-                  ? tcFormatMethod(formatParams, ...formatter.slice(1))
-                  : '';
-              } else {
-                cellLabel = formatter(formatParams);
-              }
-            } else if (renderOpts && tcFormatter) {
-              cellLabel = tcFormatter(renderOpts, formatParams);
+          }
+          const formatParams = {
+            $table: $asTable,
+            cellValue,
+            row,
+            rowIndex: $asTable.getRowIndex(row),
+            column,
+            columnIndex: $asTable.getColumnIndex(column),
+          };
+          if (formatter) {
+            if (isString(formatter)) {
+              const gFormatOpts = formats.get(formatter);
+              const tcFormatMethod = gFormatOpts
+                ? gFormatOpts.tableCellFormatMethod
+                : null;
+              cellLabel = tcFormatMethod ? tcFormatMethod(formatParams) : '';
+            } else if (isArray(formatter)) {
+              const gFormatOpts = formats.get(formatter[0]);
+              const tcFormatMethod = gFormatOpts
+                ? gFormatOpts.tableCellFormatMethod
+                : null;
+              cellLabel = tcFormatMethod
+                ? tcFormatMethod(formatParams, ...formatter.slice(1))
+                : '';
+            } else {
+              cellLabel = formatter(formatParams);
             }
-            if (formatData) {
-              const ftValue = [
-                cellValue,
-                etOpSize,
-                etOgSize,
-                clOpSize,
-                clOgSize,
-              ];
-              formatData[colid] = { value: ftValue, label: cellLabel };
-            }
+          } else if (cellRenderOpts && cellDfFormatter) {
+            cellLabel = cellDfFormatter(cellRenderOpts, formatParams);
+          } else if (editRenderOpts && editDfFormatter) {
+            cellLabel = editDfFormatter(editRenderOpts, formatParams);
+          }
+          if (formatData) {
+            const ftValue = [cellValue, etOpSize, etOgSize, clOpSize, clOgSize];
+            formatData[colid] = { value: ftValue, label: cellLabel };
           }
         }
         return cellLabel;
@@ -7306,8 +7636,11 @@ export const Table = defineComponent<
         const { headerFormatter } = column;
         const _columnIndex = $asTable.getVTColumnIndex(column);
         let cellLabel = column.getTitle();
-
         if (headerFormatter) {
+          // eslint-disable-next-line no-unassigned-vars
+          let formatData:
+            | Record<string, AsTableDefines.RowCacheFormatObj>
+            | undefined;
           const { headerFullDataColData } = internalData;
           const colid = column.id;
           let colRest = headerFullDataColData[colid];
@@ -7326,7 +7659,6 @@ export const Table = defineComponent<
             _columnIndex,
             columnIndex: $asTable.getColumnIndex(column),
           };
-
           if (isString(headerFormatter)) {
             const gFormatOpts = formats.get(headerFormatter);
             const fcFormatMethod = gFormatOpts
@@ -7348,8 +7680,10 @@ export const Table = defineComponent<
           } else {
             cellLabel = toValueString(headerFormatter(headFormatParams));
           }
+          if (formatData) {
+            colRest.formatObj = { value: cellLabel, label: cellLabel };
+          }
         }
-
         return cellLabel;
       },
       updateHeaderCellLabel(fieldOrColumn) {
@@ -8138,6 +8472,7 @@ export const Table = defineComponent<
         const { fullAllDataRowIdData } = internalData;
         const rows = isArray(rowOrId) ? rowOrId : [rowOrId];
         const el = refElem.value;
+        let status = false;
         if (el) {
           const { handleGetRowId } = createHandleGetRowId($asTable);
           el.dataset.calcRow = 'Y';
@@ -8147,12 +8482,15 @@ export const Table = defineComponent<
             const rowRest = fullAllDataRowIdData[rowid];
             if (rowRest) {
               rowRest.resizeHeight = calcCellAutoHeight(rowid, rowRest, el);
+              status = true;
             }
-            delete el.dataset.calcRow;
           });
+          delete el.dataset.calcRow;
           reactData.calcCellHeightFlag++;
         }
-        return nextTick();
+        return nextTick().then(() => {
+          return { status };
+        });
       },
       setRowHeight(rowOrId, height) {
         const { fullAllDataRowIdData } = internalData;
@@ -8326,13 +8664,21 @@ export const Table = defineComponent<
        * @param {Array/Row} rows 行数据
        * @param {Boolean} value 是否选中
        */
-      setCheckboxRow(rows, checked) {
+      setCheckboxRow(rows, options) {
+        const { checked, force } = Object.assign(
+          { force: true },
+          isBoolean(options) ? { checked: options } : options,
+        );
         if (rows && !isArray(rows)) {
           rows = [rows];
         }
-        return handleCheckedCheckboxRow(rows, checked, true);
+        return handleCheckedCheckboxRow(rows, checked, force);
       },
-      setCheckboxRowByKey(keys: any, checked) {
+      setCheckboxRowByKey(keys: any, options) {
+        const { checked, force } = Object.assign(
+          { force: true },
+          isBoolean(options) ? { checked: options } : options,
+        );
         const { fullAllDataRowIdData } = internalData;
         if (!isArray(keys)) {
           keys = [keys];
@@ -8345,10 +8691,7 @@ export const Table = defineComponent<
             rows.push(rowRest.row);
           }
         });
-        return handleCheckedCheckboxRow(rows, checked, true);
-      },
-      setCheckboxRowKey(keys, checked) {
-        return $asTable.setCheckboxRowByKey(keys, checked);
+        return handleCheckedCheckboxRow(rows, !!checked, force);
       },
       isCheckedByCheckboxRow(row) {
         const { updateCheckboxFlag } = reactData;
@@ -8503,8 +8846,9 @@ export const Table = defineComponent<
       /**
        * 多选，切换所有行的选中状态
        */
-      toggleAllCheckboxRow() {
-        handleCheckAllEvent(null, !reactData.isAllSelected);
+      toggleAllCheckboxRow(options) {
+        const { force } = Object.assign({ force: true }, options);
+        handleCheckAllEvent(null, !reactData.isAllSelected, force);
         return nextTick();
       },
       /**
@@ -8536,7 +8880,17 @@ export const Table = defineComponent<
           }
         }
         if (reserve) {
-          tableFullData.forEach((row) => handleCheckboxReserveRow(row, false));
+          if (treeConfig) {
+            eachTree(
+              tableFullData,
+              (row) => handleCheckboxReserveRow(row, false),
+              { children: childrenField },
+            );
+          } else {
+            tableFullData.forEach((row) =>
+              handleCheckboxReserveRow(row, false),
+            );
+          }
         }
         reactData.isAllSelected = false;
         reactData.isIndeterminate = false;
@@ -8554,13 +8908,14 @@ export const Table = defineComponent<
         const rowOpts = computeRowOpts.value;
         const el = refElem.value;
         $asTable.clearCurrentRow();
+        // $asTable.clearCurrentColumn()
         internalData.currentRow = row;
         if (rowOpts.isCurrent && el) {
-          const rowId = getRowid($asTable, row);
-          const escapedRowId = CSS.escape(rowId);
-          const selector = `[rowid="${escapedRowId}"]`;
-          arrayEach(el.querySelectorAll(selector), (elem) =>
-            addClass(elem, 'row--current'),
+          arrayEach(
+            el.querySelectorAll(
+              `[rowid="${CSS.escape(getRowid($asTable, row))}"]`,
+            ),
+            (elem) => addClass(elem, 'row--current'),
           );
         }
         // TODO if ($xeGanttView && $xeGanttView.handleUpdateCurrentRow) {
@@ -9593,6 +9948,7 @@ export const Table = defineComponent<
         internalData.treeExpandedReserveRowMap = {};
         return nextTick();
       },
+
       /**
        * 获取表格的滚动数据
        */
@@ -9994,7 +10350,6 @@ export const Table = defineComponent<
         });
       },
       removeMergeFooterItems(merges) {
-        // log.error('delFunc', ['removeMergeFooterItems', 'removeMergeFooterCells'])
         return $asTable.removeMergeFooterCells(merges);
       },
       /**
@@ -10004,7 +10359,6 @@ export const Table = defineComponent<
         return internalData.mergeFooterList.slice(0);
       },
       getMergeFooterItems() {
-        // log.error('delFunc', ['getMergeFooterItems', 'getMergeFooterCells'])
         return $asTable.getMergeFooterCells();
       },
       /**
@@ -10029,7 +10383,7 @@ export const Table = defineComponent<
         const { mouseConfig } = props;
         const mouseOpts = computeMouseOpts.value;
         if (
-          mouseConfig &&
+          hasEnableConf(mouseConfig, mouseOpts) &&
           mouseOpts.area &&
           $asTable.handleRecalculateCellAreaEvent
         ) {
@@ -10298,15 +10652,18 @@ export const Table = defineComponent<
      * 全局按下事件处理
      */
     const handleGlobalMousedownEvent = (evnt: MouseEvent) => {
-      const { ctxMenuStore, customStore, editStore } = reactData;
-      const { editRules } = props;
+      const { editStore, ctxMenuStore, customStore } = reactData;
+      const { mouseConfig, editRules } = props;
       const el = refElem.value;
       const editOpts = computeEditOpts.value;
       const validOpts = computeValidOpts.value;
+      const areaOpts = computeAreaOpts.value;
+      const mouseOpts = computeMouseOpts.value;
       const { actived } = editStore;
       const $validTooltip = refValidTooltip.value;
       const tableFilter = refTableFilter.value;
       const tableCustom = refTableCustom.value;
+      const tableMenu = refTableMenu.value;
       // 筛选
       if (tableFilter) {
         if (
@@ -10317,19 +10674,21 @@ export const Table = defineComponent<
           getEventTargetNode(evnt, tableFilter.getRefMaps().refElem.value).flag
         ) {
           // 如果点击筛选容器
-        } else if (
-          !getEventTargetNode(
-            evnt,
-            document.body,
-            `${prefixCls.value}--ignore-clear`,
-          ).flag
-        ) {
-          $asTable.preventEvent(
-            evnt,
-            'event.clearFilter',
-            internalData._currFilterParams,
-            $asTable.closeFilter,
-          );
+        } else {
+          if (
+            !getEventTargetNode(
+              evnt,
+              document.body,
+              `${prefixCls.value}--ignore-clear`,
+            ).flag
+          ) {
+            $asTable.preventEvent(
+              evnt,
+              'event.clearFilter',
+              internalData._currFilterParams,
+              $asTable.closeFilter,
+            );
+          }
         }
       }
       // 自定义列
@@ -10339,7 +10698,7 @@ export const Table = defineComponent<
           getEventTargetNode(
             evnt,
             document.body,
-            `${prefixCls.value}-toolbar--custom-target`,
+            `${prefixCls.value}-toolbar-custom-target`,
           ).flag
         ) {
           // 如果点击了自定义列按钮
@@ -10347,187 +10706,190 @@ export const Table = defineComponent<
           getEventTargetNode(evnt, tableCustom.getRefMaps().refElem.value).flag
         ) {
           // 如果点击自定义列容器
-        } else if (
-          !getEventTargetNode(
-            evnt,
-            document.body,
-            `${prefixCls.value}--ignore-clear`,
-          ).flag &&
-          customStore.visible &&
-          $asTable.closeCustom
-        ) {
-          $asTable.preventEvent(evnt, 'event.clearCustom', {}, () => {
-            $asTable.closeCustom();
-            dispatchEvent('custom', { type: 'close' }, evnt);
-          });
-        }
-      }
-
-      // 如果已激活了编辑状态
-      if (actived.row && editOpts.autoClear !== false) {
-        // 如果是激活状态，点击了单元格之外
-        const cell = actived.args.cell;
-        if (!cell || !getEventTargetNode(evnt, cell).flag) {
+        } else {
           if (
-            $validTooltip &&
-            getEventTargetNode(evnt, $validTooltip.$el as HTMLDivElement).flag
-          ) {
-            // 如果是激活状态，且点击了校验提示框
-          } else // 如果是激活状态，点击了单元格之外
-          if (
-            (!internalData._lastCallTime ||
-              internalData._lastCallTime + 50 < Date.now()) &&
             !getEventTargetNode(
               evnt,
               document.body,
               `${prefixCls.value}--ignore-clear`,
-            ).flag
+            ).flag &&
+            customStore.visible &&
+            $asTable.closeCustom
           ) {
-            // 如果手动调用了激活单元格，避免触发源被移除后导致重复关闭
-            $asTable.preventEvent(evnt, 'event.clearEdit', actived.args, () => {
-              let isClear;
-              if (editOpts.mode === 'row') {
-                const rowTargetNode = getEventTargetNode(
-                  evnt,
-                  el,
-                  `${prefixCls.value}-body--row`,
-                );
-                const rowNodeRest = rowTargetNode.flag
-                  ? $asTable.getRowNode(rowTargetNode.targetElem)
-                  : null;
-                // row 方式，如果点击了不同行
-                isClear = rowNodeRest
-                  ? !$asTable.eqRow(rowNodeRest.item, actived.args.row)
-                  : false;
-              } else {
-                // cell 方式，如果是非编辑列
-                isClear = !getEventTargetNode(evnt, el, 'col--edit').flag;
-              }
-              // 如果点击表头行，则清除激活状态
-              if (!isClear) {
-                isClear = getEventTargetNode(
-                  evnt,
-                  el,
-                  `${prefixCls.value}-header--row`,
-                ).flag;
-              }
-              // 如果点击表尾行，则清除激活状态
-              if (!isClear) {
-                isClear = getEventTargetNode(
-                  evnt,
-                  el,
-                  `${prefixCls.value}-footer--row`,
-                ).flag;
-              }
-              // 如果固定了高度且点击了行之外的空白处，则清除激活状态
-              if (!isClear && props.height && !reactData.overflowY) {
-                const bodyWrapperElem = evnt.target as HTMLDivElement;
-                if (
-                  hasClass(bodyWrapperElem, `${prefixCls.value}--body-wrapper`)
-                ) {
-                  isClear = evnt.offsetY < bodyWrapperElem.clientHeight;
-                }
-              }
-              if (
-                isClear ||
-                // 如果点击了当前表格之外
-                !getEventTargetNode(evnt, el).flag
-              ) {
-                setTimeout(() => {
-                  $asTable.handleClearEdit(evnt).then(() => {
-                    // 如果存在校验，点击了表格之外则清除
-                    if (
-                      !internalData.isActivated &&
-                      editRules &&
-                      validOpts.autoClear
-                    ) {
-                      reactData.validErrorMaps = {};
-                    }
-                  });
-                }, 0);
-              }
+            $asTable.preventEvent(evnt, 'event.clearCustom', {}, () => {
+              $asTable.closeCustom();
+              $asTable.dispatchEvent('custom', { type: 'close' }, evnt);
             });
           }
         }
       }
-      // 如果配置了快捷菜单，点击了其他区域则关闭
-      if (ctxMenuStore.visible && $asTable.closeMenu) {
-        const tableMenu = refTableMenu.value;
-        if (
+
+      // 如果已激活了编辑状态
+      if (actived.row) {
+        if (editOpts.autoClear !== false) {
+          // 如果是激活状态，点击了单元格之外
+          const cell = actived.args.cell;
+          if (!cell || !getEventTargetNode(evnt, cell).flag) {
+            if (
+              $validTooltip &&
+              getEventTargetNode(evnt, $validTooltip.$el as HTMLDivElement).flag
+            ) {
+              // 如果是激活状态，且点击了校验提示框
+            } else // 如果是激活状态，点击了单元格之外
+            if (
+              (!internalData._lastCallTime ||
+                internalData._lastCallTime + 50 < Date.now()) &&
+              !getEventTargetNode(
+                evnt,
+                document.body,
+                `${prefixCls.value}--ignore-clear`,
+              ).flag
+            ) {
+              // 如果手动调用了激活单元格，避免触发源被移除后导致重复关闭
+              $asTable.preventEvent(
+                evnt,
+                'event.clearEdit',
+                actived.args,
+                () => {
+                  let isClear;
+                  if (editOpts.mode === 'row') {
+                    const rowTargetNode = getEventTargetNode(
+                      evnt,
+                      el,
+                      `${prefixCls.value}-body--row`,
+                    );
+                    if (rowTargetNode && rowTargetNode.flag) {
+                      const rowNodeRest = rowTargetNode.flag
+                        ? $asTable.getRowNode(rowTargetNode.targetElem)
+                        : null;
+                      // row 方式，如果点击了不同行
+                      isClear = rowNodeRest
+                        ? !$asTable.eqRow(rowNodeRest.item, actived.args.row)
+                        : false;
+                    } else {
+                      // 如果是非单元格则清除
+                      isClear = true;
+                    }
+                  } else {
+                    // cell 方式，如果是非编辑列
+                    isClear = !getEventTargetNode(evnt, el, 'col--edit').flag;
+                  }
+                  // 如果点击表头行，则清除激活状态
+                  if (!isClear) {
+                    isClear = getEventTargetNode(
+                      evnt,
+                      el,
+                      `${prefixCls.value}-header--row`,
+                    ).flag;
+                  }
+                  // 如果点击表尾行，则清除激活状态
+                  if (!isClear) {
+                    isClear = getEventTargetNode(
+                      evnt,
+                      el,
+                      `${prefixCls.value}-footer--row`,
+                    ).flag;
+                  }
+                  // 如果固定了高度且点击了行之外的空白处，则清除激活状态
+                  if (!isClear && props.height && !reactData.overflowY) {
+                    const bodyWrapperElem = evnt.target as HTMLDivElement;
+                    if (
+                      hasClass(
+                        bodyWrapperElem,
+                        `${prefixCls.value}--body-wrapper`,
+                      )
+                    ) {
+                      isClear = evnt.offsetY < bodyWrapperElem.clientHeight;
+                    }
+                  }
+                  if (
+                    isClear ||
+                    // 如果点击了当前表格之外
+                    !getEventTargetNode(evnt, el).flag
+                  ) {
+                    setTimeout(() => {
+                      $asTable.handleClearEdit(evnt).then(() => {
+                        // 如果存在校验，点击了表格之外则清除
+                        if (
+                          !internalData.isActivated &&
+                          editRules &&
+                          validOpts.autoClear
+                        ) {
+                          reactData.validErrorMaps = {};
+                        }
+                      });
+                    }, 0);
+                  }
+                },
+              );
+            }
+          }
+        }
+      } else if (
+        hasEnableConf(mouseConfig, mouseOpts) &&
+        !getEventTargetNode(evnt, el).flag &&
+        // TODO !(
+        //   $xeGGWrapper &&
+        //   getEventTargetNode(evnt, $xeGGWrapper.getRefMaps().refElem.value).flag
+        // )
+        //  &&
+        !(
           tableMenu &&
-          !getEventTargetNode(evnt, tableMenu.getRefMaps().refElem.value).flag
-        ) {
-          $asTable.closeMenu();
+          getEventTargetNode(evnt, tableMenu.getRefMaps().refElem.value).flag
+        )
+      ) {
+        if ($asTable.clearSelected) {
+          $asTable.clearSelected();
+        }
+        if (areaOpts.autoClear && $asTable.getCellAreas) {
+          const cellAreas = $asTable.getCellAreas();
+          if (
+            cellAreas &&
+            cellAreas.length > 0 &&
+            !getEventTargetNode(
+              evnt,
+              document.body,
+              `${prefixCls.value}--ignore-areas-clear`,
+            ).flag
+          ) {
+            $asTable.preventEvent(evnt, 'event.clearAreas', {}, () => {
+              $asTable.clearCellAreas();
+              $asTable.clearCopyCellArea();
+              dispatchEvent('clearCellAreaSelection', { cellAreas }, evnt);
+            });
+          }
         }
       }
-      // TODO else if (
-      //   mouseConfig &&
-      //   !getEventTargetNode(evnt, el).flag &&
-      //   !(
-      //     $xeGGWrapper &&
-      //     getEventTargetNode(evnt, $xeGGWrapper.getRefMaps().refElem.value).flag
-      //   ) &&
-      //   !(
-      //     tableMenu &&
-      //     getEventTargetNode(evnt, tableMenu.getRefMaps().refElem.value).flag
-      //   ) &&
-      //   !(
-      //     $xeToolbar &&
-      //     getEventTargetNode(evnt, $xeToolbar.getRefMaps().refElem.value).flag
-      //   )
-      // ) {
-      //   if ($asTable.clearSelected) {
-      //     $asTable.clearSelected();
-      //   }
-      //   if (areaOpts.autoClear && $asTable.getCellAreas) {
-      //     const cellAreas = $asTable.getCellAreas();
-      //     if (
-      //       cellAreas &&
-      //       cellAreas.length > 0 &&
-      //       !getEventTargetNode(
-      //         evnt,
-      //         document.body,
-      //         'vxe-table--ignore-areas-clear',
-      //       ).flag
-      //     ) {
-      //       $asTable.preventEvent(evnt, 'event.clearAreas', {}, () => {
-      //         $asTable.clearCellAreas();
-      //         $asTable.clearCopyCellArea();
-      //         dispatchEvent('clearCellAreaSelection', { cellAreas }, evnt);
-      //       });
-      //     }
-      //   }
-      // }
       // 如果配置了快捷菜单且，点击了其他地方则关闭
-      // if (
-      //   $asTable.closeMenu &&
-      //   ctxMenuStore.visible &&
-      //   tableMenu &&
-      //   !getEventTargetNode(evnt, tableMenu.getRefMaps().refElem.value).flag
-      // ) {
-      //   $asTable.closeMenu();
-      // }
-      // if (
-      //   !(
-      //     actived.row &&
-      //     getEventTargetNode(
-      //       evnt,
-      //       document.body,
-      //       `${prefixCls.value}-table--ignore-clear`,
-      //     ).flag
-      //   )
-      // ) {
-      //   const isActivated = getEventTargetNode(
-      //     evnt,
-      //     $xeGGWrapper ? $xeGGWrapper.getRefMaps().refElem.value : el,
-      //   ).flag;
-      //   // 如果存在校验，点击了表格之外则清除
-      //   if (!isActivated && editRules && validOpts.autoClear) {
-      //     reactData.validErrorMaps = {};
-      //   }
-      //   // 最后激活的表格
-      //   internalData.isActivated = isActivated;
-      // }
+      if (
+        $asTable.closeMenu &&
+        ctxMenuStore.visible &&
+        tableMenu &&
+        !getEventTargetNode(evnt, tableMenu.getRefMaps().refElem.value).flag
+      ) {
+        $asTable.closeMenu();
+      }
+      if (
+        !(
+          actived.row &&
+          getEventTargetNode(
+            evnt,
+            document.body,
+            `${prefixCls.value}--ignore-clear`,
+          ).flag
+        )
+      ) {
+        // TODO const isActivated = getEventTargetNode(
+        //   evnt,
+        //   $xeGGWrapper ? $xeGGWrapper.getRefMaps().refElem.value : el,
+        // ).flag;
+        // // 如果存在校验，点击了表格之外则清除
+        // if (!isActivated && editRules && validOpts.autoClear) {
+        //   reactData.validErrorMaps = {};
+        // }
+        // // 最后激活的表格
+        // internalData.isActivated = isActivated;
+      }
     };
 
     /**
@@ -10717,7 +11079,8 @@ export const Table = defineComponent<
             (isEnter || isSpacebar || operArrow);
           const isEditStatus =
             isEnableConf(editConfig) && actived.column && actived.row;
-          const beforeEditMethod = editOpts.beforeEditMethod;
+          const beforeEditFn = editOpts.beforeEditMethod;
+          const beforeEditAsyncFn = editOpts.beforeEditAsyncMethod;
           const selectRow = selected.row;
           const selectColumn = selected.column;
           if (operCtxMenu) {
@@ -10746,8 +11109,8 @@ export const Table = defineComponent<
               );
             }
           } else if (
-            keyboardConfig &&
-            mouseConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
+            hasEnableConf(mouseConfig, mouseOpts) &&
             mouseOpts.area &&
             $asTable.handleKdClAreaEvent
           ) {
@@ -10759,7 +11122,11 @@ export const Table = defineComponent<
             }
             $asTable.closeFilter();
             // 如果是激活编辑状态，则取消编辑
-            if (keyboardConfig && keyboardOpts.isEsc && actived.row) {
+            if (
+              hasEnableConf(keyboardConfig, keyboardOpts) &&
+              keyboardOpts.isEsc &&
+              actived.row
+            ) {
               const params = actived.args;
               $asTable.handleClearEdit(evnt);
               // 如果配置了选中功能，则为选中状态
@@ -10769,7 +11136,7 @@ export const Table = defineComponent<
             }
           } else if (
             isSpacebar &&
-            keyboardConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
             keyboardOpts.isChecked &&
             selectRow &&
             selectColumn &&
@@ -10799,7 +11166,7 @@ export const Table = defineComponent<
           } else if (
             isEnter &&
             !isAltKey &&
-            keyboardConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
             keyboardOpts.isEnter &&
             (selectRow ||
               actived.row ||
@@ -10974,7 +11341,11 @@ export const Table = defineComponent<
                 }
               }
             }
-          } else if (operArrow && keyboardConfig && keyboardOpts.isArrow) {
+          } else if (
+            operArrow &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
+            keyboardOpts.isArrow
+          ) {
             if (!isEditStatus) {
               // 如果按下了方向键
               if (mouseOpts.selected && selectRow && selectColumn) {
@@ -10997,7 +11368,11 @@ export const Table = defineComponent<
                 }
               }
             }
-          } else if (isTab && keyboardConfig && keyboardOpts.isTab) {
+          } else if (
+            isTab &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
+            keyboardOpts.isTab
+          ) {
             // 如果按下了 Tab 键切换
             if (selectRow || actived.row) {
               const activeRow = selectRow || actived.row;
@@ -11052,7 +11427,7 @@ export const Table = defineComponent<
               }
             }
           } else if (
-            keyboardConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
             keyboardOpts.isDel &&
             hasDeleteKey &&
             isEnableConf(editConfig) &&
@@ -11067,10 +11442,10 @@ export const Table = defineComponent<
                 column: selectColumn as AsTableDefines.ColumnInfo,
                 columnIndex: $asTable.getColumnIndex(selectColumn),
                 $table: $asTable,
-                // TODO  $gantt: $xeGantt,
+                // TODO $gantt: $xeGantt,
               };
-              // 是否被禁用
-              if (!beforeEditMethod || beforeEditMethod(params)) {
+
+              const handleEdit = () => {
                 if (delMethod) {
                   delMethod(params);
                 } else {
@@ -11083,23 +11458,36 @@ export const Table = defineComponent<
                 // 如果按下 del 键，更新表尾数据
                 $asTable.updateFooter();
                 dispatchEvent('cellDeleteValue', params, evnt);
+              };
+
+              // 是否被禁用
+              if (beforeEditFn) {
+                if (beforeEditFn(params)) {
+                  handleEdit();
+                }
+              } else if (beforeEditAsyncFn) {
+                Promise.resolve(beforeEditAsyncFn(params))
+                  .then((status) => {
+                    if (status) {
+                      handleEdit();
+                    }
+                  })
+                  .catch(() => {});
+              } else {
+                handleEdit();
               }
             }
           } else if (
             hasBackspaceKey &&
-            keyboardConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
             keyboardOpts.isBack &&
             isEnableConf(editConfig) &&
             (selectRow || selectColumn)
           ) {
             if (!isEditStatus) {
               const { backMethod } = keyboardOpts;
-              // 如果是删除键
-              if (
-                keyboardOpts.isDel &&
-                isEnableConf(editConfig) &&
-                (selectRow || selectColumn)
-              ) {
+              // 如果是回车键
+              if (isEnableConf(editConfig) && (selectRow || selectColumn)) {
                 const params = {
                   row: selectRow,
                   rowIndex: $asTable.getRowIndex(selectRow),
@@ -11112,8 +11500,8 @@ export const Table = defineComponent<
                   $table: $asTable,
                   // TODO $gantt: $xeGantt,
                 };
-                // 是否被禁用
-                if (!beforeEditMethod || beforeEditMethod(params)) {
+
+                const handleEdit = () => {
                   if (backMethod) {
                     backMethod(params);
                   } else {
@@ -11122,12 +11510,29 @@ export const Table = defineComponent<
                     });
                   }
                   dispatchEvent('cellBackspaceValue', params, evnt);
+                };
+
+                // 是否被禁用
+                if (beforeEditFn) {
+                  if (beforeEditFn(params)) {
+                    handleEdit();
+                  }
+                } else if (beforeEditAsyncFn) {
+                  Promise.resolve(beforeEditAsyncFn(params))
+                    .then((status) => {
+                      if (status) {
+                        handleEdit();
+                      }
+                    })
+                    .catch(() => {});
+                } else {
+                  handleEdit();
                 }
               }
             }
           } else if (
             hasBackspaceKey &&
-            keyboardConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
             treeConfig &&
             keyboardOpts.isBack &&
             rowOpts.isCurrent &&
@@ -11146,7 +11551,7 @@ export const Table = defineComponent<
                 rowIndex: $asTable.getRowIndex(parentRow),
                 $rowIndex: $asTable.getVMRowIndex(parentRow),
                 $table: $asTable,
-                // TODO  $gantt: $xeGantt,
+                // TODO $gantt: $xeGantt,
               };
               $asTable
                 .setTreeExpand(parentRow, false)
@@ -11154,7 +11559,7 @@ export const Table = defineComponent<
                 .then(() => $asTable.triggerCurrentRowEvent(evnt, params));
             }
           } else if (
-            keyboardConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
             keyboardOpts.isUndoRedo &&
             isControlKey &&
             (isZ || isY) &&
@@ -11172,7 +11577,7 @@ export const Table = defineComponent<
               }
             }
           } else if (
-            keyboardConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
             isEnableConf(editConfig) &&
             keyboardOpts.isEdit &&
             !isControlKey &&
@@ -11196,7 +11601,6 @@ export const Table = defineComponent<
               selectRow &&
               isEnableConf(selectColumn.editRender)
             ) {
-              const beforeEditMethod = editOpts.beforeEditMethod;
               const params = {
                 row: selectRow,
                 rowIndex: $asTable.getRowIndex(selectRow),
@@ -11207,9 +11611,10 @@ export const Table = defineComponent<
                 $columnIndex: $asTable.getVMColumnIndex(selectColumn),
                 _columnIndex: $asTable.getVTColumnIndex(selectColumn),
                 $table: $asTable,
-                // TODO  $gantt: $xeGantt,
+                // TODO $gantt: $xeGantt,
               };
-              if (!beforeEditMethod || beforeEditMethod(params)) {
+
+              const handleEdit = () => {
                 if (editMethod) {
                   editMethod(params);
                 } else {
@@ -11223,6 +11628,23 @@ export const Table = defineComponent<
                     isClear: isClearValue,
                   });
                 }
+              };
+
+              // 是否被禁用
+              if (beforeEditFn) {
+                if (beforeEditFn(params)) {
+                  handleEdit();
+                }
+              } else if (beforeEditAsyncFn) {
+                Promise.resolve(beforeEditAsyncFn(params))
+                  .then((status) => {
+                    if (status) {
+                      handleEdit();
+                    }
+                  })
+                  .catch(() => {});
+              } else {
+                handleEdit();
               }
             }
           }
@@ -11263,9 +11685,9 @@ export const Table = defineComponent<
       if (isActivated && !filterStore.visible) {
         if (
           !(actived.row || actived.column) &&
-          keyboardConfig &&
+          hasEnableConf(keyboardConfig, keyboardOpts) &&
           keyboardOpts.isClip &&
-          mouseConfig &&
+          hasEnableConf(mouseConfig, mouseOpts) &&
           mouseOpts.area &&
           $asTable.handleCyClAreaEvent
         ) {
@@ -11786,7 +12208,7 @@ export const Table = defineComponent<
       internalData.removeRowMaps = rRowMaps;
       internalData.afterFullData = afterFullList;
 
-      $asTable.cacheRowMap(false);
+      $asTable.cacheRowMap(false, false);
       $asTable.handleTableData(treeConfig && transform);
       $asTable.updateFooter();
       $asTable.handleUpdateBodyMerge();
@@ -11853,6 +12275,12 @@ export const Table = defineComponent<
     };
 
     tablePrivateMethods = {
+      getReactData() {
+        return reactData;
+      },
+      getInternalData() {
+        return internalData;
+      },
       updateAfterDataIndex,
       callSlot,
       /**
@@ -12072,6 +12500,7 @@ export const Table = defineComponent<
               level,
               height: 0,
               resizeHeight: 0,
+              linesMask: 0,
               oTop: 0,
               expandHeight: 0,
             };
@@ -14005,7 +14434,7 @@ export const Table = defineComponent<
         if (evnt) {
           evnt.stopPropagation();
         }
-        handleCheckAllEvent(evnt, value);
+        handleCheckAllEvent(evnt, value, false);
       },
 
       /**
@@ -14286,6 +14715,18 @@ export const Table = defineComponent<
           }
         }
         return nextTick();
+      },
+      /**
+       * @private
+       */
+      updateScrollbar() {
+        return updateScrollbar();
+      },
+      /**
+       * @private
+       */
+      updateThumbOffset() {
+        return updateThumbOffset();
       },
       /**
        * 表头单元格按下事件
@@ -14642,7 +15083,7 @@ export const Table = defineComponent<
 
               $asTable.handleClearStack();
               $asTable.handleTableData(treeConfig && transform);
-              $asTable.cacheRowMap(false);
+              $asTable.cacheRowMap(false, false);
               updateScrollYStatus();
               if (!(treeConfig && transform)) {
                 $asTable.updateAfterDataIndex();
@@ -15806,19 +16247,18 @@ export const Table = defineComponent<
       },
 
       handleScrollEvent(evnt, isRollY, isRollX, scrollTop, scrollLeft, params) {
-        const { lastScrollLeft, lastScrollTop } = internalData;
-        const xHandleEl = refScrollXHandleElem.value;
-        const yHandleEl = refScrollYHandleElem.value;
-        if (!xHandleEl || !yHandleEl) {
+        const { elemStore, lastScrollLeft, lastScrollTop } = internalData;
+        const bodyScrollElem = getRefElem(elemStore['main-body-scroll']);
+        if (!bodyScrollElem) {
           return;
         }
         const rowOpts = computeRowOpts.value;
         const validTip = refValidTooltip.value;
         const tooltip = refTooltip.value;
-        const bodyHeight = yHandleEl.clientHeight;
-        const bodyWidth = xHandleEl.clientWidth;
-        const scrollHeight = yHandleEl.scrollHeight;
-        const scrollWidth = xHandleEl.scrollWidth;
+        const bodyHeight = bodyScrollElem.clientHeight;
+        const bodyWidth = bodyScrollElem.clientWidth;
+        const scrollHeight = bodyScrollElem.scrollHeight;
+        const scrollWidth = bodyScrollElem.scrollWidth;
         let isTop = false;
         let isBottom = false;
         let isLeft = false;
@@ -15885,6 +16325,10 @@ export const Table = defineComponent<
           direction,
           ...params,
         };
+        const isVScrollbar = computeIsVScrollbar.value;
+        if (isVScrollbar) {
+          updateThumbOffset();
+        }
         updateRowExpandStyle();
         checkLastSyncScroll(isRollX, isRollY);
         if (isRollX) {
@@ -15935,6 +16379,7 @@ export const Table = defineComponent<
 
       triggerBodyScrollEvent(evnt, fixedType) {
         const { scrollYLoad, scrollXLoad } = reactData;
+        const isVScrollbar = computeIsVScrollbar.value;
         const {
           elemStore,
           intoRunScroll,
@@ -15969,18 +16414,19 @@ export const Table = defineComponent<
         if (!bodyScrollElem) {
           return;
         }
-        if (!xHandleEl) {
-          return;
-        }
-        if (!yHandleEl) {
-          return;
+        if (!isVScrollbar) {
+          if (!xHandleEl) {
+            return;
+          }
+          if (!yHandleEl) {
+            return;
+          }
         }
         if (inBodyScroll && scrollRenderType !== fixedType) {
           return;
         }
-
-        let scrollTop = yHandleEl.scrollTop;
-        let scrollLeft = xHandleEl.scrollLeft;
+        let scrollTop = 0;
+        let scrollLeft = 0;
         if (leftScrollElem && fixedType === 'left') {
           scrollTop = leftScrollElem.scrollTop;
         } else if (rightScrollElem && fixedType === 'right') {
@@ -16698,6 +17144,14 @@ export const Table = defineComponent<
           $asTable.updateScrollYSpace();
         });
       },
+      handleSyncScrollTop(params) {
+        const { scrollTop } = params;
+        const { elemStore } = internalData;
+        const bodyScrollElem = getRefElem(elemStore['main-body-scroll']);
+        if (bodyScrollElem) {
+          bodyScrollElem.scrollTop = scrollTop;
+        }
+      },
 
       /** 处理固定列的显示状态，修正左右滚动阴影 */
       checkScrolling() {
@@ -16843,6 +17297,40 @@ export const Table = defineComponent<
         }
         return false;
       },
+      // TODO handleConnectGanttView($ganttView) {
+      //   if ($ganttView && $ganttView.connectUpdate) {
+      //     $ganttView.connectUpdate({ $table: $asTable })
+      //     internalData.xeGanttView = $ganttView as any
+      //   }
+      //   return nextTick()
+      // }
+    };
+
+    const bindScrollbarResize = () => {
+      const { elemStore } = internalData;
+      const isVScrollbar = computeIsVScrollbar.value;
+      if (isVScrollbar) {
+        const el = refElem.value;
+        const viewInnerEl = getRefElem(elemStore['main-body-table']);
+        const viewXSpaceEl = getRefElem(elemStore['main-body-xSpace']);
+        const viewYSpaceEl = getRefElem(elemStore['main-body-ySpace']);
+        const scrollObserver = globalResize.create(() => {
+          reScrollFlag.value++;
+        });
+        if (el) {
+          scrollObserver.observe(el);
+        }
+        if (viewInnerEl) {
+          scrollObserver.observe(viewInnerEl);
+        }
+        if (viewXSpaceEl) {
+          scrollObserver.observe(viewXSpaceEl);
+        }
+        if (viewYSpaceEl) {
+          scrollObserver.observe(viewYSpaceEl);
+        }
+        internalData.scrollObserver = scrollObserver;
+      }
     };
 
     Object.assign($asTable, tableMethods, tablePrivateMethods);
@@ -16897,7 +17385,7 @@ export const Table = defineComponent<
               fixedType={fixedType}
               prefixCls={prefixCls.value}
               ref={isFixedLeft ? refTableLeftHeader : refTableRightHeader}
-              size={mergedSize.value}
+              size={computeSize.value}
               tableColumn={tableColumn}
               tableData={tableData}
               tableGroupColumn={tableGroupColumn}
@@ -16908,7 +17396,7 @@ export const Table = defineComponent<
             fixedType={fixedType}
             prefixCls={prefixCls.value}
             ref={isFixedLeft ? refTableLeftBody : refTableRightBody}
-            size={mergedSize.value}
+            size={computeSize.value}
             tableColumn={tableColumn}
             tableData={tableData}
           ></TableBodyComponent>
@@ -16919,7 +17407,7 @@ export const Table = defineComponent<
               footerTableData={footerTableData}
               prefixCls={prefixCls.value}
               ref={isFixedLeft ? refTableLeftFooter : refTableRightFooter}
-              size={mergedSize.value}
+              size={computeSize.value}
               tableColumn={tableColumn}
             ></TableFooterComponent>
           )}
@@ -17202,6 +17690,7 @@ export const Table = defineComponent<
       return (
         <div
           class={`${prefixCls.value}--scroll-y-virtual`}
+          key="vsy"
           ref={refScrollYVirtualElem}
         >
           <div
@@ -17240,6 +17729,8 @@ export const Table = defineComponent<
       const scrollbarOpts = computeScrollbarOpts.value;
       const scrollbarXOpts = computeScrollbarXOpts.value;
       const scrollbarYOpts = computeScrollbarYOpts.value;
+      const scrollXVisible = computeScrollXVisible.value;
+      const scrollYVisible = computeScrollYVisible.value;
       const { overscrollBehavior: overscrollXBehavior } = scrollbarXOpts;
       const { overscrollBehavior: overscrollYBehavior } = scrollbarYOpts;
 
@@ -17274,15 +17765,15 @@ export const Table = defineComponent<
           <div
             class={[
               `${prefixCls.value}--main-wrapper`,
-              `sx--${scrollbarXOpts.visible}`,
-              `sy--${scrollbarYOpts.visible}`,
+              `sx--${scrollXVisible === false || scrollXVisible === 'hidden' ? 'hidden' : 'visible'}`,
+              `sy--${scrollYVisible === false || scrollYVisible === 'hidden' ? 'hidden' : 'visible'}`,
             ]}
           >
             {showHeader && (
               <TableHeaderComponent
                 prefixCls={prefixCls.value}
                 ref={refTableHeader}
-                size={mergedSize.value}
+                size={computeSize.value}
                 tableColumn={tableColumn}
                 tableData={tableData}
                 tableGroupColumn={tableGroupColumn}
@@ -17292,7 +17783,7 @@ export const Table = defineComponent<
               fixedType={''}
               prefixCls={prefixCls.value}
               ref={refTableBody}
-              size={mergedSize.value}
+              size={computeSize.value}
               tableColumn={tableColumn}
               tableData={tableData}
             ></TableBodyComponent>
@@ -17320,14 +17811,94 @@ export const Table = defineComponent<
       );
     }
 
-    function renderBody() {
+    const renderNativeBody = () => {
       const scrollbarYToLeft = computeScrollbarYToLeft.value;
-
       return (
-        <div class={`${prefixCls.value}--layout-wrapper`}>
+        <div class={`${prefixCls.value}--layout-wrapper`} key="lnb">
           {scrollbarYToLeft
             ? [renderScrollY(), renderViewport()]
             : [renderViewport(), renderScrollY()]}
+        </div>
+      );
+    };
+
+    function renderVirtualBody() {
+      // TODO const $xeGanttView = internalData.xeGanttView
+
+      const { xThumbWidth, yThumbHeight } = reactData;
+      const isVScrollbar = computeIsVScrollbar.value;
+      const scrollbarOpts = computeScrollbarOpts.value;
+      const scrollXAutoHide = computeScrollXAutoHide.value;
+      const scrollYAutoHide = computeScrollYAutoHide.value;
+      const scrollXVisible = computeScrollXVisible.value;
+      const scrollYVisible = computeScrollYVisible.value;
+      const scrollbarXToTop = computeScrollbarXToTop.value;
+      const scrollbarYToLeft = computeScrollbarYToLeft.value;
+      const scrollbarWrapperClss = computeScrollbarWrapperClss.value;
+      const hideXScroll =
+        scrollXVisible === false || scrollXVisible === 'hidden';
+      const hideYScroll =
+        scrollYVisible === false || scrollYVisible === 'hidden';
+
+      return (
+        <div
+          class={[
+            `${prefixCls.value}--layout-wrapper`,
+            `sx-pos--${scrollbarXToTop ? 'top' : 'bottom'}`,
+            `sy-pos--${scrollbarYToLeft ? 'left' : 'right'}`,
+            {
+              'is--virtual-scrollbar': isVScrollbar,
+              'ov-padding': isVScrollbar && scrollbarOpts.padding,
+              'ov-x--auto-hide': isVScrollbar && scrollXAutoHide,
+              'ov-y--auto-hide': isVScrollbar && scrollYAutoHide,
+              'overflow-y': yThumbHeight,
+              'overflow-x': xThumbWidth,
+            },
+          ]}
+          key="lvb"
+        >
+          {renderViewport()}
+          {
+            <div class={scrollbarWrapperClss}>
+              {!hideXScroll && (
+                <div
+                  class={`${prefixCls.value}-scrollbar--track-x`}
+                  onClick={clickTrackXEvent}
+                  ref={refTrackXElem}
+                >
+                  <div
+                    class={`${prefixCls.value}-scrollbar--thumb-x`}
+                    onLostpointercapture={cleatPointerThumbEvent}
+                    onPointercancel={cleatPointerThumbEvent}
+                    onPointerdown={pointerdownThumbXEvent}
+                    onPointermove={pointermoveThumbXEvent}
+                    onPointerup={cleatPointerThumbEvent}
+                    ref={refThumbXElem}
+                  />
+                </div>
+              )}
+              {
+                // TODO !(hideYScroll || ($xeGantt && $xeGanttView && $xeGantt.reactData.showRightView && !scrollbarYToLeft))
+                !hideYScroll && (
+                  <div
+                    class={`${prefixCls.value}-scrollbar--track-y`}
+                    onClick={clickTrackYEvent}
+                    ref={refTrackYElem}
+                  >
+                    <div
+                      class={`${prefixCls.value}-scrollbar--thumb-y`}
+                      onLostpointercapture={cleatPointerThumbEvent}
+                      onPointercancel={cleatPointerThumbEvent}
+                      onPointerdown={pointerdownThumbYEvent}
+                      onPointermove={pointermoveThumbYEvent}
+                      onPointerup={cleatPointerThumbEvent}
+                      ref={refThumbYElem}
+                    />
+                  </div>
+                )
+              }
+            </div>
+          }
         </div>
       );
     }
@@ -17342,6 +17913,10 @@ export const Table = defineComponent<
         showFooter,
         editRules,
         height,
+        editConfig,
+        importConfig,
+        exportConfig,
+        printConfig,
       } = props;
       const {
         isGroup,
@@ -17394,6 +17969,10 @@ export const Table = defineComponent<
       const scrollbarYToLeft = computeScrollbarYToLeft.value;
       const tableStyle = computeTableStyle.value;
       const { isCrossTableDrag } = rowDragOpts;
+      const isVScrollbar = computeIsVScrollbar.value;
+      const exportOpts = computeExportOpts.value;
+      const importOpts = computeImportOpts.value;
+      const printOpts = computePrintOpts.value;
 
       const cls = clsx(
         prefixCls.value,
@@ -17402,15 +17981,17 @@ export const Table = defineComponent<
         `${prefixCls.value}--render-default`,
         `tid_${xID}`,
         `border--${tableBorder}`,
+        isVScrollbar ? 'is--virtual-scrollbar' : 'is--native-scrollbar',
         `sx-pos--${scrollbarXToTop ? 'top' : 'bottom'}`,
         `sy-pos--${scrollbarYToLeft ? 'left' : 'right'}`,
         {
-          [`${prefixCls.value}-large`]: mergedSize.value === 'large',
-          [`${prefixCls.value}-small`]: mergedSize.value === 'small',
-          [`${prefixCls.value}-medium`]: mergedSize.value === 'medium',
+          [`${prefixCls.value}-large`]: computeSize.value === 'large',
+          [`${prefixCls.value}-small`]: computeSize.value === 'small',
+          [`${prefixCls.value}-medium`]: computeSize.value === 'medium',
         },
         {
           [`valid-msg--${validOpts.msgMode}`]: !!editRules,
+          [`${prefixCls.value}-editable`]: !!editConfig,
           'cell--selected': mouseConfig && mouseOpts.selected,
           'cell--area': isArea,
           'header-cell--area': isArea && areaOpts.selectCellByHeader,
@@ -17470,9 +18051,11 @@ export const Table = defineComponent<
             <div class={`${prefixCls.value}-var-small`}></div>
           </div>
           <div class={`${prefixCls.value}--render-wrapper`} key="tw">
-            {scrollbarXToTop
-              ? [renderScrollX(), renderBody()]
-              : [renderBody(), renderScrollX()]}
+            {isVScrollbar
+              ? [renderVirtualBody()]
+              : scrollbarXToTop
+                ? [renderScrollX(), renderNativeBody()]
+                : [renderNativeBody(), renderScrollX()]}
           </div>
           {/* 空数据 */}
           <div
@@ -17581,7 +18164,8 @@ export const Table = defineComponent<
               )}
               {/* 导出 */}
               {initStore.export &&
-                (props.exportConfig || props.printConfig) && (
+                (hasEnableConf(exportConfig, exportOpts) ||
+                  hasEnableConf(printConfig, printOpts)) && (
                   <TableExportPanelComponent
                     defaultOptions={exportParams}
                     key="te"
@@ -17589,7 +18173,7 @@ export const Table = defineComponent<
                   ></TableExportPanelComponent>
                 )}
               {/* 导入 */}
-              {initStore.import && props.importConfig && (
+              {initStore.import && hasEnableConf(importConfig, importOpts) && (
                 <TableImportPanelComponent
                   defaultOptions={importParams}
                   key="ti"
@@ -17731,17 +18315,12 @@ export const Table = defineComponent<
         if (!initStatus) {
           handleLoadDefaults();
         }
-        // const checkboxOpts = computeCheckboxOpts.value
-        // const checkboxColumn = internalData.tableFullColumn.find(column => column.type === 'checkbox')
-        // if (checkboxColumn && internalData.tableFullData.length > 300 && !checkboxOpts.checkField) {
-        //   log.error('checkProp', ['checkbox-config.checkField'])
-        // }
         if (
           (scrollXLoad || scrollYLoad) &&
           expandColumn &&
           expandOpts.mode !== 'fixed'
         ) {
-          log.error('scrollErrProp', ['column.type=expand']);
+          log.warn('scrollErrProp', ['column.type=expand']);
         }
         return $asTable.recalculate();
       });
@@ -17800,8 +18379,27 @@ export const Table = defineComponent<
       },
     );
 
+    watch(
+      () => reactData.upDataFlag,
+      () => {
+        nextTick(() => {
+          $asTable.updateData();
+        });
+      },
+    );
+
+    watch(
+      () => reactData.reColumnFlag,
+      () => {
+        nextTick(() => {
+          $asTable.refreshColumn();
+        });
+      },
+    );
+
+    const reScrollFlag = ref(0);
     const reLayoutFlag = ref(0);
-    watch(mergedSize, () => {
+    watch(computeSize, () => {
       reLayoutFlag.value++;
     });
     watch(
@@ -17859,12 +18457,6 @@ export const Table = defineComponent<
         reLayoutFlag.value++;
       },
     );
-    watch(computeScrollbarXToTop, () => {
-      reLayoutFlag.value++;
-    });
-    watch(computeScrollbarYToLeft, () => {
-      reLayoutFlag.value++;
-    });
     const { locale: language } = useLocaleContext();
     watch(
       () => language.value?.locale,
@@ -17872,35 +18464,57 @@ export const Table = defineComponent<
         reLayoutFlag.value++;
       },
     );
-    watch(
-      () => {
-        const scrollbarXOpts = computeScrollbarXOpts.value;
-        return scrollbarXOpts.visible;
-      },
-      () => {
-        reLayoutFlag.value++;
-      },
-    );
-    watch(
-      () => {
-        const scrollbarYOpts = computeScrollbarYOpts.value;
-        return scrollbarYOpts.visible;
-      },
-      () => {
-        reLayoutFlag.value++;
-      },
-    );
-    watch(
-      () => {
-        const cellOpts = computeCellOpts.value;
-        return cellOpts.height;
-      },
-      () => {
-        reLayoutFlag.value++;
-      },
-    );
+
+    watch(computeIsVScrollbar, () => {
+      nextTick(() => {
+        bindScrollbarResize();
+        nextTick(() => {
+          reLayoutFlag.value++;
+        });
+      });
+    });
+
+    watch(computeScrollbarXToTop, () => {
+      reLayoutFlag.value++;
+    });
+    watch(computeScrollbarYToLeft, () => {
+      reLayoutFlag.value++;
+    });
+    watch(computeScrollXVisible, () => {
+      reLayoutFlag.value++;
+    });
+    watch(computeScrollYVisible, () => {
+      reLayoutFlag.value++;
+    });
+    watch(computeScrollXHeight, () => {
+      reLayoutFlag.value++;
+    });
+    watch(computeScrollYWidth, () => {
+      reLayoutFlag.value++;
+    });
+    watch(computeCellHeitht, () => {
+      reLayoutFlag.value++;
+    });
+
     watch(reLayoutFlag, () => {
       $asTable.recalculate(true);
+    });
+
+    const lineFlag = ref(0);
+    watch(computeShowTreeLine, () => {
+      lineFlag.value++;
+    });
+    watch(computeShowTreeRootLine, () => {
+      lineFlag.value++;
+    });
+    watch(lineFlag, () => {
+      updateAfterDataIndex();
+    });
+
+    watch(reScrollFlag, () => {
+      updateScrollbar().then(() => {
+        updateScrollbar();
+      });
     });
 
     const footFlag = ref(0);
@@ -18057,8 +18671,6 @@ export const Table = defineComponent<
 
     $asTable.preventEvent(null, 'created', { $table: $asTable });
 
-    let resizeObserver: ResizeObserver;
-
     onActivated(() => {
       $asTable.recalculate().then(() => $asTable.refreshScroll());
       $asTable.preventEvent(null, 'activated', { $table: $asTable });
@@ -18166,7 +18778,7 @@ export const Table = defineComponent<
 
       // 检查导入导出类型，如果自定义导入导出方法，则不校验类型
       if (
-        importConfig &&
+        hasEnableConf(importConfig, importOpts) &&
         importOpts.types &&
         !importOpts.importMethod &&
         !includeArrays(keys(importOpts._typeMaps), importOpts.types)
@@ -18179,7 +18791,7 @@ export const Table = defineComponent<
         ]);
       }
       if (
-        exportConfig &&
+        hasEnableConf(exportConfig, exportOpts) &&
         exportOpts.types &&
         !exportOpts.exportMethod &&
         !includeArrays(keys(exportOpts._typeMaps), exportOpts.types)
@@ -18203,13 +18815,13 @@ export const Table = defineComponent<
       }
       if (!$asTable.triggerClAreaMnEvent) {
         if (props.areaConfig) {
-          log.error('notProp', ['area-config']);
+          log.warn('notProp', ['area-config']);
         }
         if (props.clipConfig) {
-          log.error('notProp', ['clip-config']);
+          log.warn('notProp', ['clip-config']);
         }
         if (props.fnrConfig) {
-          log.error('notProp', ['fnr-config']);
+          log.warn('notProp', ['fnr-config']);
         }
         if (mouseOpts.area) {
           log.error('notProp', ['mouse-config.area']);
@@ -18263,7 +18875,7 @@ export const Table = defineComponent<
         ]);
       }
       if (mouseOpts.area && mouseOpts.selected) {
-        log.error('errConflicts', [
+        log.warn('errConflicts', [
           'mouse-config.area',
           'mouse-config.selected',
         ]);
@@ -18281,7 +18893,7 @@ export const Table = defineComponent<
         props.editRules &&
         (minHeight === 0 || minHeight === '0')
       ) {
-        log.error('reqSupportProp', ['edit-config & edit-rules', 'min-height']);
+        log.warn('reqSupportProp', ['edit-config & edit-rules', 'min-height']);
       }
 
       if (treeConfig) {
@@ -18321,23 +18933,24 @@ export const Table = defineComponent<
       initData();
 
       nextTick(() => {
-        if (!props.autoResize) {
-          return;
-        }
-
-        const el = refElem.value;
-        const parentEl = $asTable.getParentElem();
-        resizeObserver = globalResize.create(() => {
-          if (props.autoResize) {
-            handleResizeEvent();
+        const { autoResize } = props;
+        if (autoResize) {
+          const el = refElem.value;
+          const parentEl = $asTable.getParentElem();
+          const resizeObserver = globalResize.create(() => {
+            if (props.autoResize) {
+              handleResizeEvent();
+            }
+          });
+          if (el) {
+            resizeObserver.observe(el);
           }
-        });
-        if (el) {
-          resizeObserver.observe(el);
+          if (parentEl) {
+            resizeObserver.observe(parentEl);
+          }
+          internalData.resizeObserver = resizeObserver;
         }
-        if (parentEl) {
-          resizeObserver.observe(parentEl);
-        }
+        bindScrollbarResize();
       });
 
       if (virtualYOpts.mode !== 'scroll') {
@@ -18369,7 +18982,7 @@ export const Table = defineComponent<
     });
 
     onBeforeUnmount(() => {
-      const { _sToTime } = internalData;
+      const { resizeObserver, scrollObserver, _sToTime } = internalData;
       if (_sToTime) {
         clearTimeout(_sToTime);
       }
@@ -18385,6 +18998,10 @@ export const Table = defineComponent<
       internalData.cvCacheMaps = {};
       internalData.prevDragRow = null;
       internalData.prevDragCol = null;
+
+      if (scrollObserver) {
+        scrollObserver.disconnect();
+      }
 
       if (resizeObserver) {
         resizeObserver.disconnect();
@@ -18418,6 +19035,8 @@ export const Table = defineComponent<
 
     provide('$asColgroup', null);
     provide('$asTable', $asTable);
+    // 暴露表格实例方法，便于通过 ref 调用 openCustom/openFilter 等 API
+    context.expose($asTable);
 
     return renderVN;
   },

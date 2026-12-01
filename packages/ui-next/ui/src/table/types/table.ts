@@ -1,3 +1,4 @@
+// oxlint-disable no-unused-vars
 import type {
   ComponentPublicInstance,
   ComputedRef,
@@ -7,10 +8,16 @@ import type {
   VNode,
 } from 'vue';
 
-import type { AsGlobalRendererOptions } from '@arvin-studio/core';
+import type {
+  AsComponentIsVScrollbar,
+  AsGlobalRendererOptions,
+  AsUseInitVScrollbarInternalData,
+  AsUseInitVScrollbarReactData,
+} from '@arvin-studio/core';
 
 import type { ComponentBaseProps } from '../../config-provider/context';
 import type { SizeType } from '../../config-provider/size-context';
+import type { AsScrollbarPropTypes } from '../../scrollbar';
 import type {
   AsSharedTooltipInstance,
   AsSharedTooltipPropTypes,
@@ -50,7 +57,7 @@ export interface AsTableConstructor<D = any> extends AsTableMethods {
   xID: string;
 }
 
-export interface TableReactData<D = any> {
+export interface TableReactData<D = any> extends AsUseInitVScrollbarReactData {
   aggHandleAggColumns: AsTableDefines.ColumnInfo[];
   aggHandleFields: string[];
   calcCellHeightFlag: number;
@@ -250,7 +257,9 @@ export interface TableReactData<D = any> {
   };
 }
 
-export interface TableInternalData<D = any> {
+export interface TableInternalData<
+  D = any,
+> extends AsUseInitVScrollbarInternalData {
   _currFilterParams?: any;
   // 当前右键菜单参数
   _currMenuParams?: any;
@@ -263,9 +272,9 @@ export interface TableInternalData<D = any> {
   afterFullRowMaps: Record<string, D>;
   afterGroupFullData: D[];
   afterTreeFullData: D[];
-
   // 复选框属性，已选中保留的行
   checkboxReserveRowMap: any;
+
   // 收集的列配置（带分组）
   collectColumn: AsTableDefines.ColumnInfo<D>[];
   currentCol: AsTableDefines.ColumnInfo | null;
@@ -285,8 +294,8 @@ export interface TableInternalData<D = any> {
   elemStore: {
     [key: string]: null | Ref<ComponentPublicInstance> | Ref<HTMLElement>;
   }; // 内部属性
-
   footerFullDataRowData: Record<string, AsTableDefines.FooterRowCacheItem>;
+
   // 全量数据集（包括当前和已删除）
   fullAllDataRowIdData: Record<string, AsTableDefines.RowCacheItem<D>>;
   fullCellHeightMaps: Record<string, Record<string, number>>;
@@ -300,8 +309,8 @@ export interface TableInternalData<D = any> {
       }
     >
   >;
-
   fullColumnFieldData: Record<string, AsTableDefines.ColumnCacheItem<D>>;
+
   fullColumnIdData: Record<string, AsTableDefines.ColumnCacheItem<D>>;
   // 数据集（仅当前）
   fullDataRowIdData: Record<string, AsTableDefines.RowCacheItem<D>>;
@@ -318,26 +327,26 @@ export interface TableInternalData<D = any> {
   insertRowMaps: Record<string, D | null>;
   // 滚动属性
   intoRunScroll?: boolean;
-
   inVirtualScroll?: boolean;
+
   inWheelScroll?: boolean;
   isActivated: boolean;
   isCurrDeepKey: boolean;
-
   isResizeCellHeight?: boolean;
 
   keepUpdateFieldMaps: Record<string, number>;
+
   keyCtxTimeout?: number | undefined;
   // 最后滚动位置
   lastScrollLeft: number;
   lastScrollTop: number;
   // 最后滚动时间戳
   lastSTime: number;
-
   lcsRunTime?: number | undefined;
 
   // 同步滚动
   lcsTimeout?: number | undefined;
+
   // 横向虚拟
   lxRunTime?: number | undefined;
   lxTimeout?: number | undefined;
@@ -349,12 +358,12 @@ export interface TableInternalData<D = any> {
   mergeBodyColMaps: Record<string, AsTableDefines.MergeCacheCol>;
   // 合并单元格的数据
   mergeBodyList: AsTableDefines.MergeItem<D>[];
-
   mergeBodyMaps: Record<string, AsTableDefines.MergeItem>;
-  mergeBodyRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
 
+  mergeBodyRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
   // 已合并表尾数据集合
   mergeFooterCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
+
   mergeFooterColMaps: Record<string, AsTableDefines.MergeCacheCol>;
   // 合并表尾单元格的数据
   mergeFooterList: AsTableDefines.MergeItem<D>[];
@@ -363,20 +372,20 @@ export interface TableInternalData<D = any> {
   // 已合并单元格数据集合
   mergeHeaderCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
   mergeHeaderColMaps: Record<string, AsTableDefines.MergeCacheCol>;
-
   // 合并表头单元格的数据
   mergeHeaderList: AsTableDefines.MergeItem<D>[];
+
   mergeHeaderMaps: Record<string, AsTableDefines.MergeItem>;
   mergeHeaderRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
   // 已标记的对象集
   pendingRowMaps: Record<string, D | null>;
   // 弹层挂载目标（筛选、右键菜单的 Teleport 目标；独立表格为 null）它是 Grid/Gantt 提供给 table 的浮层挂载目标用 Teleport 把筛选面板、右键菜单搬到 grid 根节点；没有时 Teleport 禁用，两个面板就留在 table 根。
   popupToWrapperElem: HTMLElement | null;
-
   // 上一个拖动的列
   prevDragCol?: AsTableDefines.ColumnInfo | null;
 
   prevDragPos?: '' | 'bottom' | 'left' | 'right' | 'top';
+
   // 上一个拖动的行
   prevDragRow?: any;
   prevDragToChild?: boolean;
@@ -389,6 +398,7 @@ export interface TableInternalData<D = any> {
   rceTimeout?: number | undefined;
   // 已删除行
   removeRowMaps: Record<string, D | null>;
+  resizeObserver?: ResizeObserver;
   // 已展开的行
   rowExpandedMaps: Record<string, D | null>;
   // 行数据，已展开保留的行集合
@@ -517,9 +527,11 @@ export interface TablePrivateComputed<D = any> {
   computeIsAllCheckboxDisabled: ComputedRef<boolean>;
   computeIsBodyRenderOptimize: ComputedRef<boolean>;
   computeIsContentMenu: ComputedRef<boolean>;
+
   computeIsFooterRenderOptimize: ComputedRef<boolean>;
   computeIsHeaderRenderOptimize: ComputedRef<boolean>;
   computeIsMaxFixedColumn: ComputedRef<boolean>;
+  computeIsVScrollbar: ComputedRef<AsComponentIsVScrollbar>;
   computeKeepFields: ComputedRef<string[]>;
   computeKeyboardOpts: ComputedRef<AsTablePropTypes.KeyboardOpts>;
   computeLeftFixedWidth: ComputedRef<number>;
@@ -544,19 +556,37 @@ export interface TablePrivateComputed<D = any> {
   }>;
   computeRowOpts: ComputedRef<AsTablePropTypes.RowOpts>;
   computeScrollbarOpts: ComputedRef<AsTablePropTypes.ScrollbarConfig>;
+  computeScrollbarWrapperClss: ComputedRef<string>;
   computeScrollbarXOpts: ComputedRef<AsTablePropTypes.ScrollbarXConfig>;
   computeScrollbarXToTop: ComputedRef<boolean>;
   computeScrollbarYOpts: ComputedRef<AsTablePropTypes.ScrollbarYConfig>;
   computeScrollbarYToLeft: ComputedRef<boolean>;
+  computeScrollXAutoHide: ComputedRef<
+    AsScrollbarPropTypes.AutoHide | undefined
+  >;
+  computeScrollXHeight: ComputedRef<number | undefined>;
   computeScrollXThreshold: ComputedRef<number>;
+  computeScrollXVisible: ComputedRef<
+    'auto' | 'hidden' | 'visible' | boolean | undefined
+  >;
+  computeScrollYAutoHide: ComputedRef<
+    AsScrollbarPropTypes.AutoHide | undefined
+  >;
   computeScrollYThreshold: ComputedRef<number>;
+  computeScrollYVisible: ComputedRef<
+    'auto' | 'hidden' | 'visible' | boolean | undefined
+  >;
+  computeScrollYWidth: ComputedRef<number | undefined>;
   computeSeqOpts: ComputedRef<AsTablePropTypes.SeqOpts<D>>;
+  computeShowTreeLine: ComputedRef<boolean>;
+  computeShowTreeRootLine: ComputedRef<boolean>;
   computeSize: ComputedRef<AsTablePropTypes.Size>;
   computeSortOpts: ComputedRef<AsTablePropTypes.SortConfig<D>>;
   computeTableId: ComputedRef<string>;
+  computeTableStyle: ComputedRef<AsComponentStyleType>;
+
   computeTooltipOpts: ComputedRef<AsTablePropTypes.TooltipConfig<D>>;
   computeTreeOpts: ComputedRef<AsTablePropTypes.TreeOpts<D>>;
-
   computeUndoRedoHistoryOpts: ComputedRef<AsTablePropTypes.UndoRedoHistoryConfig>;
   computeValidOpts: ComputedRef<AsTablePropTypes.ValidOpts<D>>;
   computeVirtualScrollBars: ComputedRef<{
@@ -992,6 +1022,10 @@ export interface TableMethods<DT = any> {
     virtualY: boolean;
   };
   /**
+   * 获取滚动视图元素
+   */
+  getScrollViewElem(): HTMLElement | null | undefined;
+  /**
    * 获取当前排序的列信息
    */
   getSortColumns(): AsTableDefines.SortCheckedParams[];
@@ -1257,7 +1291,7 @@ export interface TableMethods<DT = any> {
    * 手动计算单元格高度，只对自定义行高时有效
    * @param rowOrId 指定单行或多行
    */
-  recalcRowHeight(rowOrId: any | any[]): Promise<any>;
+  recalcRowHeight(rowOrId: any | any[]): Promise<{ status: boolean }>;
   /**
    * 重新计算表格，如果传 true 则进行完整计算
    * 对于某些特殊场景可能会用到，比如隐藏的表格、重新计算列宽...等
@@ -1438,7 +1472,22 @@ export interface TableMethods<DT = any> {
    * @param rows 指定行
    * @param checked 是否选中
    */
-  setCheckboxRow(rows: any | any[], checked: boolean): Promise<any>;
+  setCheckboxRow(
+    rows: any | any[],
+    checked:
+      | boolean
+      // eslint-disable-next-line perfectionist/sort-union-types
+      | {
+          /**
+           * 是否勾选
+           */
+          checked: boolean;
+          /**
+           * 如果存在子级，是否同步强制勾选
+           */
+          force: boolean;
+        },
+  ): Promise<any>;
   /**
    * 用于 type=checkbox，设置行为选中状态，第二个参数为选中与否
    * @param keys 指定主键
@@ -1446,12 +1495,19 @@ export interface TableMethods<DT = any> {
    */
   setCheckboxRowByKey(
     keys: (number | string)[] | null | number | string | undefined,
-    checked: boolean,
-  ): Promise<any>;
-  // 后续可能废弃
-  setCheckboxRowKey(
-    keys: (number | string)[] | null | number | string | undefined,
-    checked: boolean,
+    checked:
+      | boolean
+      // eslint-disable-next-line perfectionist/sort-union-types
+      | {
+          /**
+           * 是否勾选
+           */
+          checked?: boolean;
+          /**
+           * 如果存在子级，是否同步强制勾选
+           */
+          force?: boolean;
+        },
   ): Promise<any>;
   /**
    * 设置指定列为固定列
@@ -1649,7 +1705,12 @@ export interface TableMethods<DT = any> {
   /**
    * 用于 type=checkbox，切换所有行的选中状态
    */
-  toggleAllCheckboxRow(): Promise<any>;
+  toggleAllCheckboxRow(options?: {
+    /**
+     * 如果存在子级，是否同步强制勾选
+     */
+    force?: boolean;
+  }): Promise<any>;
   /**
    * 用于 type=checkbox，切换某一行的选中状态
    * @param row 指定行
@@ -1730,7 +1791,7 @@ export interface TablePrivateMethods<D = any> {
    * 内部方法
    * @private
    */
-  cacheRowMap(isReset: boolean): void;
+  cacheRowMap(isReset: boolean, isReLoaded: boolean): void;
   /**
    * 内部方法
    * @private
@@ -1786,12 +1847,22 @@ export interface TablePrivateMethods<D = any> {
    * 内部方法
    * @private
    */
+  getInternalData(): TableInternalData<D>;
+  /**
+   * 内部方法
+   * @private
+   */
   getParentElem(): Element | null;
   /**
    * 内部方法
    * @private
    */
   getParentHeight(): number;
+  /**
+   * 内部方法
+   * @private
+   */
+  getReactData(): TableReactData<D>;
   /**
    * 内部方法
    * @private
@@ -2024,6 +2095,11 @@ export interface TablePrivateMethods<D = any> {
       type: string;
     },
   ): void;
+  /**
+   * 内部方法
+   * @private
+   */
+  handleSyncScrollTop(params: { scrollTop: number }): void;
   /**
    * 内部方法
    * @private
@@ -2327,6 +2403,11 @@ export interface TablePrivateMethods<D = any> {
    * 内部方法
    * @private
    */
+  updateScrollbar(): Promise<void>;
+  /**
+   * 内部方法
+   * @private
+   */
   updateScrollXData(): Promise<any>;
   /**
    * 内部方法
@@ -2348,6 +2429,11 @@ export interface TablePrivateMethods<D = any> {
    * @private
    */
   updateScrollYStatus(fullData?: any[]): boolean;
+  /**
+   * 内部方法
+   * @private
+   */
+  updateThumbOffset(): void;
   /**
    * 内部方法
    * @private
@@ -2471,6 +2557,7 @@ export namespace AsTablePropTypes {
   }) => any[] | Array<null | number | string>[];
 
   export interface FloatingFilterConfig<D = AsTablePropTypes.Row> {
+    [key: symbol]: D;
     cellClassName?: string;
     /**
      * 是否启用
@@ -2876,6 +2963,8 @@ export namespace AsTablePropTypes {
    * 列配置信息
    */
   export interface ColumnConfig<D = any> {
+    [key: symbol]: D;
+
     /**
      * 用于 column.width=auto | column.min-width=auto 自适应单元格宽度参数
      */
@@ -3129,6 +3218,11 @@ export namespace AsTablePropTypes {
      * 是否启用 localStorage 本地保存，会将列操作状态保留在本地（需要有 id）
      */
     storage?: AsTableDefines.AsTableCustomStorageObj | boolean;
+    /**
+     * 本地保存支持 indexedDB 和 localStorage
+     * 如果设置为 indexedDB，当运行环境不支持 indexedDB 时会自动降为 localStorage 模式
+     */
+    storeDriver?: 'indexedDB' | 'localStorage';
     /**
      * 只对 storage 有效，缓存项的配置
      */
@@ -4034,6 +4128,8 @@ export namespace AsTablePropTypes {
    * 单元格配置项
    */
   export interface CellConfig<D = any> {
+    [key: symbol]: D;
+
     /**
      * 单元格默认高度
      */
@@ -4060,6 +4156,8 @@ export namespace AsTablePropTypes {
    * 表头单元格配置项
    */
   export interface HeaderCellConfig<D = any> {
+    [key: symbol]: D;
+
     /**
      * 单元格默认高度
      */
@@ -4074,6 +4172,7 @@ export namespace AsTablePropTypes {
    * 表尾单元格配置项
    */
   export interface FooterCellConfig<D = any> {
+    [key: symbol]: D;
     /**
      * 单元格默认高度
      */
@@ -4241,6 +4340,18 @@ export namespace AsTablePropTypes {
      * 当单元格被激活为编辑状态时，是否自动定位
      */
     autoPos?: boolean;
+    /**
+     * 自定义编辑之前逻辑，该方法的返回值用来决定该单元格是否允许编辑，支持异步，不支持按键编辑功能
+     */
+    beforeEditAsyncMethod?(params: {
+      $table: AsTableConstructor<DT> & AsTablePrivateMethods;
+      column: AsTableDefines.ColumnInfo;
+      columnIndex: number;
+      // TODO $gantt: AsGanttConstructor<DT> | null | undefined;
+      row: DT;
+      rowIndex: number;
+    }): boolean | Promise<boolean>;
+
     /**
      * 自定义编辑之前逻辑，该方法的返回值用来决定该单元格是否允许编辑
      */
@@ -5402,7 +5513,16 @@ export namespace AsTablePropTypes {
 
   export interface ScrollbarXConfig {
     /**
+     * 是否自动隐藏滚动条
+     */
+    autoHide?: boolean;
+    /**
+     * 滚动条高度
+     */
+    height?: number;
+    /**
      * 滚动行为
+     * @deprecated
      */
     overscrollBehavior?: '' | 'contain' | 'none';
     /**
@@ -5410,13 +5530,18 @@ export namespace AsTablePropTypes {
      */
     position?: '' | 'bottom' | 'top';
     /**
-     * 滚动条显示方式
+     * 是否显示
      */
     visible?: 'auto' | 'hidden' | 'visible' | boolean;
   }
   export interface ScrollbarYConfig {
     /**
+     * 是否自动隐藏滚动条
+     */
+    autoHide?: boolean;
+    /**
      * 滚动行为
+     * @deprecated
      */
     overscrollBehavior?: '' | 'contain' | 'none';
     /**
@@ -5424,9 +5549,13 @@ export namespace AsTablePropTypes {
      */
     position?: '' | 'left' | 'right';
     /**
-     * 滚动条显示方式
+     * 是否显示
      */
     visible?: 'auto' | 'hidden' | 'visible' | boolean;
+    /**
+     * 滚动条宽度
+     */
+    width?: number;
   }
 
   /**
@@ -5434,13 +5563,27 @@ export namespace AsTablePropTypes {
    */
   export interface ScrollbarConfig {
     /**
+     * 是否自动隐藏滚动条
+     */
+    autoHide?: boolean;
+    /**
+     * 是否悬浮叠加滚动条，默认细线，鼠标悬浮上去滑块变宽
+     */
+    fluentOverlay?: boolean;
+    /**
      * 滚动条高度
      */
     height?: number;
     /**
      * 滚动行为
+     * @deprecated
      */
     overscrollBehavior?: '' | 'contain' | 'none';
+    padding?: boolean;
+    /**
+     * 是否显示
+     */
+    visible?: boolean;
     /**
      * 滚动条宽度
      */
@@ -5448,12 +5591,13 @@ export namespace AsTablePropTypes {
     /**
      * 横向滚动条
      */
-    x?: ScrollbarXConfig;
+    xConfig?: ScrollbarXConfig;
     /**
      * 纵向滚动条
      */
-    y?: ScrollbarYConfig;
+    yConfig?: ScrollbarYConfig;
   }
+  export type UseScrollbar = AsComponentIsVScrollbar;
 
   /**
    * 列拖拽排序配置项
@@ -5922,6 +6066,10 @@ export interface AsTableProps<D = any>
    */
   undoRedoHistoryConfig?: AsTablePropTypes.UndoRedoHistoryConfig;
   /**
+   * 使用虚拟滚动条
+   */
+  useScrollbar?: AsTablePropTypes.UseScrollbar;
+  /**
    * 校验配置项
    */
   validConfig?: AsTablePropTypes.ValidConfig<D>;
@@ -5945,6 +6093,7 @@ export namespace AsTableDefines {
   interface TableBaseHeaderCellParams<D = any> {
     $columnIndex: number;
     $rowIndex: number;
+    [key: symbol]: D;
     column: ColumnInfo;
     columnIndex: number;
     source: string;
@@ -6412,7 +6561,9 @@ export namespace AsTableDefines {
 
   export interface RowDragToChildMethod<
     D = any,
-  > extends RowDragendEventParams<D> {}
+  > extends RowDragendEventParams<D> {
+    [key: symbol]: D;
+  }
 
   export interface ColumnDragstartEventParams<D = any> {
     column: AsTableDefines.ColumnInfo;
@@ -6889,6 +7040,7 @@ export namespace AsTableDefines {
   }
 
   export interface FilterCheckedParams<D = any> {
+    [key: symbol]: D;
     column: AsTableDefines.ColumnInfo;
     datas: any[];
     field: AsColumnPropTypes.Field;
@@ -6928,6 +7080,10 @@ export namespace AsTableDefines {
     label: any;
     value: any;
   }
+  export interface RowCacheTreeLineData {
+    style: Record<string, string>;
+    type: string; // 'v', 'h', 'v cut-full', 'v cut-top', 'v cut-bottom'
+  }
 
   export interface RowCacheItem<D = any> {
     $index: number;
@@ -6942,6 +7098,7 @@ export namespace AsTableDefines {
     items: any[];
     level: number;
     lineHeight?: number;
+    linesMask: number;
     oHeight?: number;
     oTop: number;
     parent: any;
@@ -6950,6 +7107,7 @@ export namespace AsTableDefines {
     rowid: string;
     seq: number | string;
     treeIndex: number;
+    treeLines?: RowCacheTreeLineData[];
     treeLoaded?: boolean;
   }
 
@@ -6986,6 +7144,7 @@ export namespace AsTableDefines {
   }
 
   export interface MergeOptions<D = any> {
+    [key: symbol]: D;
     col: AsTableDefines.ColumnInfo | number;
     colspan: number;
     row: any | number;
@@ -7000,6 +7159,7 @@ export namespace AsTableDefines {
   }
 
   export interface MergeItem<D = any> extends MergeInfo {
+    [key: symbol]: D;
     _col: AsTableDefines.ColumnInfo;
     _colspan: number;
     _row: any;
@@ -7101,6 +7261,7 @@ export namespace AsTableDefines {
     visibleData?: Record<string, boolean>;
   }
   export interface ColumnDragSlotParams<D = any> {
+    [key: symbol]: D;
     column: AsTableDefines.ColumnInfo;
   }
 
@@ -7321,10 +7482,12 @@ export namespace AsTableDefines {
   > extends RowDragendEventParams<D> {}
 
   export interface ColumnDragstartEventParams<D = any> {
+    [key: symbol]: D;
     column: AsTableDefines.ColumnInfo;
   }
 
   export interface ColumnDragoverEventParams<D = any> {
+    [key: symbol]: D;
     dragColumn: AsTableDefines.ColumnInfo;
     dragPos: 'left' | 'right';
     offsetIndex: 0 | 1;
@@ -7333,6 +7496,7 @@ export namespace AsTableDefines {
   }
 
   export interface ColumnDragendEventParams<D = any> {
+    [key: symbol]: D;
     _index: {
       newIndex: number;
       oldIndex: number;
@@ -7616,6 +7780,7 @@ export type AsTableEmits = [
 
 export interface AsTableEventProps<D = any> {
   onCellBackspaceValue?: AsTableEvents.CellBackspaceValue<D>;
+
   onCellClick?: AsTableEvents.CellClick<D>;
   onCellDblclick?: AsTableEvents.CellDblclick<D>;
   onCellDeleteValue?: AsTableEvents.CellDeleteValue<D>;

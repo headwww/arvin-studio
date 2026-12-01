@@ -42,6 +42,9 @@ export function isEnableConf(conf: any): boolean {
 
 export function createInternalData(): TableInternalData {
   return {
+    thumbDragOffset: 0,
+    yThumbTop: 0,
+    xThumbLeft: 0,
     tZindex: 0,
     // 懒加载中的展开行的集合
     rowExpandLazyLoadedMaps: {},
@@ -243,6 +246,11 @@ export function createReactData(): TableReactData {
     scrollbarWidth: 0,
     // 横向滚动条的高度
     scrollbarHeight: 0,
+
+    // 滚动条
+    yThumbHeight: 0,
+    xThumbWidth: 0,
+
     hasFixedColumn: false,
     // 是否使用分组表头
     isGroup: false,
@@ -1467,4 +1475,14 @@ export function getRootColumn(
     }
   }
   return column;
+}
+
+/**
+ * 用于开关类型的配置项
+ * 局部启用规则：conf={}
+ * 局部禁用规则：conf={enabled:false}
+ * 全局默认启用规则：conf.enabled=true
+ */
+export function hasEnableConf(conf: any, opts: any): boolean {
+  return opts && (conf ? opts.enabled !== false : opts.enabled);
 }

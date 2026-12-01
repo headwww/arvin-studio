@@ -1,3 +1,4 @@
+import { dbUtils } from './db-utils';
 import { createEvent, GLOBAL_EVENT_KEYS, globalEvents } from './event';
 import { formats } from './formats';
 import { hooks } from './hooks';
@@ -18,9 +19,11 @@ export const ArvinStudio = {
   createEvent,
   useFns,
   scrollbarUtils,
+  dbUtils,
 };
 
 export default ArvinStudio;
+export * from './db-utils';
 export * from './event';
 export * from './formats';
 export * from './formats';
