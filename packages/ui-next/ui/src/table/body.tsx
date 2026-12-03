@@ -1,4 +1,4 @@
-import type { Ref } from 'vue';
+import type { Ref, VNode } from 'vue';
 
 import type { AsComponentSlotType } from './types/common';
 import type {
@@ -31,6 +31,7 @@ import {
   getCellRestHeight,
   getDefaultConfig,
   getRowid,
+  hasEnableConf,
   isEnableConf,
 } from './util';
 
@@ -71,26 +72,27 @@ export default defineComponent<BodyProps>(
 
     const {
       computeEditOpts,
-      computeCellOpts,
-      computeIsBodyRenderOptimize,
-      computeRendererOpts,
-      computeEmptyOpts,
       computeMouseOpts,
-      computeRowOpts,
-      computeTreeOpts,
-      computeRadioOpts,
-      computeCheckboxOpts,
-      computeColumnOpts,
-      computeExpandOpts,
+      computeCellOffsetWidth,
+      computeAreaOpts,
+      computeDefaultRowHeight,
+      computeEmptyOpts,
       computeTooltipOpts,
+      computeRadioOpts,
+      computeExpandOpts,
+      computeTreeOpts,
+      computeCheckboxOpts,
+      computeCellOpts,
+      computeValidOpts,
+      computeRowOpts,
+      computeColumnOpts,
+      computeRowDragOpts,
+      computeResizableOpts,
       computeVirtualXOpts,
       computeVirtualYOpts,
-      computeValidOpts,
-      computeResizableOpts,
-      computeAreaOpts,
-      computeRowDragOpts,
-      computeDefaultRowHeight,
-      computeCellOffsetWidth,
+      computeIsBodyRenderOptimize,
+      computeRendererOpts,
+      computeShowTreeLine,
     } = $asTable.getComputeMaps();
 
     const refElem = ref() as Ref<HTMLDivElement>;
@@ -113,58 +115,38 @@ export default defineComponent<BodyProps>(
     const renderLine = (
       rowid: string,
       params: AsTableDefines.CellRenderBodyParams,
-      cellHeight: number,
     ) => {
       const { column } = params;
       const { treeConfig } = tableProps;
-      const treeOpts = computeTreeOpts.value;
       const { slots, treeNode } = column;
-      const { fullAllDataRowIdData } = tableInternalData;
-      const cellOpts = computeCellOpts.value;
-      const defaultRowHeight = computeDefaultRowHeight.value;
+      const lineVNs: VNode[] = [];
 
-      if (treeConfig && treeNode && treeOpts.showLine) {
+      if (treeConfig && treeNode) {
         if (slots && (slots as any).line) {
           return $asTable.callSlot((slots as any).line, params);
         }
+        const treeOpts = computeTreeOpts.value;
+        const { fullAllDataRowIdData } = tableInternalData;
+        const { lineType } = treeOpts;
         const rowRest = fullAllDataRowIdData[rowid];
-        let rLevel = 0;
-        let prevRow = null;
-        let parentRow = null;
-        let lineHeight = '';
-        if (rowRest) {
-          rLevel = rowRest.level;
-          prevRow = rowRest.items[rowRest.treeIndex - 1];
-          parentRow = rowRest.parent;
+        const treeLines = rowRest?.treeLines;
+        if (treeLines) {
+          treeLines.forEach((item, i) => {
+            lineVNs.push(
+              h('span', {
+                key: `le${i}`,
+                class: [
+                  `${prefixCls}--tree-node-line`,
+                  `type--${lineType || 'solid'}`,
+                  item.type,
+                ],
+                style: item.style,
+              }),
+            );
+          });
         }
-        if (!rLevel && !treeOpts.showRootLine) {
-          return [];
-        }
-        if (prevRow) {
-          const prevRowRest =
-            fullAllDataRowIdData[getRowid($asTable, prevRow)] ||
-            ({} as AsTableDefines.RowCacheItem);
-          lineHeight = `${prevRowRest.lineHeight || 0}px`;
-        } else if (rLevel && parentRow) {
-          const parentRowRest =
-            fullAllDataRowIdData[getRowid($asTable, parentRow)] ||
-            ({} as AsTableDefines.RowCacheItem);
-          lineHeight = `calc(-1em + ${Math.floor(cellHeight / 2 + getCellRestHeight(parentRowRest, cellOpts, defaultRowHeight) / 2)}px)`;
-        }
-        return [
-          <div class={`${prefixCls}-tree--line-wrapper`} key="tl">
-            <div
-              class={`${prefixCls}-tree--line`}
-              style={{
-                height: lineHeight,
-                bottom: `-${Math.floor(cellHeight / 2)}px`,
-                left: `calc(${rLevel * treeOpts.indent}px + 1em)`,
-              }}
-            ></div>
-          </div>,
-        ];
       }
-      return [];
+      return lineVNs;
     };
 
     const renderTdColumn = (
@@ -180,19 +162,22 @@ export default defineComponent<BodyProps>(
       column: AsTableDefines.ColumnInfo,
       $columnIndex: number,
       columns: AsTableDefines.ColumnInfo[],
-      items: any[],
     ) => {
+      // TODO const $xeGantt = $asTable.xeGantt
+
       const {
         showOverflow: allShowOverflow,
+        border,
+        height,
         treeConfig,
-        editRules,
-        editConfig,
         cellClassName: allCellClassName,
-        mouseConfig,
         cellStyle,
         align: allAlign,
-        tooltipConfig,
         spanMethod,
+        mouseConfig,
+        editConfig,
+        editRules,
+        tooltipConfig,
       } = tableProps;
       const {
         tableData,
@@ -202,83 +187,78 @@ export default defineComponent<BodyProps>(
         overflowY,
         scrollXLoad,
         scrollYLoad,
-        isAllOverflow,
-        validErrorMaps,
+        mergeBodyFlag,
         calcCellHeightFlag,
         resizeHeightFlag,
-        currColFlag,
-        editStore,
-        mergeBodyFlag,
         resizeWidthFlag,
+        editStore,
+        isAllOverflow,
+        validErrorMaps,
+        currColFlag,
       } = tableReactData;
       const {
-        scrollYStore,
-        scrollXStore,
-        fullColumnIdData,
-        afterFullData,
         fullAllDataRowIdData,
-        currentCol,
-        keepUpdateFieldMaps,
-        mergeBodyList,
+        fullColumnIdData,
         mergeBodyCellMaps,
         visibleColumn,
+        afterFullData,
+        mergeBodyList,
+        scrollXStore,
+        scrollYStore,
+        keepUpdateFieldMaps,
+        currentCol,
       } = tableInternalData;
-      const {
-        field,
-        align,
-        cellRender,
-        editRender,
-        showOverflow,
-        slots,
-        border,
-        rowResize,
-        verticalAlign,
-        type,
-        treeNode,
-        className,
-        padding,
-      } = column;
-
-      const columnOpts = computeColumnOpts.value;
-      const validOpts = computeValidOpts.value;
+      const showTreeLine = computeShowTreeLine.value;
       const cellOpts = computeCellOpts.value;
+      const validOpts = computeValidOpts.value;
+      const checkboxOpts = computeCheckboxOpts.value;
+      const editOpts = computeEditOpts.value;
       const tooltipOpts = computeTooltipOpts.value;
+      const resizableOpts = computeResizableOpts.value;
       const virtualXOpts = computeVirtualXOpts.value;
       const virtualYOpts = computeVirtualYOpts.value;
-      const resizableOpts = computeResizableOpts.value;
       const rendererOpts = computeRendererOpts.value;
-      const mouseOpts = computeMouseOpts.value;
-      const areaOpts = computeAreaOpts.value;
+      const { isAllColumnDrag, isAllRowDrag } = resizableOpts;
+      const rowOpts = computeRowOpts.value;
       const rowDragOpts = computeRowDragOpts.value;
-      const editOpts = computeEditOpts.value;
-      const checkboxOpts = computeCheckboxOpts.value;
       const defaultRowHeight = computeDefaultRowHeight.value;
-      const cellOffsetWidth = computeCellOffsetWidth.value;
-
-      const {
-        maxHeight,
-        verticalAlign: allVerticalAlign,
-        minHeight,
-      } = cellOpts;
+      const customCellHeight = calcCellHeightFlag ? cellOpts.height : 0;
       const {
         disabledMethod: dragDisabledMethod,
         isCrossDrag,
         isPeerDrag,
       } = rowDragOpts;
+      const columnOpts = computeColumnOpts.value;
+      const mouseOpts = computeMouseOpts.value;
+      const areaOpts = computeAreaOpts.value;
+      const cellOffsetWidth = computeCellOffsetWidth.value;
       const { selectCellToRow } = areaOpts;
-      const { isAllColumnDrag, isAllRowDrag } = resizableOpts;
+      const {
+        field,
+        type,
+        cellRender,
+        editRender,
+        align,
+        showOverflow,
+        className,
+        treeNode,
+        rowResize,
+        padding,
+        verticalAlign,
+        slots,
+      } = column;
+      const {
+        verticalAlign: allVerticalAlign,
+        minHeight,
+        maxHeight,
+      } = cellOpts;
+
       const { actived } = editStore;
-      const rowOpts = computeRowOpts.value;
       const rowRest =
         fullAllDataRowIdData[rowid] || ({} as AsTableDefines.RowCacheItem);
-
       const colid = column.id;
       const colRest =
         fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
-      const customCellHeight = calcCellHeightFlag ? cellOpts.height : 0;
-      const showAllTip = tooltipOpts.showAll;
-      const columnIndex = colRest.index;
-      const _columnIndex = colRest._index;
       const renderOpts = editRender || cellRender;
       const compConf =
         renderOpts && renderOpts.name
@@ -286,25 +266,13 @@ export default defineComponent<BodyProps>(
           : null;
       const compCellClassName = compConf ? compConf.tableCellClassName : null;
       const compCellStyle = compConf ? compConf.tableCellStyle : '';
+      const showAllTip = tooltipOpts.showAll;
+      const columnIndex = colRest.index;
+      const _columnIndex = colRest._index;
       const isEdit = isEnableConf(editRender);
       const resizeHeight = resizeHeightFlag ? rowRest.resizeHeight : 0;
-      // 这个格子是否「属于别的面板、在本实例里要被遮掉」。
       let fixedHiddenColumn =
         overflowX && (fixedType ? column.fixed !== fixedType : !!column.fixed);
-
-      const cellOverflow = getDefaultConfig(showOverflow, allShowOverflow);
-      const showEllipsis =
-        (cellOverflow === true ? tooltipOpts.mode : cellOverflow) ===
-        'ellipsis';
-      const showTitle =
-        (cellOverflow === true ? tooltipOpts.mode : cellOverflow) === 'title';
-      const showTooltip =
-        (cellOverflow === true ? tooltipOpts.mode : cellOverflow) === 'tooltip';
-      const hasEllipsis =
-        isAllOverflow || showTitle || showTooltip || showEllipsis;
-      const isCsHeight = !!customCellHeight;
-      const isRsHeight = resizeHeight > 0;
-      let isDirty;
 
       const cellPadding = getDefaultConfig(padding, cellOpts.padding);
       const isAllCellPadding = cellPadding === true;
@@ -321,19 +289,39 @@ export default defineComponent<BodyProps>(
         ? isAllCellPadding || cellPadding.right !== false
         : false;
 
+      const cellOverflow = getDefaultConfig(showOverflow, allShowOverflow);
+      const showEllipsis =
+        (cellOverflow === true ? tooltipOpts.mode : cellOverflow) ===
+        'ellipsis';
+      const showTitle =
+        (cellOverflow === true ? tooltipOpts.mode : cellOverflow) === 'title';
+      const showTooltip =
+        (cellOverflow === true ? tooltipOpts.mode : cellOverflow) === 'tooltip';
+      const hasEllipsis =
+        isAllOverflow || showTitle || showTooltip || showEllipsis;
       const showResizable = isBoolean(column.resizable)
         ? column.resizable
         : columnOpts.resizable;
-
+      const isCsHeight = !!customCellHeight;
+      const isRsHeight = resizeHeight > 0;
+      let isDirty;
+      const tdOns: any = {};
+      const cellAlign =
+        align || (compConf ? compConf.tableCellAlign : '') || allAlign;
       const cellVerticalAlign = eqNull(verticalAlign)
         ? allVerticalAlign
         : verticalAlign;
-      const cellAlign =
-        align || (compConf ? compConf.tableCellAlign : '') || allAlign;
       const errorValidItem = validErrorMaps[`${rowid}:${colid}`];
-      const showValidTip = editRules && validOpts.showErrorMessage;
+      const showValidTip =
+        editRules &&
+        validOpts.showErrorMessage &&
+        (validOpts.message === 'default'
+          ? height || tableData.length > 1
+          : validOpts.message === 'inline');
       const tdAttrs: any = { colid };
-      const cellParams = {
+      const cellParams: AsTableDefines.CellRenderBodyParams & {
+        $table: AsTableConstructor<any> & AsTablePrivateMethods;
+      } = {
         $table: $asTable,
         // TODO $gantt: $xeGantt,
         isEdit: false,
@@ -353,11 +341,7 @@ export default defineComponent<BodyProps>(
         type: renderType,
         isHidden: !!fixedHiddenColumn,
         level: rowLevel,
-        visibleData: afterFullData,
-        data: tableData,
-        items,
       };
-
       let isRowDragCell = false;
       let isDisabledDrag = false;
       if (rowOpts.drag) {
@@ -370,8 +354,6 @@ export default defineComponent<BodyProps>(
           dragDisabledMethod && dragDisabledMethod(cellParams)
         );
       }
-
-      const tdOns: any = {};
       // hover 进入事件
       if (showTitle || showTooltip || showAllTip || tooltipConfig) {
         tdOns.onMouseover = (evnt: MouseEvent) => {
@@ -403,29 +385,28 @@ export default defineComponent<BodyProps>(
           );
         };
       }
-
       // 按下事件处理
-      if (isRowDragCell || checkboxOpts.range || mouseConfig) {
+      if (
+        isRowDragCell ||
+        checkboxOpts.range ||
+        hasEnableConf(mouseConfig, mouseOpts)
+      ) {
         tdOns.onMousedown = (evnt: MouseEvent) => {
           $asTable.triggerCellMousedownEvent(evnt, cellParams);
         };
       }
-
       // 拖拽列事件
       if (isRowDragCell) {
         tdOns.onMouseup = $asTable.triggerCellMouseupEvent;
       }
-
       // 点击事件处理
       tdOns.onClick = (evnt: MouseEvent) => {
         $asTable.triggerCellClickEvent(evnt, cellParams);
       };
-
       // 双击事件处理
       tdOns.onDblclick = (evnt: MouseEvent) => {
         $asTable.triggerCellDblclickEvent(evnt, cellParams);
       };
-
       let isMergeCell = false;
       let mergeColspan = 1;
       let mergeRowspan = 1;
@@ -473,7 +454,6 @@ export default defineComponent<BodyProps>(
       ) {
         fixedHiddenColumn = false;
       }
-
       // 如果编辑列开启显示状态
       if (
         !fixedHiddenColumn &&
@@ -493,7 +473,6 @@ export default defineComponent<BodyProps>(
         (column.minWidth === 'auto' || column.width === 'auto');
 
       let isVNPreEmptyStatus = false;
-
       if (!isMergeCell && (!dragRow || getRowid($asTable, dragRow) !== rowid)) {
         if (
           overflowY &&
@@ -506,8 +485,7 @@ export default defineComponent<BodyProps>(
             _rowIndex > scrollYStore.visibleEndIndex + scrollYStore.preloadSize)
         ) {
           isVNPreEmptyStatus = true;
-        }
-        if (
+        } else if (
           overflowX &&
           scrollXLoad &&
           tableColumn.length > 10 &&
@@ -517,6 +495,7 @@ export default defineComponent<BodyProps>(
             scrollXStore.visibleStartIndex - scrollXStore.preloadSize ||
             _columnIndex >
               scrollXStore.visibleEndIndex + scrollXStore.preloadSize)
+          // eslint-disable-next-line unicorn/no-duplicate-if-branches
         ) {
           isVNPreEmptyStatus = true;
         }
@@ -536,6 +515,7 @@ export default defineComponent<BodyProps>(
         }
       }
 
+      const tdStyle: Record<string, string> = {};
       const tcStyle: Record<string, string> = {};
       if (maxHeight) {
         tcStyle.maxHeight = `${maxHeight}px`;
@@ -561,6 +541,7 @@ export default defineComponent<BodyProps>(
         isRsHeight
       ) {
         tcStyle.height = `${cellHeight}px`;
+        tdStyle[`--${prefixCls}-cell-height`] = `${cellHeight}px`;
       } else {
         tcStyle.minHeight = `${cellHeight}px`;
       }
@@ -587,8 +568,8 @@ export default defineComponent<BodyProps>(
         );
       } else {
         // 渲染单元格
-        if (treeConfig) {
-          tdVNs.push(...renderLine(rowid, cellParams, cellHeight));
+        if (treeConfig && showTreeLine) {
+          tdVNs.push(...renderLine(rowid, cellParams));
         }
 
         const clVNs: AsComponentSlotType[] = [];
@@ -665,10 +646,12 @@ export default defineComponent<BodyProps>(
           );
         }
       }
-
       const showAreaRowStatus =
         // oxlint-disable-next-line no-unneeded-ternary
-        mouseConfig && mouseOpts.area && !_columnIndex && selectCellToRow
+        hasEnableConf(mouseConfig, mouseOpts) &&
+        mouseOpts.area &&
+        !_columnIndex &&
+        selectCellToRow
           ? true
           : false;
 
@@ -730,6 +713,7 @@ export default defineComponent<BodyProps>(
               'col--rs-height': isRsHeight,
               'col--to-row': showAreaRowStatus,
               'col--auto-height': isVNAutoHeight,
+              'col--max-height': maxHeight,
               'fixed--width': !isAutoCellWidth,
               'fixed--hidden': fixedHiddenColumn,
               'is--pg-top': isCellPaddingTop,
@@ -785,54 +769,55 @@ export default defineComponent<BodyProps>(
       tableData: any[],
       tableColumn: AsTableDefines.ColumnInfo[],
     ) => {
-      const { stripe, treeConfig, rowClassName, rowStyle, editConfig } =
+      // TODO const $xeGantt = $asTable.xeGantt
+
+      const { stripe, rowClassName, rowStyle, editConfig, treeConfig } =
         tableProps;
       const {
-        isRowGroupStatus,
-        rowExpandedFlag,
-        expandColumn,
+        hasFixedColumn,
         treeExpandedFlag,
         scrollYLoad,
+        isAllOverflow,
+        rowExpandedFlag,
+        expandColumn,
         selectRadioRow,
         pendingRowFlag,
         rowExpandHeightFlag,
-        isAllOverflow,
-        hasFixedColumn,
+        isRowGroupStatus,
       } = tableReactData;
+
       const {
         fullAllDataRowIdData,
-        rowExpandedMaps,
+        fullColumnIdData,
         treeExpandedMaps,
         pendingRowMaps,
+        rowExpandedMaps,
         currentRow,
-        fullColumnIdData,
       } = tableInternalData;
-      const treeOpts = computeTreeOpts.value;
-      const rowOpts = computeRowOpts.value;
-      const editOpts = computeEditOpts.value;
-      const radioOpts = computeRadioOpts.value;
-      const checkboxOpts = computeCheckboxOpts.value;
-      const columnOpts = computeColumnOpts.value;
 
+      const checkboxOpts = computeCheckboxOpts.value;
+      const radioOpts = computeRadioOpts.value;
+      const treeOpts = computeTreeOpts.value;
+      const editOpts = computeEditOpts.value;
+      const rowOpts = computeRowOpts.value;
+      const columnOpts = computeColumnOpts.value;
       const { transform, seqMode } = treeOpts;
       const childrenField = treeOpts.childrenField;
-
       const rows: any[] = [];
-
       const { handleGetRowId } = createHandleGetRowId($asTable);
       const isDeepRow = treeConfig || isRowGroupStatus;
+
       tableData.forEach((row, $rowIndex) => {
         const rowid = handleGetRowId(row);
         const rowRest =
           fullAllDataRowIdData[rowid] || ({} as AsTableDefines.RowCacheItem);
         let rowIndex = $rowIndex;
         let rowLevel = 0;
-        let seq = -1;
+        let seq: number | string = -1;
         let _rowIndex = -1;
         const hasRowGroupAggregate = isRowGroupStatus && row.isAggregate;
-
         const trOn: Record<string, any> = {};
-        // 高亮当前行事件
+        // 当前行事件
         if (rowOpts.isHover) {
           trOn.onMouseover = (evnt: MouseEvent) => {
             if (isVMScrollProcess()) {
@@ -847,12 +832,11 @@ export default defineComponent<BodyProps>(
             $asTable.clearHoverRow();
           };
         }
-
         if (rowRest) {
           rowIndex = rowRest.index;
           _rowIndex = rowRest._index;
           rowLevel = rowRest.level;
-          seq = rowRest.seq as any;
+          seq = rowRest.seq;
           if (
             hasRowGroupAggregate ||
             (treeConfig && transform && seqMode === 'increasing')
@@ -889,7 +873,7 @@ export default defineComponent<BodyProps>(
             rowChildren.length > 0 &&
             !!treeExpandedMaps[rowid];
         }
-        //  拖拽行事件
+        // 拖拽行事件
         if (rowOpts.drag && !isRowGroupStatus && (!treeConfig || transform)) {
           trOn.onDragstart = $asTable.handleRowDragDragstartEvent;
           trOn.onDragend = $asTable.handleRowDragDragendEvent;
@@ -931,7 +915,6 @@ export default defineComponent<BodyProps>(
             column,
             $columnIndex,
             tableColumn,
-            tableData,
           );
         });
         rows.push(
@@ -998,7 +981,7 @@ export default defineComponent<BodyProps>(
               cellStyle.height = `${expandHeight}px`;
             }
             if (treeConfig) {
-              cellStyle.paddingLeft = `${rowLevel * treeOpts.indent + 30}px`;
+              cellStyle.paddingLeft = `calc(${rowLevel} * var(--${prefixCls}-current-tree-node-indent) + 30px)`;
             }
             const { showOverflow } = expandColumn || {};
             const colid = expandColumn.id;
@@ -1111,15 +1094,15 @@ export default defineComponent<BodyProps>(
 
     const renderVN = () => {
       const { slots } = tableContext;
+      // TODO const $xeGantt = $asTable.xeGantt;
+
+      const { fixedColumn, fixedType, tableColumn } = props;
       const { mouseConfig } = tableProps;
-      const { tableColumn, fixedType, fixedColumn } = props;
-      const emptyOpts = computeEmptyOpts.value;
-      const mouseOpts = computeMouseOpts.value;
       const {
         isGroup,
+        tableData,
         isColLoading,
         overflowX,
-        tableData,
         scrollXLoad,
         scrollYLoad,
         dragRow,
@@ -1127,10 +1110,12 @@ export default defineComponent<BodyProps>(
       } = tableReactData;
       const { visibleColumn, fullAllDataRowIdData, fullColumnIdData } =
         tableInternalData;
+      const emptyOpts = computeEmptyOpts.value;
+      const mouseOpts = computeMouseOpts.value;
       const isBodyRenderOptimize = computeIsBodyRenderOptimize.value;
+
       let renderDataList = tableData;
       let renderColumnList = tableColumn as AsTableDefines.ColumnInfo[];
-
       const isOptimizeMode = isBodyRenderOptimize;
 
       if (!isColLoading && (fixedType || !overflowX)) {
@@ -1141,9 +1126,7 @@ export default defineComponent<BodyProps>(
         renderColumnList = fixedColumn || [];
       }
 
-      // 这是一个纯视觉补丁。纵向虚拟滚动下，renderDataList 只是视口那一段；
-      // 拖动某一行时，如果被拖的行已经在切片之外，拖拽过程中就会出现“拖着一个不存在的行”的错位。
-      // 这里把它临时拼进列表首尾，让落点指示线有行可依。
+      // 行拖拽
       if (scrollYLoad && dragRow && renderDataList.length > 2) {
         const dRowRest = fullAllDataRowIdData[getRowid($asTable, dragRow)];
         if (dRowRest) {
@@ -1176,8 +1159,8 @@ export default defineComponent<BodyProps>(
         const dCowRest = fullColumnIdData[dragCol.id];
         if (dCowRest) {
           const dcIndex = dCowRest._index;
-          const firstCol: any = renderColumnList[0];
-          const lastCol: any = renderColumnList[renderColumnList.length - 1];
+          const firstCol = renderColumnList[0]!;
+          const lastCol = renderColumnList[renderColumnList.length - 1]!;
           const firstColRest = fullColumnIdData[firstCol.id];
           const lastColRest = fullColumnIdData[lastCol.id];
           if (firstColRest && lastColRest) {
@@ -1196,7 +1179,7 @@ export default defineComponent<BodyProps>(
       const emptySlot = slots ? slots.empty : null;
       const emptyParams = {
         $table: $asTable,
-        // TODO $gantt: $asGantt
+        // TODO $gantt: $xeGantt,
       };
       if (emptySlot) {
         emptyContent = $asTable.callSlot(emptySlot, emptyParams);
@@ -1269,7 +1252,7 @@ export default defineComponent<BodyProps>(
               </tbody>
             </table>
             <div class={`${prefixCls}--checkbox-range`}></div>
-            {mouseConfig && mouseOpts.area ? (
+            {hasEnableConf(mouseConfig, mouseOpts) && mouseOpts.area ? (
               <div class={`${prefixCls}--cell-area`} xid={xID}>
                 <span class={`${prefixCls}--cell-main-area`}>
                   {mouseOpts.extension ? (

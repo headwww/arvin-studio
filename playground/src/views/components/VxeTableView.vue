@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import type { VxeColumnPropTypes } from 'vxe-table';
+import type { VxeTablePropTypes } from 'vxe-table';
 
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 
 interface RowVO {
   address: string;
@@ -17,7 +17,7 @@ const tableData = ref<RowVO[]>([
     id: 10_001,
     name: 'Test1',
     role: 'Develop',
-    sex: 'Woman',
+    sex: 'Man',
     age: 28,
     address: 'test abc',
   },
@@ -25,7 +25,7 @@ const tableData = ref<RowVO[]>([
     id: 10_002,
     name: 'Test2',
     role: 'Test',
-    sex: 'Man',
+    sex: 'Women',
     age: 22,
     address: 'Guangzhou',
   },
@@ -33,7 +33,7 @@ const tableData = ref<RowVO[]>([
     id: 10_003,
     name: 'Test3',
     role: 'PM',
-    sex: 'Woman',
+    sex: 'Man',
     age: 32,
     address: 'Shanghai',
   },
@@ -41,76 +41,170 @@ const tableData = ref<RowVO[]>([
     id: 10_004,
     name: 'Test4',
     role: 'Designer',
-    sex: 'Man',
-    age: 24,
+    sex: 'Women',
+    age: 23,
+    address: 'test abc',
+  },
+  {
+    id: 10_005,
+    name: 'Test5',
+    role: 'Develop',
+    sex: 'Women',
+    age: 30,
     address: 'Shanghai',
+  },
+  {
+    id: 10_006,
+    name: 'Test6',
+    role: 'Designer',
+    sex: 'Women',
+    age: 21,
+    address: 'test abc',
+  },
+  {
+    id: 10_007,
+    name: 'Test7',
+    role: 'Test',
+    sex: 'Man',
+    age: 29,
+    address: 'test abc',
+  },
+  {
+    id: 10_008,
+    name: 'Test8',
+    role: 'Develop',
+    sex: 'Man',
+    age: 35,
+    address: 'test abc',
+  },
+  {
+    id: 10_009,
+    name: 'Test9',
+    role: 'Test',
+    sex: 'Man',
+    age: 29,
+    address: 'test abc',
+  },
+  {
+    id: 100_010,
+    name: 'Test10',
+    role: 'Develop',
+    sex: 'Women',
+    age: 35,
+    address: 'test abc',
   },
 ]);
 
-const sexOptions = ref<VxeColumnPropTypes.Filters>([
-  { label: 'Man', value: 'Man' },
-  { label: 'Woman', value: 'Woman' },
-]);
+const scrollbarConfig = reactive<VxeTablePropTypes.ScrollbarConfig>({
+  width: 12,
+});
 
-const ageOptions = ref<VxeColumnPropTypes.Filters>([
-  { label: '28', value: 28 },
-  { label: '22', value: 22 },
-  { label: '38', value: 38 },
+const footerData = ref<VxeTablePropTypes.FooterData>([
+  { seq: '合计', name: '222', age: '555', attr2: '555', role: '111' },
 ]);
 </script>
 
 <template>
   <div>
+    滚动条宽度：<vxe-slider
+      v-model="scrollbarConfig.width"
+      immediate
+      show-tooltip
+    />
+
     <vxe-table
-      :filter-config="{ transfer: true }"
       border
+      show-footer
+      class="mytable-scrollbar"
       height="400"
+      :use-scrollbar="false"
+      :scrollbar-config="scrollbarConfig"
+      :footer-data="footerData"
       :data="tableData"
+      show-header
     >
-      <vxe-column field="id" title="ID" />
-      <vxe-column field="name" title="Name" />
-      <vxe-column
-        field="sex"
-        title="Sex"
-        :filters="sexOptions"
-        :filter-multiple="false"
-      />
-      <vxe-column field="age" title="Age" :filters="ageOptions" />
-      <vxe-column field="time" title="Time" />
+      <vxe-column field="seq" type="seq" width="70" fixed="left" />
+      <vxe-column field="name" title="Name" width="300" />
+      <vxe-column field="sex" title="Sex" width="300" />
+      <vxe-column field="age" title="Age" width="250" />
+      <vxe-column field="attr1" title="Attr1" width="360" />
+      <vxe-column field="attr2" title="Attr2" width="240" />
+      <vxe-column field="attr3" title="Attr3" width="300" />
+      <vxe-column field="address" title="Address" min-width="400" />
+      <vxe-column field="role" title="Role" width="200" fixed="right" />
     </vxe-table>
+
     <vxe-table
-      :filter-config="{ transfer: true }"
       border
+      show-footer
+      class="mytable-scrollbar"
       height="400"
+      :use-scrollbar="true"
+      :scrollbar-config="scrollbarConfig"
+      :footer-data="footerData"
       :data="tableData"
+      show-header
     >
-      <vxe-column field="id" title="ID" />
-      <vxe-column field="name" title="Name" />
-      <vxe-column
-        field="sex"
-        title="Sex"
-        :filters="sexOptions"
-        :filter-multiple="false"
-      />
-      <vxe-column field="age" title="Age" :filters="ageOptions" />
-      <vxe-column field="time" title="Time" />
-    </vxe-table>
-    <vxe-table
-      :filter-config="{ transfer: true }"
-      border
-      height="400"
-      :data="tableData"
-    >
-      <vxe-column field="id" title="ID" />
-      <vxe-column field="name" title="Name" />
-      <vxe-column
-        field="sex"
-        title="Sex"
-        :filters="sexOptions"
-        :filter-multiple="false"
-      />
-      <vxe-column field="age" title="Age" :filters="ageOptions" />
-      <vxe-column field="time" title="Time" />
+      <vxe-column field="seq" type="seq" width="70" fixed="left" />
+      <vxe-column field="name" title="Name" width="300" />
+      <vxe-column field="sex" title="Sex" width="300" />
+      <vxe-column field="age" title="Age" width="250" />
+      <vxe-column field="attr1" title="Attr1" width="360" />
+      <vxe-column field="attr2" title="Attr2" width="240" />
+      <vxe-column field="attr3" title="Attr3" width="300" />
+      <vxe-column field="address" title="Address" min-width="400" />
+      <vxe-column field="role" title="Role" width="200" fixed="right" />
     </vxe-table>
   </div>
 </template>
+
+<style lang="scss">
+.mytable-scrollbar {
+  ::-webkit-scrollbar {
+    width: var(--vxe-ui-table-view-scrollbar-width);
+    height: var(--vxe-ui-table-view-scrollbar-height);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+  }
+}
+
+/** 默认模式 */
+[data-vxe-ui-theme='light'] {
+  .mytable-scrollbar {
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background-color: #fff;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background-color: #bfbfbf;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: #787878;
+    }
+  }
+}
+
+/** 暗黑模式 */
+[data-vxe-ui-theme='dark'] {
+  .mytable-scrollbar {
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background-color: #151518;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background-color: #bfbfbf;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: #a3a6ad;
+    }
+  }
+}
+</style>

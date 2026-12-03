@@ -16,8 +16,8 @@
     "@arvin-studio/ui": "workspace:*",
     "vue": "catalog:",
     "vue-router": "catalog:",
-    "vxe-pc-ui": "4.20.0",
-    "vxe-table": "4.22.3"
+    "vxe-pc-ui": "4.21.13",
+    "vxe-table": "4.24.8"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.4",

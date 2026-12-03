@@ -96,15 +96,9 @@ export default defineComponent({
       $rowIndex: number,
       _rowIndex: number,
     ) => {
-      const { prefixCls, size, fixedType } = props;
-      const {
-        fullColumnIdData,
-        mergeFooterList,
-        mergeFooterCellMaps,
-        scrollXStore,
-        currentCol,
-      } = tableInternalData;
-      const rendererOpts = computeRendererOpts.value;
+      // TODOconst $xeGantt = $xeTable.xeGantt
+
+      const { fixedType, prefixCls, size } = props;
       const {
         border,
         footerCellClassName,
@@ -121,18 +115,24 @@ export default defineComponent({
         mergeFootFlag,
         currColFlag,
       } = tableReactData;
-
+      const {
+        fullColumnIdData,
+        mergeFooterList,
+        mergeFooterCellMaps,
+        scrollXStore,
+        currentCol,
+      } = tableInternalData;
       const virtualXOpts = computeVirtualXOpts.value;
       const footerTooltipOpts = computeFooterTooltipOpts.value;
       const resizableOpts = computeResizableOpts.value;
       const { isAllColumnDrag } = resizableOpts;
-      const cellOpts = computeCellOpts.value;
-      const footerCellOpts = computeFooterCellOpts.value;
       const columnOpts = computeColumnOpts.value;
       const defaultRowHeight = computeDefaultRowHeight.value;
-
+      const cellOpts = computeCellOpts.value;
+      const footerCellOpts = computeFooterCellOpts.value;
       const currCellHeight =
         getCalcHeight(footerCellOpts.height) || defaultRowHeight;
+      const rendererOpts = computeRendererOpts.value;
 
       return tableColumn.map((column, $columnIndex) => {
         const {

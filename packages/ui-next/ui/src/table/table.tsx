@@ -1,4 +1,4 @@
-import type { ComponentPublicInstance, Ref, SlotsType } from 'vue';
+import type { ComponentPublicInstance, Ref, SlotsType, VNode } from 'vue';
 
 import type { AsSharedTooltipInstance } from '..';
 import type { AsColumnPropTypes } from './types/column';
@@ -215,6 +215,7 @@ const defaults = {
   showHeader: true,
   autoResize: true,
   keepSource: false,
+  fit: true,
 } as AsTableProps;
 
 // oxlint-disable-next-line no-unused-vars
@@ -373,6 +374,7 @@ export const Table = defineComponent<
 
     const refTeleportWrapper = ref<HTMLDivElement>();
     const refPopupWrapperElem = ref<HTMLDivElement>();
+    const refCustomContainerElem = ref<HTMLDivElement>();
 
     const refLeftContainer = ref() as Ref<HTMLDivElement>;
     const refRightContainer = ref() as Ref<HTMLDivElement>;
@@ -489,7 +491,7 @@ export const Table = defineComponent<
       return toNumber(
         getDefaultConfig(
           getDefaultConfig(scrollbarXOpts.height, scrollbarOpts.height),
-          12,
+          0,
         ),
       );
     });
@@ -500,7 +502,7 @@ export const Table = defineComponent<
       return toNumber(
         getDefaultConfig(
           getDefaultConfig(scrollbarYOpts.width, scrollbarOpts.width),
-          12,
+          0,
         ),
       );
     });
@@ -522,7 +524,7 @@ export const Table = defineComponent<
       const scrollbarXOpts = computeScrollbarXOpts.value;
       return getDefaultConfig(
         getDefaultConfig(scrollbarXOpts.autoHide, scrollbarOpts.autoHide),
-        true,
+        undefined,
       );
     });
 
@@ -531,7 +533,7 @@ export const Table = defineComponent<
       const scrollbarYOpts = computeScrollbarYOpts.value;
       return getDefaultConfig(
         getDefaultConfig(scrollbarYOpts.autoHide, scrollbarOpts.autoHide),
-        true,
+        undefined,
       );
     });
 
@@ -762,8 +764,9 @@ export const Table = defineComponent<
     });
 
     const computeTooltipOpts = computed(() => {
+      const isVScrollbar = computeIsVScrollbar.value;
       return Object.assign(
-        {},
+        { useScrollbar: isVScrollbar },
         config.table.tooltipConfig,
         cTooltipConfig.value,
         props.tooltipConfig,
@@ -831,8 +834,10 @@ export const Table = defineComponent<
     });
 
     const computeFilterOpts = computed(() => {
+      const isVScrollbar = computeIsVScrollbar.value;
+
       return Object.assign(
-        {},
+        { useScrollbar: isVScrollbar },
         config.table.filterConfig as AsTablePropTypes.FilterOpts,
         cFilterConfig.value,
         props.filterConfig,
@@ -911,6 +916,113 @@ export const Table = defineComponent<
       ) as AsTablePropTypes.MenuOpts;
     });
 
+    const computeLeftFixedWidth = computed(() => {
+      const { columnStore } = reactData;
+      const { leftList } = columnStore;
+      let leftWidth = 0;
+      for (const column of leftList) {
+        leftWidth += column.renderWidth;
+      }
+      return leftWidth;
+    });
+
+    const computeRightFixedWidth = computed(() => {
+      const { columnStore } = reactData;
+      const { rightList } = columnStore;
+      let leftWidth = 0;
+      for (const column of rightList) {
+        leftWidth += column.renderWidth;
+      }
+      return leftWidth;
+    });
+
+    const computeBodyMergeCoverFixed = computed(() => {
+      const { columnStore, mergeBodyFlag } = reactData;
+      const { mergeBodyList, visibleColumn } = internalData;
+      const { leftList, rightList } = columnStore;
+      const rscIndex = visibleColumn.length - rightList.length;
+      if (mergeBodyFlag && (leftList.length > 0 || rightList.length > 0)) {
+        const lecIndex = leftList.length;
+        for (const { col, colspan } of mergeBodyList) {
+          if (
+            (col < lecIndex && col + colspan > lecIndex) ||
+            (col < rscIndex && col + colspan > rscIndex)
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+
+    const computeIsHeaderRenderOptimize = computed(() => {
+      const {
+        spanMethod,
+        footerSpanMethod,
+        showHeaderOverflow: allColumnHeaderOverflow,
+      } = props;
+      const { isGroup, scrollXLoad } = reactData;
+      let isOptimizeMode = false;
+      if (isGroup) {
+        // 分组表头
+      } else {
+        // 如果是使用优化模式
+        if (scrollXLoad && allColumnHeaderOverflow) {
+          if (spanMethod || footerSpanMethod) {
+            // 如果不支持优化模式
+          } else {
+            isOptimizeMode = true;
+          }
+        }
+      }
+      return isOptimizeMode;
+    });
+
+    const computeIsBodyRenderOptimize = computed(() => {
+      const { spanMethod, footerSpanMethod } = props;
+      const { scrollXLoad, scrollYLoad, isAllOverflow, expandColumn } =
+        reactData;
+      const bodyMergeCoverFixed = computeBodyMergeCoverFixed.value;
+      const expandOpts = computeExpandOpts.value;
+      let isOptimizeMode = false;
+      // 如果是使用优化模式
+      if (scrollXLoad || scrollYLoad || isAllOverflow) {
+        // 如果是展开行，内联模式，不支持优化
+        // 如果是方法合并，不支持优化
+        // 如果固定列且配置式合并，不支持优化
+        if (
+          (expandColumn && expandOpts.mode !== 'fixed') ||
+          bodyMergeCoverFixed ||
+          spanMethod ||
+          footerSpanMethod
+        ) {
+          // 如果不支持优化模式
+        } else {
+          isOptimizeMode = true;
+        }
+      }
+      return isOptimizeMode;
+    });
+
+    const computeIsFooterRenderOptimize = computed(() => {
+      const {
+        spanMethod,
+        footerSpanMethod,
+        showFooterOverflow: allColumnFooterOverflow,
+      } = props;
+      const { scrollXLoad } = reactData;
+      let isOptimizeMode = false;
+      // 如果是使用优化模式
+      if (scrollXLoad && allColumnFooterOverflow) {
+        if (spanMethod || footerSpanMethod) {
+          // 如果不支持优化模式
+        } else {
+          isOptimizeMode = true;
+        }
+      }
+      return isOptimizeMode;
+    });
+
     const computeHeaderMenu = computed(() => {
       const menuOpts = computeMenuOpts.value;
       const headerOpts = menuOpts.header;
@@ -977,119 +1089,6 @@ export const Table = defineComponent<
         cPrintConfig.value,
         props.printConfig,
       ) as AsTablePropTypes.PrintOpts;
-    });
-
-    const computeLeftFixedWidth = computed(() => {
-      const { columnStore } = reactData;
-      const { leftList } = columnStore;
-      let leftWidth = 0;
-      for (const column of leftList) {
-        leftWidth += column.renderWidth;
-      }
-      return leftWidth;
-    });
-
-    const computeRightFixedWidth = computed(() => {
-      const { columnStore } = reactData;
-      const { rightList } = columnStore;
-      let leftWidth = 0;
-      for (const column of rightList) {
-        leftWidth += column.renderWidth;
-      }
-      return leftWidth;
-    });
-
-    const computeBodyMergeCoverFixed = computed(() => {
-      const { columnStore, mergeBodyFlag } = reactData;
-      const { mergeBodyList, visibleColumn } = internalData;
-      const { leftList, rightList } = columnStore;
-      const rscIndex = visibleColumn.length - rightList.length;
-      if (mergeBodyFlag && (leftList.length > 0 || rightList.length > 0)) {
-        const lecIndex = leftList.length;
-        for (const { col, colspan } of mergeBodyList) {
-          if (
-            (col < lecIndex && col + colspan > lecIndex) ||
-            (col < rscIndex && col + colspan > rscIndex)
-          ) {
-            return true;
-          }
-        }
-      }
-      return false;
-    });
-
-    const computeIsHeaderRenderOptimize = computed(() => {
-      // 表格级配置：两个"合并方法" + 表头溢出总开关
-      const {
-        spanMethod,
-        footerSpanMethod,
-        showHeaderOverflow: allColumnHeaderOverflow,
-      } = props;
-      //  运行时状态：是否分组表头 + 是否开了横向虚拟滚动
-      const { isGroup, scrollXLoad } = reactData;
-
-      let isOptimizeMode = false;
-
-      if (isGroup) {
-        // 分组表头：直接不优化（保持 false）
-        // 多级表头要跨列对齐（colspan 横跨多个切片区间），切片渲染会错位
-      } else {
-        //  前提：开了横向虚拟滚动 + 表格级允许表头溢出
-        if (scrollXLoad && allColumnHeaderOverflow) {
-          if (spanMethod || footerSpanMethod) {
-            // 配了合并方法 → 不优化
-            // 合并单元格可能跨越切片边界，切片会让跨界格消失/错位
-          } else {
-            isOptimizeMode = true; // 498 四个条件全部满足 → 可以按切片渲染
-          }
-        }
-      }
-      return isOptimizeMode;
-    });
-
-    const computeIsBodyRenderOptimize = computed(() => {
-      const { spanMethod, footerSpanMethod } = props;
-      const { scrollXLoad, scrollYLoad, isAllOverflow, expandColumn } =
-        reactData;
-      const bodyMergeCoverFixed = computeBodyMergeCoverFixed.value;
-      const expandOpts = computeExpandOpts.value;
-      let isOptimizeMode = false;
-      // 如果是使用优化模式
-      if (scrollXLoad || scrollYLoad || isAllOverflow) {
-        // 如果是展开行，内联模式，不支持优化
-        // 如果是方法合并，不支持优化
-        // 如果固定列且配置式合并，不支持优化
-        if (
-          (expandColumn && expandOpts.mode !== 'fixed') ||
-          bodyMergeCoverFixed ||
-          spanMethod ||
-          footerSpanMethod
-        ) {
-          // 如果不支持优化模式
-        } else {
-          isOptimizeMode = true;
-        }
-      }
-      return isOptimizeMode;
-    });
-
-    const computeIsFooterRenderOptimize = computed(() => {
-      const {
-        spanMethod,
-        footerSpanMethod,
-        showFooterOverflow: allColumnFooterOverflow,
-      } = props;
-      const { scrollXLoad } = reactData;
-      let isOptimizeMode = false;
-      // 如果是使用优化模式
-      if (scrollXLoad && allColumnFooterOverflow) {
-        if (spanMethod || footerSpanMethod) {
-          // 如果不支持优化模式
-        } else {
-          isOptimizeMode = true;
-        }
-      }
-      return isOptimizeMode;
     });
 
     const computeExpandOpts = computed(() => {
@@ -1178,14 +1177,47 @@ export const Table = defineComponent<
 
     const computeTableStyle = computed(() => {
       const [varName] = genCssVar(rootPrefixCls.value, 'table');
-      const { width, height } = computeScrollbarOpts.value;
+
+      const barWidth = computeScrollYWidth.value;
+      const barHeight = computeScrollXHeight.value;
+
+      const treeOpts = computeTreeOpts.value;
+      const { indent: treeIndent, lineWidth, lineColor } = treeOpts;
+
+      const expandOpts = computeExpandOpts.value;
+      const { indent: edIndent } = expandOpts;
+
+      const aggregateOpts = computeAggregateOpts.value;
+      const { indent: rgIndent } = aggregateOpts;
+
       const style: AsComponentStyleType = {};
-      if (width) {
-        style[varName('scrollbar-width')] = toCssUnit(width);
+
+      if (barWidth || barHeight) {
+        style[varName('view-scrollbar-width')] = toCssUnit(
+          barWidth || barHeight,
+        );
+        style[varName('scrollbar-y-width')] = toCssUnit(barWidth || barHeight);
+        style[varName('view-scrollbar-height')] = toCssUnit(
+          barHeight || barWidth,
+        );
+        style[varName('scrollbar-x-height')] = toCssUnit(barHeight || barWidth);
       }
-      if (height) {
-        style[varName('scrollbar-height')] = toCssUnit(height);
+      if (edIndent) {
+        style[varName('expand-tree-node-indent')] = toCssUnit(edIndent);
       }
+      if (rgIndent) {
+        style[varName('row-group-tree-node-indent')] = toCssUnit(rgIndent);
+      }
+      if (treeIndent) {
+        style[varName('tree-node-indent')] = toCssUnit(treeIndent);
+      }
+      if (lineWidth) {
+        style[varName('tree-node-line-width')] = toCssUnit(lineWidth);
+      }
+      if (lineColor) {
+        style[varName('tree-node-line-color')] = toCssUnit(lineColor);
+      }
+
       return style;
     });
 
@@ -1397,6 +1429,7 @@ export const Table = defineComponent<
       refRightContainer,
       refColResizeBar,
       refRowResizeBar,
+      refCustomContainerElem,
       refScrollXVirtualElem,
       refScrollYVirtualElem,
       refScrollXHandleElem,
@@ -1542,10 +1575,10 @@ export const Table = defineComponent<
       return orders[oIndex < orders.length ? oIndex : 0];
     };
 
-    const getCustomStorageMap = (id?: string) => {
+    const getCustomStorageMap = (id: string) => {
       if (customStoreDB) {
         return customStoreDB
-          .getById(id as any)
+          .getById(id)
           .then((dbRest) => (dbRest ? dbRest.data : {}));
       }
 
@@ -1584,7 +1617,7 @@ export const Table = defineComponent<
     const handleReserveRow = (reserveRowMap: any) => {
       const { fullDataRowIdData } = internalData;
       const reserveList: any[] = [];
-      each(reserveRowMap, (item, rowid) => {
+      reserveRowMap.forEach((_: any, rowid: any) => {
         if (
           fullDataRowIdData[rowid] &&
           $asTable.findRowIndexOf(reserveList, fullDataRowIdData[rowid].row) ===
@@ -2002,7 +2035,7 @@ export const Table = defineComponent<
             rowspan = toNumber(rowspan) || 1;
             colspan = toNumber(colspan) || 1;
             if (!showCustomHeader && rowspan > 1) {
-              log.error('As.error.notSupportProp', [
+              log.error('notSupportProp', [
                 '[table] show-custom-header=false',
                 `rowspan=${rowspan}`,
                 'rowspan=1',
@@ -2456,28 +2489,6 @@ export const Table = defineComponent<
       }
     };
 
-    const updateColumnAllOverflow = () => {
-      const { showOverflow } = props;
-      const { isGroup } = reactData;
-      const { fullAllDataRowIdData, tableFullColumn, collectColumn } =
-        internalData;
-      let isAllOverflow = !!showOverflow;
-      const handleFunc = (column: AsTableDefines.ColumnInfo) => {
-        if (isAllOverflow && column.showOverflow === false) {
-          isAllOverflow = false;
-        }
-      };
-      if (isGroup) {
-        eachTree(collectColumn, handleFunc);
-      } else {
-        tableFullColumn.forEach(handleFunc);
-      }
-      each(fullAllDataRowIdData, (rowRest: AsTableDefines.RowCacheItem) => {
-        rowRest.height = 0;
-      });
-      reactData.isAllOverflow = isAllOverflow;
-    };
-
     /**
      * 还原自定义列操作状态
      * 把上一次用户对列的自定义操作（显隐 / 宽度 / 冻结 / 顺序 / 对齐 / 聚合）从存储里读回来，套用到刚建立的列树上。
@@ -2538,6 +2549,28 @@ export const Table = defineComponent<
         });
       }
       return Promise.resolve();
+    };
+
+    const updateColumnAllOverflow = () => {
+      const { showOverflow } = props;
+      const { isGroup } = reactData;
+      const { fullAllDataRowIdData, tableFullColumn, collectColumn } =
+        internalData;
+      let isAllOverflow = !!showOverflow;
+      const handleFunc = (column: AsTableDefines.ColumnInfo) => {
+        if (isAllOverflow && column.showOverflow === false) {
+          isAllOverflow = false;
+        }
+      };
+      if (isGroup) {
+        eachTree(collectColumn, handleFunc);
+      } else {
+        tableFullColumn.forEach(handleFunc);
+      }
+      each(fullAllDataRowIdData, (rowRest: AsTableDefines.RowCacheItem) => {
+        rowRest.height = 0;
+      });
+      reactData.isAllOverflow = isAllOverflow;
     };
 
     /**
@@ -2832,20 +2865,13 @@ export const Table = defineComponent<
       if (!bodyWrapperElem) {
         return;
       }
-      const yHandleEl = refScrollYHandleElem.value;
-      if (!yHandleEl) {
-        return;
-      }
-      const xHandleEl = refScrollXHandleElem.value;
-      if (!xHandleEl) {
-        return;
-      }
       const columnOpts = computeColumnOpts.value;
       let tWidth = 0;
       const minCellWidth = 40; // 列宽最少限制 40px
       const bodyWidth = bodyWrapperElem.clientWidth;
       let remainWidth = bodyWidth;
       let meanWidth = remainWidth / 100;
+      const { fit } = props;
       const { columnStore } = reactData;
       const {
         resizeList,
@@ -2948,38 +2974,43 @@ export const Table = defineComponent<
               remainWidth / (zoomColumnList.length + remainList.length),
             )
           : 0;
-      if (remainWidth > 0) {
-        zoomColumnList.forEach((column) => {
-          tWidth += meanWidth;
-          column.renderWidth += meanWidth;
-        });
-      }
-      // 剩余均分
+      if (fit) {
+        if (remainWidth > 0) {
+          zoomColumnList.forEach((column) => {
+            tWidth += meanWidth;
+            column.renderWidth += meanWidth;
+          });
+        }
+      } else {
+        meanWidth = minCellWidth;
+      } // 剩余均分
       remainList.forEach((column) => {
         const width = Math.max(meanWidth, minCellWidth);
         column.renderWidth = width;
         tWidth += width;
       });
-      /**
-       * 偏移量算法
-       * 如果所有列足够放的情况下，从最后动态列开始分配
-       * 排除已设置 max-width
-       */
-      const dynamicList = scaleList
-        .concat(scaleMinList)
-        .concat(pxMinList)
-        .concat(autoMinList)
-        .concat(remainList)
-        .filter((column) => !parseColumnMaxWidth(column));
-      let dynamicSize = dynamicList.length - 1;
-      if (dynamicSize > 0) {
-        let i = bodyWidth - tWidth;
-        if (i > 0) {
-          while (i > 0 && dynamicSize >= 0) {
-            i--;
-            dynamicList[dynamicSize--]!.renderWidth++;
+      if (fit) {
+        /**
+         * 偏移量算法
+         * 如果所有列足够放的情况下，从最后动态列开始分配
+         * 排除已设置 max-width
+         */
+        const dynamicList = scaleList
+          .concat(scaleMinList)
+          .concat(pxMinList)
+          .concat(autoMinList)
+          .concat(remainList)
+          .filter((column) => !parseColumnMaxWidth(column));
+        let dynamicSize = dynamicList.length - 1;
+        if (dynamicSize > 0) {
+          let i = bodyWidth - tWidth;
+          if (i > 0) {
+            while (i > 0 && dynamicSize >= 0) {
+              i--;
+              dynamicList[dynamicSize--]!.renderWidth++;
+            }
+            tWidth = bodyWidth;
           }
-          tWidth = bodyWidth;
         }
       }
       reactData.scrollXWidth = tWidth;
@@ -2998,10 +3029,10 @@ export const Table = defineComponent<
       cacheElemList?: HTMLElement[],
     ) => {
       const { fullCellHeightMaps } = internalData;
-      let chRest = fullCellHeightMaps[rowid];
+      let chRest = fullCellHeightMaps.get(rowid);
       if (!chRest) {
         chRest = {};
-        fullCellHeightMaps[rowid] = chRest;
+        fullCellHeightMaps.set(rowid, chRest);
       }
       const wrapperElemList =
         cacheElemList ||
@@ -3244,19 +3275,21 @@ export const Table = defineComponent<
         rowRest.level = depth - 1;
         rowRest.linesMask = linesMask;
 
-        const hasChild = rowChilds && rowChilds.length > 0;
+        const hasChild = rowChilds;
         let hasLazyChilds = false;
         let isLazyLoaded = false;
         if (lazy) {
           const rest = fullAllDataRowIdData[rowid];
           hasLazyChilds = row[hasChildField];
-          isLazyLoaded = !!rest?.treeLoaded;
+          isLazyLoaded = !!rest!.treeLoaded;
         }
         const isExpandable = lazy
           ? isLazyLoaded
             ? hasChild
             : hasChild || hasLazyChilds
           : hasChild;
+
+        const [_, varRef] = genCssVar(rootPrefixCls.value, 'table');
 
         // 树节点连接线
         rowRest.treeLines = showTreeLine
@@ -3267,8 +3300,7 @@ export const Table = defineComponent<
               isFirstRow,
               isLastRow,
               showTreeRootLine,
-              typeof treeOpts.indent === 'number' ? treeOpts.indent : 18,
-              18,
+              varRef,
             )
           : [];
 
@@ -3461,47 +3493,42 @@ export const Table = defineComponent<
       const { isRowGroupStatus } = reactData;
       const {
         tableFullColumn,
-        tableFullGroupData,
-        tableFullTreeData,
         tableFullData,
+        tableFullTreeData,
+        tableFullGroupData,
       } = internalData;
       const filterOpts = computeFilterOpts.value;
       const sortOpts = computeSortOpts.value;
+      const aggregateOpts = computeAggregateOpts.value;
+      const rendererOpts = computeRendererOpts.value;
       const treeOpts = computeTreeOpts.value;
       const childrenField = treeOpts.childrenField;
-
       const { transform, rowField, parentField, mapChildrenField } = treeOpts;
-
-      const aggregateOpts = computeAggregateOpts.value;
       const {
+        isEvery,
         remote: allRemoteFilter,
         filterMethod: allFilterMethod,
         isDeep: isFilterDeep,
-        isEvery,
       } = filterOpts;
       const {
         remote: allRemoteSort,
+        sortMethod: allSortMethod,
         multiple: sortMultiple,
         chronological,
-        sortMethod: allSortMethod,
         isDeep: isSortDeep,
       } = sortOpts;
-
       let tableData: any[] = [];
-
       let tableTree: any[] = [];
-      // 收集筛选/排序条件
+      // 处理数据
       if (!allRemoteFilter || !allRemoteSort) {
-        // 参与筛选的列
         const filterColumns: {
           column: AsTableDefines.ColumnInfo;
           itemList: AsTableDefines.FilterOption[];
           valueList: any[];
         }[] = [];
-        // 参与排序的列
         let orderColumns: AsTableDefines.SortCheckedParams[] = [];
         tableFullColumn.forEach((column) => {
-          const { field, sortable, order, filters, sortTime } = column;
+          const { field, sortable, order, filters } = column;
           if (!allRemoteFilter && filters && filters.length > 0) {
             const valueList: any[] = [];
             const itemList: AsTableDefines.FilterOption[] = [];
@@ -3522,32 +3549,32 @@ export const Table = defineComponent<
               column,
               field,
               order,
-              sortTime,
+              sortTime: column.sortTime,
             });
           }
         });
-        // 多列排序：按点击时间来定优先级
         if (sortMultiple && chronological && orderColumns.length > 1) {
           orderColumns = orderBy(orderColumns, 'sortTime');
         }
 
-        // 筛选
+        // 处理筛选
+        // 支持单列、多列、组合筛选
         if (!allRemoteFilter && filterColumns.length > 0) {
           const handleFilter = (row: any) => {
             return filterColumns.every(({ column, valueList, itemList }) => {
               const { filterMethod, filterRender } = column;
-              const compConf = isEnableConf(filterRender)
-                ? renderer.get(filterRender.name)
-                : null;
+              const compConf =
+                isEnableConf(filterRender) && filterRender.name
+                  ? rendererOpts[filterRender.name] ||
+                    renderer.get(filterRender.name)
+                  : null;
               const compFilterMethod = compConf
                 ? compConf.tableFilterMethod
                 : null;
               const tdFilterMethod = compConf
                 ? compConf.tableFilterDefaultMethod
                 : null;
-              //  取这一格的值
               const cellValue = getCellValue(row, column);
-              // 列自己的方法最高优先级
               if (filterMethod) {
                 return itemList.some((item) =>
                   filterMethod({
@@ -3559,7 +3586,6 @@ export const Table = defineComponent<
                     $table: $asTable,
                   }),
                 );
-                // 筛选组件提供的方法
               } else if (compFilterMethod) {
                 return itemList.some((item) =>
                   compFilterMethod({
@@ -3571,7 +3597,6 @@ export const Table = defineComponent<
                     $table: $asTable,
                   }),
                 );
-                // 全局配置的
               } else if (allFilterMethod) {
                 return allFilterMethod({
                   $table: $asTable,
@@ -3581,7 +3606,6 @@ export const Table = defineComponent<
                   row,
                   column,
                 });
-                // 组件默认的
               } else if (tdFilterMethod) {
                 return itemList.some((item) =>
                   tdFilterMethod({
@@ -3594,15 +3618,12 @@ export const Table = defineComponent<
                   }),
                 );
               }
-              // 兜底：值相等
               return valueList.includes(get(row, column.field));
             });
           };
-
-          // 按数据形态选不同的筛选方式
           if (isRowGroupStatus) {
+            // 行分组
             tableTree = searchTree(tableFullGroupData, handleFilter, {
-              // ← 分组树：保留父链
               original: true,
               isEvery: true,
               children: aggregateOpts.mapChildrenField,
@@ -3620,14 +3641,11 @@ export const Table = defineComponent<
             tableData = tableTree;
           } else {
             tableData = treeConfig
-              ? tableFullTreeData.filter(handleFilter) //  普通树：只滤当前层
-              : tableFullData.filter(handleFilter); //  普通列表：直接 filter
+              ? tableFullTreeData.filter(handleFilter)
+              : tableFullData.filter(handleFilter);
             tableTree = tableData;
           }
         } else {
-          //  没有筛选条件
-          // 这里不是"什么都不做"：树/分组要用 searchTree(() => true) 把结构"还原"出来
-          // 因为上一轮筛选可能砍掉了某些节点，必须重建完整树
           if (isRowGroupStatus) {
             // 还原行分组
             tableTree = searchTree(tableFullGroupData, () => true, {
@@ -3829,7 +3847,7 @@ export const Table = defineComponent<
         scrollXVisible === false || scrollXVisible === 'hidden';
       if (
         scrollXVisible === 'visible'
-        // TODO  || $xeGanttView
+        // TODO || $xeGanttView
       ) {
         osbHeight = scrollbarHeight;
         xScrollbarVisible = 'visible';
@@ -4294,9 +4312,9 @@ export const Table = defineComponent<
       if (checkboxOpts.reserve) {
         const rowid = getRowid($asTable, row);
         if (checked) {
-          checkboxReserveRowMap[rowid] = row;
-        } else if (checkboxReserveRowMap[rowid]) {
-          delete checkboxReserveRowMap[rowid];
+          checkboxReserveRowMap.set(rowid, row);
+        } else {
+          checkboxReserveRowMap.delete(rowid);
         }
       }
     };
@@ -4317,7 +4335,7 @@ export const Table = defineComponent<
     const handleCheckedCheckboxRow = (
       rows: any[],
       value: boolean,
-      isForce?: boolean,
+      isForce: boolean,
     ) => {
       if (rows && !isArray(rows)) {
         rows = [rows];
@@ -4339,6 +4357,7 @@ export const Table = defineComponent<
         afterGroupFullData,
         checkboxReserveRowMap,
         selectCheckboxMaps,
+        treeIndeterminateRowMaps,
       } = internalData;
       const treeOpts = computeTreeOpts.value;
       const aggregateOpts = computeAggregateOpts.value;
@@ -4523,18 +4542,19 @@ export const Table = defineComponent<
       if (reserve) {
         if (checked) {
           each(selectRowMaps, (row, rowid) => {
-            checkboxReserveRowMap[rowid] = row;
+            checkboxReserveRowMap.set(rowid, row);
           });
         } else {
           afterFullData.forEach((row) => handleCheckboxReserveRow(row, false));
         }
       }
+      treeIndeterminateRowMaps.clear();
+
       reactData.updateCheckboxFlag++;
       internalData.selectCheckboxMaps = checkField ? {} : selectRowMaps;
 
       reactData.isAllSelected = checked;
       reactData.isIndeterminate = false;
-      internalData.treeIndeterminateRowMaps = {};
       $asTable.checkSelectionStatus();
       return nextTick();
     };
@@ -4634,7 +4654,10 @@ export const Table = defineComponent<
       }
     };
 
-    const handleAsyncTreeExpandChilds = (row: any): Promise<void> => {
+    const handleAsyncTreeExpandChilds = (
+      row: any,
+      autoExpand: boolean,
+    ): Promise<void> => {
       const treeOpts = computeTreeOpts.value;
       const checkboxOpts = computeCheckboxOpts.value;
       const { transform, loadMethod } = treeOpts;
@@ -4645,15 +4668,15 @@ export const Table = defineComponent<
             internalData;
           const rowid = getRowid($asTable, row);
           const rowRest = fullAllDataRowIdData[rowid];
-          treeExpandLazyLoadedMaps[rowid] = row;
+          treeExpandLazyLoadedMaps.add(rowid);
+          reactData.updateLazyLoadFlag++;
           Promise.resolve(loadMethod({ $table: $asTable, row }))
             .then((childRecords: any) => {
               if (rowRest) {
                 rowRest.treeLoaded = true;
               }
-              if (treeExpandLazyLoadedMaps[rowid]) {
-                delete treeExpandLazyLoadedMaps[rowid];
-              }
+              treeExpandLazyLoadedMaps.delete(rowid);
+              reactData.updateLazyLoadFlag++;
               if (!isArray(childRecords)) {
                 childRecords = [];
               }
@@ -4662,7 +4685,11 @@ export const Table = defineComponent<
                   .loadTreeChildren(row, childRecords)
                   .then((childRows) => {
                     const { treeExpandedMaps } = internalData;
-                    if (childRows.length > 0 && !treeExpandedMaps[rowid]) {
+                    if (
+                      autoExpand &&
+                      childRows.length > 0 &&
+                      !treeExpandedMaps[rowid]
+                    ) {
                       treeExpandedMaps[rowid] = row;
                     }
                     reactData.treeExpandedFlag++;
@@ -4671,7 +4698,7 @@ export const Table = defineComponent<
                       !checkStrictly &&
                       $asTable.isCheckedByCheckboxRow(row)
                     ) {
-                      handleCheckedCheckboxRow(childRows, true);
+                      handleCheckedCheckboxRow(childRows, true, false);
                     }
                     return nextTick().then(() => {
                       if (!transform) {
@@ -4686,13 +4713,11 @@ export const Table = defineComponent<
               }
             })
             .catch(() => {
-              const { treeExpandLazyLoadedMaps } = internalData;
               if (rowRest) {
                 rowRest.treeLoaded = false;
               }
-              if (treeExpandLazyLoadedMaps[rowid]) {
-                delete treeExpandLazyLoadedMaps[rowid];
-              }
+              treeExpandLazyLoadedMaps.delete(rowid);
+              reactData.updateLazyLoadFlag++;
             })
             .finally(() => {
               reactData.treeExpandedFlag++;
@@ -4712,9 +4737,9 @@ export const Table = defineComponent<
       if (treeOpts.reserve) {
         const rowid = getRowid($asTable, row);
         if (expanded) {
-          treeExpandedReserveRowMap[rowid] = row;
-        } else if (treeExpandedReserveRowMap[rowid]) {
-          delete treeExpandedReserveRowMap[rowid];
+          treeExpandedReserveRowMap.set(rowid, row);
+        } else {
+          treeExpandedReserveRowMap.delete(rowid);
         }
       }
     };
@@ -4728,7 +4753,7 @@ export const Table = defineComponent<
             internalData;
           const rowid = getRowid($asTable, row);
           const rowRest = fullAllDataRowIdData[rowid];
-          rowExpandLazyLoadedMaps[rowid] = row;
+          rowExpandLazyLoadedMaps.add(rowid);
           loadMethod({
             $table: $asTable,
             row,
@@ -4749,10 +4774,7 @@ export const Table = defineComponent<
               }
             })
             .finally(() => {
-              const { rowExpandLazyLoadedMaps } = internalData;
-              if (rowExpandLazyLoadedMaps[rowid]) {
-                delete rowExpandLazyLoadedMaps[rowid];
-              }
+              rowExpandLazyLoadedMaps.delete(rowid);
               reactData.rowExpandedFlag++;
               nextTick()
                 .then(() => $asTable.recalculate())
@@ -4771,9 +4793,9 @@ export const Table = defineComponent<
       if (expandOpts.reserve) {
         const rowid = getRowid($asTable, row);
         if (expanded) {
-          rowExpandedReserveRowMap[rowid] = row;
-        } else if (rowExpandedReserveRowMap[rowid]) {
-          delete rowExpandedReserveRowMap[rowid];
+          rowExpandedReserveRowMap.set(rowid, row);
+        } else {
+          rowExpandedReserveRowMap.delete(rowid);
         }
       }
     };
@@ -4807,6 +4829,7 @@ export const Table = defineComponent<
         const { scrollXStore, scrollYStore } = internalData;
         const virtualYOpts = computeVirtualYOpts.value;
         const virtualXOpts = computeVirtualXOpts.value;
+        // 计算 X 逻辑
         if (scrollXLoad) {
           const { toVisibleIndex: toXVisibleIndex, visibleSize: visibleXSize } =
             handleVirtualXVisible();
@@ -4835,6 +4858,7 @@ export const Table = defineComponent<
         } else {
           $asTable.updateScrollXSpace();
         }
+        // 计算 Y 逻辑
 
         const { toVisibleIndex: toYVisibleIndex, visibleSize: visibleYSize } =
           handleVirtualYVisible();
@@ -5484,6 +5508,9 @@ export const Table = defineComponent<
       const { rowGroupList, scrollYLoad: oldScrollYLoad } = reactData;
       const {
         initStatus,
+        cvCacheMaps,
+        fullCellHeightMaps,
+        fullCellStoreMaps,
         scrollYStore,
         scrollXStore,
         lastScrollLeft,
@@ -5530,11 +5557,6 @@ export const Table = defineComponent<
               'tree-config.mapChildrenField',
             ]);
           }
-          // fullData.forEach(row => {
-          //   if (row[treeOpts.children] && row[treeOpts.children].length) {
-          //     warnLog('errConflicts', ['tree-config.transform', `row.${treeOpts.children}`])
-          //   }
-          // })
           treeData = toArrayTree(fullData, {
             key: treeOpts.rowField,
             parentKey: treeOpts.parentField,
@@ -5551,12 +5573,14 @@ export const Table = defineComponent<
         fullData = groupRest.fullData;
         isRGroup = true;
       }
+      cvCacheMaps.clear();
+      fullCellHeightMaps.clear();
+      fullCellStoreMaps.clear();
       reactData.isRowGroupStatus = isRGroup;
       scrollYStore.startIndex = 0;
       scrollYStore.endIndex = 1;
       scrollXStore.startIndex = 0;
       scrollXStore.endIndex = 1;
-      internalData.cvCacheMaps = {};
       reactData.isRowLoading = true;
       reactData.scrollVMLoading = false;
       reactData.treeExpandedFlag++;
@@ -5565,8 +5589,6 @@ export const Table = defineComponent<
       reactData.insertRowFlag++;
       internalData.removeRowMaps = {};
       reactData.removeRowFlag++;
-      internalData.fullCellHeightMaps = {};
-      internalData.fullCellStoreMaps = {};
       const sYLoad = updateScrollYStatus(fullData);
       // 全量数据
       internalData.tableFullData = fullData;
@@ -5600,7 +5622,7 @@ export const Table = defineComponent<
         })
         .then(() => {
           computeScrollLoad();
-          // TODO syncGanttScrollYStatus()
+          // TODO syncGanttScrollYStatus();
         })
         .then(() => {
           const virtualYOpts = computeVirtualYOpts.value;
@@ -5626,6 +5648,14 @@ export const Table = defineComponent<
                 'expand-config.mode=inside',
               ]);
             }
+            // if (showOverflow) {
+            //   if (!rowOpts.height) {
+            //     const errColumn = internalData.tableFullColumn.find(column => column.showOverflow === false)
+            //     if (errColumn) {
+            //       log.error('errProp', [`column[field="${errColumn.field}"].show-overflow=false`, 'show-overflow=true'])
+            //     }
+            //   }
+            // }
 
             if (!(props.height || props.maxHeight)) {
               log.error('reqSupportProp', [
@@ -5633,6 +5663,12 @@ export const Table = defineComponent<
                 'height | max-height',
               ]);
             }
+            // if (!props.showOverflow) {
+            //   warnLog('reqProp', ['table.show-overflow'])
+            // }
+            // if (props.spanMethod) {
+            //   warnLog('scrollErrProp', ['span-method'])
+            // }
           }
 
           handleReserveStatus();
@@ -5667,7 +5703,7 @@ export const Table = defineComponent<
                 reactData.isRowLoading = false;
                 handleRecalculateStyle(false, false, false);
                 updateTreeLineStyle();
-                // TODO syncGanttScrollYStatus()
+                // TODO syncGanttScrollYStatus();
 
                 // 如果是自动行高，特殊情况需调用 recalculate 手动刷新
                 if (!props.showOverflow) {
@@ -5983,6 +6019,7 @@ export const Table = defineComponent<
         column.defaultParentId = parentId;
         column.sortNumber = sortIndex;
         column.renderSortNumber = sortIndex;
+        sortIndex++;
         if (field) {
           if (fullColFieldData[field]) {
             log.error('colRepet', ['field', field]);
@@ -6085,23 +6122,12 @@ export const Table = defineComponent<
       const virtualYOpts = computeVirtualYOpts.value;
       const treeOpts = computeTreeOpts.value;
       const { transform } = treeOpts;
-
-      // 按"谁的行数"判断阈值：优先用传入的数组，不传则退回全量数据
-      // 传拍平结果时判的是「可见行数」，不传时判的是「全量行数」—— 同一函数两种口径
       const allList = fullData || internalData.tableFullData;
-
-      // 三个条件同时成立才开：
-      //   enabled        总开关。默认为 undefined（全局配置里被注释掉了）→ 默认不开，必须显式 enabled: true
-      //   gt > -1        排除 gt: -1 这种"关掉阈值判断"的配置
-      //   gt === 0 || gt < allList.length
-      //   gt === 0 表示总是启用；否则行数要【严格大于】gt 才开（gt:100 时 100 行不开、101 行才开）
+      // 如果gt为0，则总是启用
       let scrollYLoad =
         !!virtualYOpts.enabled &&
         virtualYOpts.gt > -1 &&
         (virtualYOpts.gt === 0 || virtualYOpts.gt < allList.length);
-      // 唯一的一条否决规则：嵌套树（transform = false）不支持纵向虚拟滚动
-      // 因为它的子节点靠 body 递归渲染，不存在"第 N 个可见行"这个坐标，没法按下标切片
-      // 先打日志再强制关闭 —— 属于自动降级：用户配错了不会崩，只是没有虚拟滚动
       if (scrollYLoad && treeConfig && !transform) {
         log.error('notSupportProp', [
           '[table] virtual-y-config.enabled=true',
@@ -6110,10 +6136,8 @@ export const Table = defineComponent<
         ]);
         scrollYLoad = false;
       }
-      // 落库。这是 reactData.scrollYLoad 在整个 table 包里的【唯一写入点】
       reactData.scrollYLoad = scrollYLoad;
-      // TODO 把新状态同步给 Gantt 视图 —— Gantt 复用 table 的行数据，需要知道开关状态
-      // syncGanttScrollYStatus()
+      // TODO syncGanttScrollYStatus();
       return scrollYLoad;
     };
 
@@ -6181,10 +6205,10 @@ export const Table = defineComponent<
                 lazy &&
                 row[hasChildField] &&
                 !rowRest.treeLoaded &&
-                !treeExpandLazyLoadedMaps[rowid];
+                !treeExpandLazyLoadedMaps.has(rowid);
               // 是否使用懒加载
               if (isLoad) {
-                result.push(handleAsyncTreeExpandChilds(row));
+                result.push(handleAsyncTreeExpandChilds(row, true));
               } else {
                 if (row[childrenField] && row[childrenField].length > 0) {
                   treeExpandedMaps[rowid] = row;
@@ -6365,7 +6389,7 @@ export const Table = defineComponent<
      */
     const loadScrollYData = () => {
       const { isAllOverflow, isScrollYBig } = reactData;
-      const { mergeBodyList, mergeBodyColMaps, scrollYStore } = internalData;
+      const { mergeBodyList, mergeBodyRowMaps, scrollYStore } = internalData;
       const { preloadSize, startIndex, endIndex, offsetSize } = scrollYStore;
       const autoOffsetYSize = isAllOverflow ? offsetSize : offsetSize + 1;
       const { toVisibleIndex, visibleSize } = handleVirtualYVisible();
@@ -6384,7 +6408,7 @@ export const Table = defineComponent<
       scrollYStore.visibleEndIndex = toVisibleIndex + visibleSize + 1;
       calculateMergerOffsetIndex(
         mergeBodyList,
-        mergeBodyColMaps,
+        mergeBodyRowMaps,
         offsetItem,
         'row',
       );
@@ -7071,18 +7095,18 @@ export const Table = defineComponent<
           sourceDataRowIdData,
         } = internalData;
         const treeOpts = computeTreeOpts.value;
-        const { transform, mapChildrenField } = treeOpts;
+        const { transform, rowField, parentField, mapChildrenField } = treeOpts;
         const childrenField = treeOpts.childrenField;
         const parentRest = fullAllDataRowIdData[getRowid($asTable, row)];
         const parentLevel = parentRest ? parentRest.level : 0;
         return $asTable.createData(childRecords).then((rows) => {
           if (keepSource) {
             const rowid = getRowid($asTable, row);
-            const matchObj: any = findTree(
+            const matchObj = findTree(
               tableSourceData,
               (item) => rowid === getRowid($asTable, item),
               { children: childrenField },
-            );
+            ) as any;
             if (matchObj) {
               matchObj.item[childrenField] = clone(rows, true);
             }
@@ -7096,6 +7120,9 @@ export const Table = defineComponent<
             (childRow, index, items, path, parentItem, nodes) => {
               const rowid = getRowid($asTable, childRow);
               const parentRow = parentItem || parentRest?.row;
+              if (transform && !childRow[parentField]) {
+                childRow[parentField] = row[rowField];
+              }
               const rest = {
                 row: childRow,
                 rowid,
@@ -7107,9 +7134,9 @@ export const Table = defineComponent<
                 treeIndex: -1,
                 _tIndex: -1,
                 items,
-                linesMask: 0,
                 parent: parentRow,
                 level: parentLevel + nodes.length,
+                linesMask: 0,
                 height: 0,
                 resizeHeight: 0,
                 oTop: 0,
@@ -7389,7 +7416,7 @@ export const Table = defineComponent<
         const { key, isChanged, setValue, getResult } = options;
         const rowid = getRowid($asTable, row);
         const colid = column.id;
-        let rowStore = fullCellStoreMaps[rowid];
+        let rowStore = fullCellStoreMaps.get(rowid);
         const cellValue = get(row, column.field);
         const restParams: AsTableDefines.CellCacheHandleParams = {
           $table: $asTable,
@@ -7409,7 +7436,7 @@ export const Table = defineComponent<
 
         if (!rowStore) {
           rowStore = {};
-          fullCellStoreMaps[rowid] = rowStore;
+          fullCellStoreMaps.set(rowid, rowStore);
         }
         let cellStore = rowStore[colid];
         if (!cellStore) {
@@ -8642,7 +8669,7 @@ export const Table = defineComponent<
         if (treeConfig) {
           const fullRest: any[] = [];
           const defRest: any[] = [];
-          each(treeIndeterminateRowMaps, (item, rowid) => {
+          treeIndeterminateRowMaps.forEach((item: any, rowid: any) => {
             if (!item) {
               return;
             }
@@ -8723,7 +8750,7 @@ export const Table = defineComponent<
       isIndeterminateByCheckboxRow(row) {
         const { treeIndeterminateRowMaps } = internalData;
         return (
-          !!treeIndeterminateRowMaps[getRowid($asTable, row)] &&
+          !!treeIndeterminateRowMaps.has(getRowid($asTable, row)) &&
           !$asTable.isCheckedByCheckboxRow(row)
         );
       },
@@ -8731,30 +8758,34 @@ export const Table = defineComponent<
         const { treeIndeterminateRowMaps } = internalData;
         const rowid = encodeRowid(rowKey);
         return (
-          !!treeIndeterminateRowMaps[rowid] &&
+          !!treeIndeterminateRowMaps.has(rowid) &&
           !$asTable.isCheckedByCheckboxRowKey(rowid)
         );
       },
       /**
        * 多选，切换某一行的选中状态
        */
-      toggleCheckboxRow(row) {
+      toggleCheckboxRow(row, options) {
         const { selectCheckboxMaps } = internalData;
         const checkboxOpts = computeCheckboxOpts.value;
         const { checkField } = checkboxOpts;
+        const { force } = Object.assign({ force: true }, options);
         const checked = checkField
           ? !get(row, checkField)
           : !selectCheckboxMaps[getRowid($asTable, row)];
-        $asTable.handleBatchSelectRows([row], checked, true);
+        $asTable.handleBatchSelectRows([row], checked, force);
         $asTable.checkSelectionStatus();
         return nextTick();
       },
       /**
        * 用于多选行，设置所有行的选中状态
-       * @param {Boolean} value 是否选中
        */
-      setAllCheckboxRow(value) {
-        return handleCheckedAllCheckboxRow(value, true);
+      setAllCheckboxRow(options) {
+        const { checked, force } = Object.assign(
+          { force: true },
+          isBoolean(options) ? { checked: options } : options,
+        );
+        return handleCheckedAllCheckboxRow(!!checked, force);
       },
       /**
        * 获取单选框保留选中的行
@@ -8823,7 +8854,7 @@ export const Table = defineComponent<
               afterFullIdMaps[handleGetRowId(row)] = 1;
             });
           }
-          each(checkboxReserveRowMap, (oldRow, oldRowid) => {
+          checkboxReserveRowMap.forEach((oldRow: any, oldRowid: any) => {
             if (oldRow) {
               if (isFull) {
                 if (!fullDataRowIdData[oldRowid]) {
@@ -8840,7 +8871,8 @@ export const Table = defineComponent<
         return reserveSelection;
       },
       clearCheckboxReserve() {
-        internalData.checkboxReserveRowMap = {};
+        const { checkboxReserveRowMap } = internalData;
+        checkboxReserveRowMap.clear();
         return nextTick();
       },
       /**
@@ -8857,7 +8889,7 @@ export const Table = defineComponent<
        */
       clearCheckboxRow() {
         const { treeConfig } = props;
-        const { tableFullData } = internalData;
+        const { tableFullData, treeIndeterminateRowMaps } = internalData;
         const treeOpts = computeTreeOpts.value;
         const childrenField = treeOpts.childrenField;
         const checkboxOpts = computeCheckboxOpts.value;
@@ -8892,10 +8924,10 @@ export const Table = defineComponent<
             );
           }
         }
+        treeIndeterminateRowMaps.clear();
         reactData.isAllSelected = false;
         reactData.isIndeterminate = false;
         internalData.selectCheckboxMaps = {};
-        internalData.treeIndeterminateRowMaps = {};
         reactData.updateCheckboxFlag++;
         return nextTick();
       },
@@ -9036,7 +9068,8 @@ export const Table = defineComponent<
       setCurrentColumn(fieldOrColumn) {
         const { mouseConfig } = props;
         const mouseOpts = computeMouseOpts.value;
-        const isMouseSelected = mouseConfig && mouseOpts.selected;
+        const isMouseSelected =
+          hasEnableConf(mouseConfig, mouseOpts) && mouseOpts.selected;
         const column = handleFieldOrColumn($asTable, fieldOrColumn);
         if (column) {
           $asTable.clearCurrentColumn();
@@ -9414,7 +9447,7 @@ export const Table = defineComponent<
         const rowRest = fullAllDataRowIdData[rowid];
         if (lazy && rowRest) {
           rowRest.expandLoaded = false;
-          delete rowExpandLazyLoadedMaps[rowid];
+          rowExpandLazyLoadedMaps.delete(rowid);
         }
         reactData.rowExpandedFlag++;
         return nextTick();
@@ -9428,7 +9461,7 @@ export const Table = defineComponent<
         const expandOpts = computeExpandOpts.value;
         const { lazy } = expandOpts;
         const rowid = getRowid($asTable, row);
-        if (lazy && !rowExpandLazyLoadedMaps[rowid]) {
+        if (lazy && !rowExpandLazyLoadedMaps.has(rowid)) {
           $asTable
             .clearRowExpandLoaded(row)
             .then(() => handleAsyncRowExpand(row));
@@ -9516,7 +9549,7 @@ export const Table = defineComponent<
                 const isLoad =
                   lazy &&
                   !rowRest?.expandLoaded &&
-                  !rowExpandLazyLoadedMaps[rowid];
+                  !rowExpandLazyLoadedMaps.has(rowid);
                 if (isLoad) {
                   lazyRests.push(handleAsyncRowExpand(row));
                 } else {
@@ -9586,7 +9619,8 @@ export const Table = defineComponent<
           });
       },
       clearRowExpandReserve() {
-        internalData.rowExpandedReserveRowMap = {};
+        const { rowExpandedReserveRowMap } = internalData;
+        rowExpandedReserveRowMap.clear();
         return nextTick();
       },
       getRowExpandRecords() {
@@ -9816,17 +9850,21 @@ export const Table = defineComponent<
        * 重新懒加载树节点，并展开该节点
        * @param {Row} row 行对象
        */
-      reloadTreeExpand(row) {
+      reloadTreeExpand(row, autoExpand = true) {
         const { treeExpandLazyLoadedMaps } = internalData;
         const treeOpts = computeTreeOpts.value;
         const hasChildField = treeOpts.hasChildField;
         const { transform, lazy } = treeOpts;
         const rowid = getRowid($asTable, row);
-        if (lazy && row[hasChildField] && !treeExpandLazyLoadedMaps[rowid]) {
+        if (
+          lazy &&
+          row[hasChildField] &&
+          !treeExpandLazyLoadedMaps.has(rowid)
+        ) {
           return $asTable
             .clearTreeExpandLoaded(row)
             .then(() => {
-              return handleAsyncTreeExpandChilds(row);
+              return handleAsyncTreeExpandChilds(row, autoExpand);
             })
             .then(() => {
               if (transform) {
@@ -9945,7 +9983,8 @@ export const Table = defineComponent<
           });
       },
       clearTreeExpandReserve() {
-        internalData.treeExpandedReserveRowMap = {};
+        const { treeExpandedReserveRowMap } = internalData;
+        treeExpandedReserveRowMap.clear();
         return nextTick();
       },
 
@@ -10958,8 +10997,8 @@ export const Table = defineComponent<
         $asTable.preventEvent(evnt, 'event.keydown', null, () => {
           dispatchEvent('keydownStart', {}, evnt);
           if (
-            keyboardConfig &&
-            mouseConfig &&
+            hasEnableConf(keyboardConfig, keyboardOpts) &&
+            hasEnableConf(mouseConfig, mouseOpts) &&
             mouseOpts.area &&
             $asTable.handleKdClAreaEvent
           ) {
@@ -10976,7 +11015,11 @@ export const Table = defineComponent<
             }
             $asTable.closeFilter();
             // 如果是激活编辑状态，则取消编辑
-            if (keyboardConfig && keyboardOpts.isEsc && actived.row) {
+            if (
+              hasEnableConf(keyboardConfig, keyboardOpts) &&
+              keyboardOpts.isEsc &&
+              actived.row
+            ) {
               const params = actived.args;
               $asTable.handleClearEdit(evnt);
               // 如果配置了选中功能，则为选中状态
@@ -11663,9 +11706,9 @@ export const Table = defineComponent<
       if (isActivated && !filterStore.visible) {
         if (
           !(actived.row || actived.column) &&
-          keyboardConfig &&
+          hasEnableConf(keyboardConfig, keyboardOpts) &&
           keyboardOpts.isClip &&
-          mouseConfig &&
+          hasEnableConf(mouseConfig, mouseOpts) &&
           mouseOpts.area &&
           $asTable.handlePeClAreaEvent
         ) {
@@ -11707,9 +11750,9 @@ export const Table = defineComponent<
       if (isActivated && !filterStore.visible) {
         if (
           !(actived.row || actived.column) &&
-          keyboardConfig &&
+          hasEnableConf(keyboardConfig, keyboardOpts) &&
           keyboardOpts.isClip &&
-          mouseConfig &&
+          hasEnableConf(mouseConfig, mouseOpts) &&
           mouseOpts.area &&
           $asTable.handleCutCellAreaEvent
         ) {
@@ -12288,11 +12331,21 @@ export const Table = defineComponent<
        */
       getParentElem() {
         const el = refElem.value;
-        // TODO if ($xeGGWrapper) {
-        //   const gridEl = $xeGGWrapper.getRefMaps().refElem.value
-        //   return gridEl ? gridEl.parentNode as HTMLElement : null
+        if (!el) {
+          return null;
+        }
+        const parentEl = el.parentElement;
+        if (!parentEl) {
+          return null;
+        }
+        // TODO if ($xeGantt && hasClass(parentEl, `${prefixCls.value}--table-wrapper`)) {
+        //   return $xeGantt.getParentElem()
         // }
-        return el ? (el.parentNode as HTMLElement) : null;
+        // 如果是虚拟滚动条
+        if (parentEl && hasClass(parentEl, `${prefixCls.value}--view-inner`)) {
+          return parentEl.parentElement;
+        }
+        return parentEl;
       },
       /** 获取父容器的高度 */
       getParentHeight() {
@@ -12303,11 +12356,9 @@ export const Table = defineComponent<
           let parentPaddingSize = 0;
           let parentWrapperHeight = 0;
           if (parentElem) {
-            // TODO if ($xeGantt && hasClass(parentElem, 'As-gantt--table-wrapper')) {
+            // TODO if ($xeGantt && hasClass(parentElem, `${prefixCls.value}--table-wrapper`)) {
             //   parentWrapperHeight = $xeGantt.getParentHeight()
-            // } else if ($xeGrid && hasClass(parentElem, 'As-grid--table-wrapper')) {
-            //   parentWrapperHeight = $xeGrid.getParentHeight()
-            // } else {
+            // }
             parentWrapperHeight = parentElem.clientHeight;
             parentPaddingSize =
               height === '100%' || height === 'auto'
@@ -12421,31 +12472,27 @@ export const Table = defineComponent<
           }
           visibleDataRowIdMaps[rowid] = row;
         });
-        reactData.tableData = tableData;
         internalData.visibleDataRowIdData = visibleDataRowIdMaps;
         // TODO if ($xeGanttView && $xeGanttView.updateViewData) {
         //   $xeGanttView.updateViewData(force)
         // }
         return nextTick();
       },
-
       /**
-       * 重建/刷新表格的行缓存映射
-       * 把当前表格数据按 rowid 建立成一份可快速查找的行元数据缓存
-       * 并同步勾选、展开、懒加载等状态
+       * 更新数据行的 Map
        */
-      cacheRowMap(isReset) {
+      cacheRowMap(isReset, isReLoaded) {
         const { treeConfig } = props;
         const { isRowGroupStatus } = reactData;
         const {
           currKeyField,
           fullAllDataRowIdData,
-          selectCheckboxMaps,
-          rowExpandedMaps,
-          tableFullTreeData,
-          treeExpandedMaps,
-          tableFullGroupData,
           tableFullData,
+          tableFullTreeData,
+          tableFullGroupData,
+          treeExpandedMaps,
+          rowExpandedMaps,
+          selectCheckboxMaps,
         } = internalData;
         const fullAllDataRowIdMaps: Record<
           string,
@@ -12456,20 +12503,7 @@ export const Table = defineComponent<
 
         const idMaps: Record<string, boolean> = {};
         const { handleUpdateRowId } = createHandleUpdateRowId($asTable);
-
         let rowNum = 0;
-
-        /**
-         * 建行缓存
-         * @param row 当前行对象（引用，不是拷贝）
-         * @param index 在 items 数组里的下标
-         * @param items 当前行所在的数组（父节点的 children，或顶层数组）
-         * @param currIndex 在顶层数据数组里的下标（非根节点传 -1）
-         * @param parentRow 父行对象（树/行分组有值，普通列表为 null）
-         * @param rowid rowid（由调用方算好传进来，不是这里算的）
-         * @param level 层级深度（根 = 0）
-         * @param seq 显示序号（列表是 1,2,3；树是 '1.2.1'）
-         */
         const handleRowCache = (
           row: any,
           index: number,
@@ -12498,37 +12532,35 @@ export const Table = defineComponent<
               items,
               parent: parentRow,
               level,
+              linesMask: 0,
               height: 0,
               resizeHeight: 0,
-              linesMask: 0,
               oTop: 0,
               expandHeight: 0,
             };
-            fullDataRowIdMaps[rowid] = rowRest;
-            fullAllDataRowIdMaps[rowid] = rowRest;
+          }
+          if (isReset || isReLoaded) {
+            rowRest.treeLoaded = false;
+            rowRest.expandLoaded = false;
           }
 
-          //  懒加载标记每次重新加载都清掉（树/行展开的"已加载"状态作废）
-          rowRest.treeLoaded = false;
-          rowRest.expandLoaded = false;
+          rowRest._seq = rowNum++;
+          rowRest.row = row;
+          rowRest.items = items;
+          rowRest.parent = parentRow;
+          rowRest.level = level;
+          rowRest.index = currIndex;
+          rowRest.treeIndex = index;
 
-          rowRest._seq = rowNum++; //  写内部序号（这里自增了一次）
-          rowRest.row = row; //  刷新行对象引用（数据可能被整体替换过）
-          rowRest.items = items; //  它所在的数组
-          rowRest.parent = parentRow; //  父行（树/分组才有）
-          rowRest.level = level; // 层级
-          rowRest.index = currIndex; //  在原始数组里的下标
-          rowRest.treeIndex = index; //  在父节点 children 里的下标
           // 更新缓存
           if (selectCheckboxMaps[rowid]) {
-            selectCheckboxMaps[rowid] = row; // 把勾选表里指向"旧行对象"的引用换成新对象
+            selectCheckboxMaps[rowid] = row;
           }
           if (rowExpandedMaps[rowid]) {
-            rowExpandedMaps[rowid] = row; //  行展开状态同理
+            rowExpandedMaps[rowid] = row;
           }
 
-          rowNum++; //  又自增了一次（见后面的"观察"）
-          idMaps[rowid] = true; //  登记去重表
+          idMaps[rowid] = true;
           fullDataRowIdMaps[rowid] = rowRest;
           fullAllDataRowIdMaps[rowid] = rowRest;
         };
@@ -12536,8 +12568,8 @@ export const Table = defineComponent<
         if (treeConfig) {
           const treeOpts = computeTreeOpts.value;
           const { lazy } = treeOpts;
-          const childrenField = treeOpts.childrenField!;
-          const hasChildField = treeOpts.hasChildField!;
+          const childrenField = treeOpts.childrenField;
+          const hasChildField = treeOpts.hasChildField;
           eachTree(
             tableFullTreeData,
             (row, index, items, path, parentRow, nodes) => {
@@ -13174,9 +13206,11 @@ export const Table = defineComponent<
               type,
               storeData,
             });
-          } else {
-            setCustomStorageMap(tableId, type === 'reset' ? null : storeData);
           }
+          return setCustomStorageMap(
+            tableId,
+            type === 'reset' ? null : storeData,
+          );
         }
         return nextTick();
       },
@@ -13185,7 +13219,8 @@ export const Table = defineComponent<
        */
       handleCustom() {
         const { mouseConfig } = props;
-        if (mouseConfig) {
+        const mouseOpts = computeMouseOpts.value;
+        if (hasEnableConf(mouseConfig, mouseOpts)) {
           if ($asTable.clearSelected) {
             $asTable.clearSelected();
           }
@@ -13346,14 +13381,14 @@ export const Table = defineComponent<
                     if (checkMethod({ $table: $asTable, row: item })) {
                       if (isSelect) {
                         sLen++;
-                      } else if (treeIndeterminateRowMaps[childRowid]) {
+                      } else if (treeIndeterminateRowMaps.has(childRowid)) {
                         hLen++;
                       }
                       vLen++;
                     } else {
                       if (isSelect) {
                         sLen++;
-                      } else if (treeIndeterminateRowMaps[childRowid]) {
+                      } else if (treeIndeterminateRowMaps.has(childRowid)) {
                         hLen++;
                       }
                     }
@@ -13365,7 +13400,7 @@ export const Table = defineComponent<
                       : selectCheckboxMaps[childRowid];
                     if (isSelect) {
                       sLen++;
-                    } else if (treeIndeterminateRowMaps[childRowid]) {
+                    } else if (treeIndeterminateRowMaps.has(childRowid)) {
                       hLen++;
                     }
                     vLen++;
@@ -13403,19 +13438,15 @@ export const Table = defineComponent<
               if (!checkField) {
                 selectCheckboxMaps[rowid] = row;
               }
-              if (treeIndeterminateRowMaps[rowid]) {
-                delete treeIndeterminateRowMaps[rowid];
-              }
+              treeIndeterminateRowMaps.delete(rowid);
             } else {
               if (!checkField && selectCheckboxMaps[rowid]) {
                 delete selectCheckboxMaps[rowid];
               }
               if (halfSelect) {
-                treeIndeterminateRowMaps[rowid] = row;
+                treeIndeterminateRowMaps.set(rowid, row);
               } else {
-                if (treeIndeterminateRowMaps[rowid]) {
-                  delete treeIndeterminateRowMaps[rowid];
-                }
+                treeIndeterminateRowMaps.delete(rowid);
               }
             }
           });
@@ -13462,7 +13493,7 @@ export const Table = defineComponent<
                   if (selected) {
                     vLen++;
                     sLen++;
-                  } else if (treeIndeterminateRowMaps[childRowid]) {
+                  } else if (treeIndeterminateRowMaps.has(childRowid)) {
                     vLen++;
                     hLen++;
                   } else if (
@@ -13476,14 +13507,14 @@ export const Table = defineComponent<
                 } else if (checkMethod({ $table: $asTable, row })) {
                   if (selected) {
                     sLen++;
-                  } else if (treeIndeterminateRowMaps[childRowid]) {
+                  } else if (treeIndeterminateRowMaps.has(childRowid)) {
                     hLen++;
                   }
                   vLen++;
                 } else {
                   if (selected) {
                     dsLen++;
-                  } else if (treeIndeterminateRowMaps[childRowid]) {
+                  } else if (treeIndeterminateRowMaps.has(childRowid)) {
                     dhLen++;
                   }
                 }
@@ -13495,7 +13526,7 @@ export const Table = defineComponent<
                   : selectCheckboxMaps[childRowid];
                 if (selected) {
                   sLen++;
-                } else if (treeIndeterminateRowMaps[childRowid]) {
+                } else if (treeIndeterminateRowMaps.has(childRowid)) {
                   hLen++;
                 }
                 vLen++;
@@ -14567,7 +14598,7 @@ export const Table = defineComponent<
         }
         evnt.stopPropagation();
         const rowid = getRowid($asTable, row);
-        if (!lazy || !rowExpandLazyLoadedMaps[rowid]) {
+        if (!lazy || !rowExpandLazyLoadedMaps.has(rowid)) {
           const expanded = !$asTable.isRowExpandByRow(row);
           const columnIndex = expandColumn
             ? $asTable.getColumnIndex(expandColumn)
@@ -14627,7 +14658,7 @@ export const Table = defineComponent<
         }
         evnt.stopPropagation();
         const rowid = getRowid($asTable, row);
-        if (!lazy || !treeExpandLazyLoadedMaps[rowid]) {
+        if (!lazy || !treeExpandLazyLoadedMaps.has(rowid)) {
           const expanded = !$asTable.isTreeExpandByRow(row);
           const columnIndex = $asTable.getColumnIndex(column);
           const $columnIndex = $asTable.getVMColumnIndex(column);
@@ -14664,7 +14695,11 @@ export const Table = defineComponent<
             sortList: $asTable.getSortColumns(),
             sortTime: column.sortTime,
           };
-          if (mouseConfig && mouseOpts.area && $asTable.handleSortEvent) {
+          if (
+            hasEnableConf(mouseConfig, mouseOpts) &&
+            mouseOpts.area &&
+            $asTable.handleSortEvent
+          ) {
             $asTable.handleSortEvent(evnt, params);
           }
           if (!order) {
@@ -14774,11 +14809,11 @@ export const Table = defineComponent<
         }
         if (
           !triggerDrag &&
-          mouseConfig &&
+          hasEnableConf(mouseConfig, mouseOpts) &&
           mouseOpts.area &&
-          $asTable.handleHeaderCellAreaMouseDnEvent
+          $asTable.handleHeadCellAreaMouseDnEvent
         ) {
-          $asTable.handleHeaderCellAreaMouseDnEvent(
+          $asTable.handleHeadCellAreaMouseDnEvent(
             evnt,
             Object.assign({ cell, triggerSort, triggerFilter }, params),
           );
@@ -15519,21 +15554,74 @@ export const Table = defineComponent<
         const hasChildField = treeOpts.hasChildField;
         const { prevDragRow, prevDragPos } = internalData;
         const rowDragOpts = computeRowDragOpts.value;
-        const { isCrossTableDrag } = rowDragOpts;
+        const {
+          isCrossDrag,
+          isCrossTableDrag,
+          isAutoExpandToChild,
+          isAutoLazyLoadToChild,
+        } = rowDragOpts;
+        const childrenField = treeOpts.childrenField;
         // 跨表拖拽
-        if (isCrossTableDrag && crossTableDragRowObj) {
+        if (
+          isCrossTableDrag &&
+          (!treeConfig || isCrossDrag) &&
+          crossTableDragRowObj
+        ) {
           const { $newTable } = crossTableDragRowObj;
           if ($newTable && $newTable.xID !== $asTable.xID) {
             $newTable.handleCrossTableRowDragInsertEvent(evnt);
             return;
           }
         }
-        if (treeConfig && lazy && prevDragToChild) {
+        if (treeConfig && prevDragToChild) {
           // 懒加载
-          const newRowid = getRowid($asTable, prevDragRow);
-          const rowRest = fullAllDataRowIdData[newRowid];
-          if (prevDragRow[hasChildField]) {
-            if (rowRest && rowRest.treeLoaded) {
+          const prevRowid = getRowid($asTable, prevDragRow);
+          const rowRest = fullAllDataRowIdData[prevRowid];
+          if (!rowRest) {
+            handleRowDragEndClearStatus();
+            return;
+          }
+          const hasLazyChilds = prevDragRow[hasChildField];
+          const rowChilds = prevDragRow[childrenField];
+          // 如果懒加载节点未被加载
+          if (isAutoExpandToChild) {
+            // 判断目标节点是否有树子级
+            if (
+              (lazy && hasLazyChilds) ||
+              (rowChilds && rowChilds.length > 0)
+            ) {
+              hideDropTip();
+              $asTable.setTreeExpand(prevDragRow, true).then(() => {
+                $asTable.handleRowDragSwapEvent(
+                  evnt,
+                  true,
+                  dragRow,
+                  prevDragRow,
+                  prevDragPos,
+                  prevDragToChild,
+                );
+              });
+              return;
+            }
+            $asTable
+              .handleRowDragSwapEvent(
+                evnt,
+                true,
+                dragRow,
+                prevDragRow,
+                prevDragPos,
+                prevDragToChild,
+              )
+              .then(() => {
+                if (!$asTable.isTreeExpandByRow(prevDragRow)) {
+                  $asTable.setTreeExpand(prevDragRow, true);
+                }
+              });
+            return;
+          }
+          // 如果是懒加载节点。只加载不自动展开
+          if (lazy && hasLazyChilds && isAutoLazyLoadToChild) {
+            if (rowChilds && rowChilds.length > 0) {
               $asTable.handleRowDragSwapEvent(
                 evnt,
                 true,
@@ -15542,27 +15630,35 @@ export const Table = defineComponent<
                 prevDragPos,
                 prevDragToChild,
               );
+              return;
             }
-          } else {
-            $asTable.handleRowDragSwapEvent(
-              evnt,
-              true,
-              dragRow,
-              prevDragRow,
-              prevDragPos,
-              prevDragToChild,
-            );
+            hideDropTip();
+            $asTable.reloadTreeExpand(prevDragRow, false).then(() => {
+              $asTable.handleRowDragSwapEvent(
+                evnt,
+                true,
+                dragRow,
+                prevDragRow,
+                prevDragPos,
+                prevDragToChild,
+              );
+            });
+            return;
           }
-        } else {
-          $asTable.handleRowDragSwapEvent(
-            evnt,
-            true,
-            dragRow,
-            prevDragRow,
-            prevDragPos,
-            prevDragToChild,
-          );
+          // 懒加载的行默认需要先展开过后才允许拖拽，除非启用 isAutoExpandToChild | isAutoLazyLoadToChild
+          if (lazy && hasLazyChilds && !rowRest.treeLoaded) {
+            handleRowDragEndClearStatus();
+            return;
+          }
         }
+        $asTable.handleRowDragSwapEvent(
+          evnt,
+          true,
+          dragRow,
+          prevDragRow,
+          prevDragPos,
+          prevDragToChild,
+        );
       },
       handleRowDragDragoverEvent(evnt) {
         const { treeConfig } = props;
@@ -15572,8 +15668,14 @@ export const Table = defineComponent<
         const { lazy, transform, parentField } = treeOpts;
         const hasChildField = treeOpts.hasChildField;
         const rowDragOpts = computeRowDragOpts.value;
-        const { isPeerDrag, isCrossDrag, isToChildDrag, isCrossTableDrag } =
-          rowDragOpts;
+        const {
+          isPeerDrag,
+          isCrossDrag,
+          isToChildDrag,
+          isCrossTableDrag,
+          isAutoLazyLoadToChild,
+          isAutoExpandToChild,
+        } = rowDragOpts;
         if (
           !dragRow &&
           !(
@@ -15639,7 +15741,9 @@ export const Table = defineComponent<
               lazy &&
               row[hasChildField] &&
               rowRest &&
-              !rowRest.treeLoaded) ||
+              !rowRest.treeLoaded &&
+              !isAutoLazyLoadToChild &&
+              !isAutoExpandToChild) ||
             (!isCrossDrag &&
               treeConfig &&
               transform &&
@@ -15725,6 +15829,7 @@ export const Table = defineComponent<
       ) {
         const { mouseConfig } = props;
         const columnDragOpts = computeColumnDragOpts.value;
+        const mouseOpts = computeMouseOpts.value;
         const {
           animation,
           isPeerDrag,
@@ -15933,7 +16038,7 @@ export const Table = defineComponent<
               );
 
               $asTable.handleClearStack();
-              if (mouseConfig) {
+              if (hasEnableConf(mouseConfig, mouseOpts)) {
                 if ($asTable.clearSelected) {
                   $asTable.clearSelected();
                 }
@@ -16610,8 +16715,8 @@ export const Table = defineComponent<
 
         const { elemStore, lastScrollTop, lastScrollLeft } = internalData;
         const rowOpts = computeRowOpts.value;
-        const scrollbarXOpts = computeScrollbarXOpts.value;
-        const scrollbarYOpts = computeScrollbarYOpts.value;
+        const scrollXVisible = computeScrollXVisible.value;
+        const scrollYVisible = computeScrollYVisible.value;
         const xHandleEl = refScrollXHandleElem.value;
         const yHandleEl = refScrollYHandleElem.value;
         const leftScrollElem = getRefElem(elemStore['left-body-scroll']);
@@ -16637,13 +16742,16 @@ export const Table = defineComponent<
         const isRollY = overflowY && scrollTop !== lastScrollTop;
 
         // 如果禁用滚动
-        if (isRollX && scrollbarXOpts.visible === 'hidden') {
+        if (
+          isRollX &&
+          (scrollXVisible === false || scrollXVisible === 'hidden')
+        ) {
           evnt.preventDefault();
           return;
         }
         if (isRollY) {
           // 如果禁用滚动
-          if (scrollbarYOpts.visible === 'hidden') {
+          if (scrollYVisible === false || scrollYVisible === 'hidden') {
             evnt.preventDefault();
             return;
           }
@@ -17353,6 +17461,8 @@ export const Table = defineComponent<
       const scrollbarOpts = computeScrollbarOpts.value;
       const scrollbarXOpts = computeScrollbarXOpts.value;
       const scrollbarYOpts = computeScrollbarYOpts.value;
+      const scrollXVisible = computeScrollXVisible.value;
+      const scrollYVisible = computeScrollYVisible.value;
       const { overscrollBehavior: overscrollXBehavior } = scrollbarXOpts;
       const { overscrollBehavior: overscrollYBehavior } = scrollbarYOpts;
       const isFixedLeft = fixedType === 'left';
@@ -17365,13 +17475,12 @@ export const Table = defineComponent<
       const osYBehavior = eqNull(overscrollYBehavior)
         ? scrollbarOpts.overscrollBehavior
         : overscrollYBehavior;
-
       return (
         <div
           class={[
             `${prefixCls.value}--fixed-${fixedType}-wrapper`,
-            `sx--${scrollbarXOpts.visible}`,
-            `sy--${scrollbarYOpts.visible}`,
+            `sx--${scrollXVisible === false || scrollXVisible === 'hidden' ? 'hidden' : 'visible'}`,
+            `sy--${scrollYVisible === false || scrollYVisible === 'hidden' ? 'hidden' : 'visible'}`,
             {
               [`x-ob--${osXBehavior}`]: osXBehavior,
               [`y-ob--${osYBehavior}`]: osYBehavior,
@@ -17461,16 +17570,34 @@ export const Table = defineComponent<
     };
 
     const renderDragTip = () => {
-      const { dragRow, dragCol } = reactData;
+      const { dragRow, dragCol, dragTipText } = reactData;
       const rowOpts = computeRowOpts.value;
       const columnOpts = computeColumnOpts.value;
       const rowDragOpts = computeRowDragOpts.value;
       const columnDragOpts = computeColumnDragOpts.value;
-      const dRow =
-        dragRow ||
-        (rowDragOpts.isCrossTableDrag ? crossTableDragRowInfo.row : null);
 
       if (rowOpts.drag || columnOpts.drag) {
+        const dRow =
+          dragRow ||
+          (rowDragOpts.isCrossTableDrag ? crossTableDragRowInfo.row : null);
+        const isRowDrag = dRow && rowDragOpts.showDragTip;
+        const isColDrag = dragCol && columnDragOpts.showDragTip;
+        const rowDragTipSlot = slots.rowDragTip || slots['row-drag-tip'];
+        const columnDragTipSlot =
+          slots.columnDragTip || slots['column-drag-tip'];
+
+        let custonDragTipVNs: undefined | VNode[];
+        if (isRowDrag && rowDragTipSlot) {
+          custonDragTipVNs = rowDragTipSlot({
+            row: dRow,
+            tipContent: dragTipText,
+          } as any);
+        } else if (isColDrag && columnDragTipSlot) {
+          custonDragTipVNs = columnDragTipSlot({
+            column: dragCol,
+            tipContent: dragTipText,
+          } as any);
+        }
         return (
           <div class={`${prefixCls.value}--drag-wrapper`}>
             <div
@@ -17487,34 +17614,35 @@ export const Table = defineComponent<
               ]}
               ref={refDragColLineElem}
             />
-            {(dRow && rowDragOpts.showDragTip) ||
-            (dragCol && columnDragOpts.showDragTip) ? (
+            {isRowDrag || isColDrag ? (
               <div
                 class={`${prefixCls.value}--drag-sort-tip`}
                 ref={refDragTipElem}
               >
-                <div class={`${prefixCls.value}--drag-sort-tip-wrapper`}>
-                  <div class={`${prefixCls.value}--drag-sort-tip-status`}>
-                    <span
-                      class={`${prefixCls.value}--drag-sort-tip-normal-status`}
-                    >
-                      {dRow ? <SwapOutlined rotate={90} /> : <SwapOutlined />}
-                    </span>
-                    <span
-                      class={`${prefixCls.value}--drag-sort-tip-sub-status`}
-                    >
-                      <SubnodeOutlined />
-                    </span>
-                    <span
-                      class={`${prefixCls.value}--drag-sort-tip-disabled-status`}
-                    >
-                      <StopOutlined />
-                    </span>
+                {custonDragTipVNs || (
+                  <div class={`${prefixCls.value}--drag-sort-tip-wrapper`}>
+                    <div class={`${prefixCls.value}--drag-sort-tip-status`}>
+                      <span
+                        class={`${prefixCls.value}--drag-sort-tip-normal-status`}
+                      >
+                        {dRow ? <SwapOutlined rotate={90} /> : <SwapOutlined />}
+                      </span>
+                      <span
+                        class={`${prefixCls.value}--drag-sort-tip-sub-status`}
+                      >
+                        <SubnodeOutlined />
+                      </span>
+                      <span
+                        class={`${prefixCls.value}--drag-sort-tip-disabled-status`}
+                      >
+                        <StopOutlined />
+                      </span>
+                    </div>
+                    <div class={`${prefixCls.value}--drag-sort-tip-content`}>
+                      {renderDragTipContents()}
+                    </div>
                   </div>
-                  <div class={`${prefixCls.value}--drag-sort-tip-content`}>
-                    {renderDragTipContents()}
-                  </div>
-                </div>
+                )}
               </div>
             ) : (
               createCommentVNode()
@@ -17531,6 +17659,8 @@ export const Table = defineComponent<
       const tableRowExpandedList = computeTableRowExpandedList.value;
       const expandOpts = computeExpandOpts.value;
       const { mode } = expandOpts;
+      const [_, varRef] = genCssVar(rootPrefixCls.value, 'table');
+      const expandTreeNodeIndent = varRef('expand-tree-node-indent');
       if (mode !== 'fixed') {
         return createCommentVNode();
       }
@@ -17545,7 +17675,7 @@ export const Table = defineComponent<
         const { handleGetRowId } = createHandleGetRowId($asTable);
         tableRowExpandedList.forEach((row) => {
           const expandOpts = computeExpandOpts.value;
-          const { height: expandHeight, padding, indent } = expandOpts;
+          const { height: expandHeight, padding } = expandOpts;
           const { fullAllDataRowIdData, fullColumnIdData } = internalData;
           const treeOpts = computeTreeOpts.value;
           const { transform, seqMode } = treeOpts;
@@ -17579,7 +17709,7 @@ export const Table = defineComponent<
             cellStyle.height = `${expandHeight}px`;
           }
           if (isRowGroupStatus || treeConfig) {
-            cellStyle.paddingLeft = `${rowLevel * (isNumber(indent) ? indent : treeOpts.indent) + 30}px`;
+            cellStyle.paddingLeft = `calc(${rowLevel} * ${expandTreeNodeIndent} + 30px)`;
           }
           let columnIndex = -1;
           let $columnIndex = -1;
@@ -18112,6 +18242,7 @@ export const Table = defineComponent<
                     {callSlot(loadingSlot, {
                       $table: $asTable,
                       loading: currLoading,
+                      // TODO $gantt: $xeGantt,
                     })}
                   </div>
                 ) : currLoading ? (
@@ -18137,6 +18268,16 @@ export const Table = defineComponent<
               </div>
             </Teleport>
           </div>
+          <div key="fpw" ref={refCustomContainerElem}>
+            {/* 自定义列 */}
+            {initStore.custom && (
+              <TableCustomPanelComponent
+                customStore={customStore}
+                key="cs"
+                ref={refTableCustom}
+              ></TableCustomPanelComponent>
+            )}
+          </div>
           <div key="tpw">
             <div ref={refPopupWrapperElem}>
               {/* 筛选 */}
@@ -18154,21 +18295,14 @@ export const Table = defineComponent<
                   ref={refTableMenu}
                 ></TableMenuPanelComponent>
               )}
-              {/* 自定义列 */}
-              {initStore.custom && (
-                <TableCustomPanelComponent
-                  customStore={customStore}
-                  key="tc"
-                  ref={refTableCustom}
-                ></TableCustomPanelComponent>
-              )}
+
               {/* 导出 */}
               {initStore.export &&
                 (hasEnableConf(exportConfig, exportOpts) ||
                   hasEnableConf(printConfig, printOpts)) && (
                   <TableExportPanelComponent
                     defaultOptions={exportParams}
-                    key="te"
+                    key="et"
                     storeData={exportStore}
                   ></TableExportPanelComponent>
                 )}
@@ -18176,7 +18310,7 @@ export const Table = defineComponent<
               {initStore.import && hasEnableConf(importConfig, importOpts) && (
                 <TableImportPanelComponent
                   defaultOptions={importParams}
-                  key="ti"
+                  key="it"
                   storeData={importStore}
                 ></TableImportPanelComponent>
               )}
@@ -18388,15 +18522,6 @@ export const Table = defineComponent<
       },
     );
 
-    watch(
-      () => reactData.reColumnFlag,
-      () => {
-        nextTick(() => {
-          $asTable.refreshColumn();
-        });
-      },
-    );
-
     const reScrollFlag = ref(0);
     const reLayoutFlag = ref(0);
     watch(computeSize, () => {
@@ -18497,7 +18622,9 @@ export const Table = defineComponent<
     });
 
     watch(reLayoutFlag, () => {
-      $asTable.recalculate(true);
+      nextTick().then(() => {
+        $asTable.recalculate(true);
+      });
     });
 
     const lineFlag = ref(0);
@@ -18995,7 +19122,7 @@ export const Table = defineComponent<
         );
       }
 
-      internalData.cvCacheMaps = {};
+      internalData.cvCacheMaps.clear();
       internalData.prevDragRow = null;
       internalData.prevDragCol = null;
 

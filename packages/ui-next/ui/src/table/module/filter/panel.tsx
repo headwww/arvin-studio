@@ -380,7 +380,7 @@ export default defineComponent({
             flexDirection: 'column',
           }}
           height={filterStore.style?.height}
-          open={true}
+          open={visible}
           placement="bottom"
           rootStyle={{ minWidth: 100, padding: 0 }}
           width={filterStore.style?.width}
@@ -388,14 +388,16 @@ export default defineComponent({
           y={filterStore.style?.top}
           zIndex={filterStore.style?.zIndex}
         >
-          {initStore.filter && (destroyOnClose ? visible : true) && column ? (
-            <>
-              {renderOptions(filterRender, compConf)}
-              {renderFooters()}
-            </>
-          ) : (
-            []
-          )}
+          <div ref={refElem} style={{ display: 'contents' }}>
+            {initStore.filter && (destroyOnClose ? visible : true) && column ? (
+              <>
+                {renderOptions(filterRender, compConf)}
+                {renderFooters()}
+              </>
+            ) : (
+              []
+            )}
+          </div>
         </PositionPopup>
       );
     };

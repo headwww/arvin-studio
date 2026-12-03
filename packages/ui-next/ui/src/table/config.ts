@@ -1,6 +1,5 @@
 export const config = {
   table: {
-    fit: true,
     showHeader: true,
     animat: true,
     delayHover: 250,
@@ -257,16 +256,7 @@ export const config = {
       preSize: 1,
       oSize: 0,
     },
-    scrollbarConfig: {
-      // xConfig: {
-      //   // position: 'bottom',
-      //   // visible: true
-      // },
-      // yConfig: {
-      //   // position: 'right',
-      //   // visible: true
-      // }
-    },
+    scrollbarConfig: {},
     undoRedoHistoryConfig: {
       stackSize: 50,
     },

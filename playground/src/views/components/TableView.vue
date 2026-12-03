@@ -9,7 +9,7 @@ import {
   SettingOutlined,
   StopOutlined,
 } from '@arvin-studio/icons';
-import { Column, ConfigProvider, Table } from '@arvin-studio/ui';
+import { Button, Column, ConfigProvider, Table } from '@arvin-studio/ui';
 import enUS from '@arvin-studio/ui/locale/en_US';
 // 1. 导入语言包（如果 @arvin-studio/ui 的路径不同，请按实际调整）
 import zhCN from '@arvin-studio/ui/locale/zh_CN';
@@ -255,15 +255,23 @@ const asTable = ref();
   <div>
     <ConfigProvider :locale="locale">
       <!-- 2. 添加一个简单的切换按钮 -->
-      <button style="margin-bottom: 16px" @click="toggleLanguage">
+      <Button style="margin-bottom: 16px" @click="toggleLanguage">
         切换语言（当前：{{ currentLang === 'zh-CN' ? '中文' : 'English' }}）
-      </button>
+      </Button>
+      <Table border :data="tableData">
+        <Column type="seq" />
+        <Column field="name" title="Name" />
+        <Column field="role" title="Role" />
+        <Column field="sex" title="Sex" />
+        <Column field="date" title="Date" />
+      </Table>
+
       <div style="display: flex; gap: 8px; margin-bottom: 16px">
-        <button @click="openCustom('simple')">自定义列 · 弹层</button>
-        <button @click="openCustom('drawer')">自定义列 · 抽屉</button>
-        <button @click="openCustom('modal')">自定义列 · 弹窗</button>
-        <button @click="openExport">导出</button>
-        <button @click="openImport">导入</button>
+        <Button @click="openCustom('simple')">自定义列 · 弹层</Button>
+        <Button @click="openCustom('drawer')">自定义列 · 抽屉</Button>
+        <Button @click="openCustom('modal')">自定义列 · 弹窗</Button>
+        <Button @click="openExport">导出</Button>
+        <Button @click="openImport">导入</Button>
       </div>
       <Table
         ref="asTable"
@@ -348,6 +356,7 @@ const asTable = ref();
         }"
         :round="true"
         stripe
+        :use-scrollbar="true"
         keep-source
         show-footer
         :row-config="{ useKey: true, resizable: true, drag: true }"

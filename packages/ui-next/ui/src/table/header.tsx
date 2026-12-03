@@ -1,4 +1,4 @@
-import type { PropType, Ref } from 'vue';
+import type { PropType, Ref, VNode } from 'vue';
 
 import type {
   AsTableConstructor,
@@ -11,6 +11,7 @@ import type {
 import {
   createCommentVNode,
   defineComponent,
+  h,
   inject,
   nextTick,
   onMounted,
@@ -28,6 +29,7 @@ import {
   convertHeaderToGridRows,
   getCalcHeight,
   getDefaultConfig,
+  hasEnableConf,
   isEnableConf,
 } from './util';
 
@@ -62,27 +64,27 @@ export default defineComponent({
       {} as AsTableConstructor & AsTableMethods & AsTablePrivateMethods,
     );
 
-    const { xID } = $asTable;
-
     const {
-      computeIsHeaderRenderOptimize,
-      computeCellOpts,
-      computeHeaderCellOpts,
-      computeMouseOpts,
-      computeRendererOpts,
-      computeHeaderTooltipOpts,
-      computeFloatingFilterOpts,
-      computeColumnOpts,
-      computeVirtualXOpts,
-      computeColumnDragOpts,
-      computeDefaultRowHeight,
-    } = $asTable.getComputeMaps();
-
-    const {
+      xID,
       props: tableProps,
       reactData: tableReactData,
       internalData: tableInternalData,
     } = $asTable;
+
+    const {
+      computeColumnOpts,
+      computeColumnDragOpts,
+      computeCellOpts,
+      computeMouseOpts,
+      computeHeaderCellOpts,
+      computeDefaultRowHeight,
+      computeVirtualXOpts,
+      computeFloatingFilterOpts,
+      computeIsHeaderRenderOptimize,
+      computeHeaderTooltipOpts,
+      computeRendererOpts,
+      computeIsAllCheckboxDisabled,
+    } = $asTable.getComputeMaps();
 
     const headerColumn = ref<AsTableDefines.ColumnInfo[][]>([]);
 
@@ -124,14 +126,18 @@ export default defineComponent({
       _rowIndex: number,
       cols: AsTableDefines.ColumnInfo[],
     ) => {
+      // const $xeGantt = $asTable.xeGantt
+
       const { prefixCls, fixedType } = props;
       const {
-        fullColumnIdData,
-        scrollXStore,
-        mergeHeaderList,
-        mergeHeaderCellMaps,
-        currentCol,
-      } = tableInternalData;
+        showCustomHeader,
+        headerCellClassName,
+        headerCellStyle,
+        showHeaderOverflow: allColumnHeaderOverflow,
+        headerAlign: allHeaderAlign,
+        align: allAlign,
+        mouseConfig,
+      } = tableProps;
       const {
         dragCol,
         scrollXLoad,
@@ -140,30 +146,28 @@ export default defineComponent({
         mergeHeadFlag,
         tableColumn,
         currColFlag,
+        isAllSelected: isAllCheckboxSelected,
+        isIndeterminate: isAllCheckboxIndeterminate,
       } = tableReactData;
-
       const {
-        showCustomHeader,
-        showHeaderOverflow: allColumnHeaderOverflow,
-        headerAlign: allHeaderAlign,
-        align: allAlign,
-        headerCellClassName,
-        headerCellStyle,
-        mouseConfig,
-      } = tableProps;
-
-      const cellOpts = computeCellOpts.value;
-      const headerCellOpts = computeHeaderCellOpts.value;
-      const rendererOpts = computeRendererOpts.value;
-      const headerTooltipOpts = computeHeaderTooltipOpts.value;
+        fullColumnIdData,
+        scrollXStore,
+        mergeHeaderList,
+        mergeHeaderCellMaps,
+        currentCol,
+      } = tableInternalData;
+      const virtualXOpts = computeVirtualXOpts.value;
       const columnOpts = computeColumnOpts.value;
       const columnDragOpts = computeColumnDragOpts.value;
-      const virtualXOpts = computeVirtualXOpts.value;
+      const headerTooltipOpts = computeHeaderTooltipOpts.value;
+      const cellOpts = computeCellOpts.value;
       const defaultRowHeight = computeDefaultRowHeight.value;
-
+      const headerCellOpts = computeHeaderCellOpts.value;
+      const rendererOpts = computeRendererOpts.value;
+      const mouseOpts = computeMouseOpts.value;
       const currCellHeight =
         getCalcHeight(headerCellOpts.height) || defaultRowHeight;
-
+      const isAllCheckboxDisabled = computeIsAllCheckboxDisabled.value;
       const {
         disabledMethod: dragDisabledMethod,
         isCrossDrag,
@@ -182,18 +186,15 @@ export default defineComponent({
           editRender,
           cellRender,
         } = column;
-
         const colid = column.id;
-        const colRest = (fullColumnIdData[colid] ||
-          {}) as AsTableDefines.ColumnCacheItem;
+        const colRest =
+          fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
         const renderOpts = editRender || cellRender;
         const compConf =
           renderOpts && renderOpts.name
             ? rendererOpts[renderOpts.name] || renderer.get(renderOpts.name)
             : null;
-
         const isColGroup = column.children && column.children.length > 0;
-
         const fixedHiddenColumn =
           overflowX &&
           !isColGroup &&
@@ -238,37 +239,41 @@ export default defineComponent({
           (headOverflow === true ? headerTooltipOpts.mode : headOverflow) ===
           'tooltip';
         const hasEllipsis = showTitle || showTooltip || showEllipsis;
-
         let hasFilter = false;
         let firstFilterOption: AsTableDefines.FilterOption | null = null;
         if (filters) {
           firstFilterOption = filters[0] as AsTableDefines.FilterOption;
           hasFilter = filters.some((item) => item.checked);
         }
-
         const columnIndex = colRest.index;
         const _columnIndex = colRest._index;
+
         const cellParams: AsTableDefines.CellRenderHeaderParams & {
           $table: AsTableConstructor & AsTablePrivateMethods;
         } = {
           $table: $asTable,
-          // TODO   $gantt: $xeGantt,
+          // TODO $gantt: $xeGantt,
           rowIndex: _rowIndex,
           _rowIndex,
           $rowIndex: _rowIndex,
           column,
+          prefixCls,
           columnIndex,
           $columnIndex,
           _columnIndex,
-          prefixCls,
           firstFilterOption: firstFilterOption as AsTableDefines.FilterOption,
           fixed: fixedType,
+
+          // 复选框勾选状态
+          checked: isAllCheckboxSelected,
+          disabled: isAllCheckboxDisabled,
+          indeterminate: isAllCheckboxIndeterminate,
+
           source: sourceType,
           type: renderType,
           isHidden: fixedHiddenColumn,
           hasFilter,
         };
-
         const thAttrs: Record<string, null | number | string> = {
           colid,
         };
@@ -309,15 +314,13 @@ export default defineComponent({
           onDblclick: (evnt: MouseEvent) =>
             $asTable.triggerHeaderCellDblclickEvent(evnt, cellParams),
         };
-
         const isColDragCell =
           columnOpts.drag && columnDragOpts.trigger === 'cell';
         const isDisabledDrag = isColDragCell
           ? !!(dragDisabledMethod && dragDisabledMethod(cellParams))
           : false;
-
         // 按下事件处理
-        if (mouseConfig || isColDragCell) {
+        if (hasEnableConf(mouseConfig, mouseOpts) || isColDragCell) {
           thOns.onMousedown = (evnt: MouseEvent) =>
             $asTable.triggerHeaderCellMousedownEvent(evnt, cellParams);
         }
@@ -330,18 +333,16 @@ export default defineComponent({
             thOns.onMouseup = $asTable.handleHeaderCellDragMouseupEvent;
           }
         }
-
         const isLastColumn = $columnIndex === cols.length - 1;
         const showResizable = isBoolean(column.resizable)
           ? column.resizable
           : columnOpts.resizable;
-
         const isAutoCellWidth =
           !column.resizeWidth &&
           (column.minWidth === 'auto' || column.width === 'auto');
-        let isVNPreEmptyStatus = false;
-        // eslint-disable-next-line unicorn/prefer-ternary
-        if (
+
+        const isVNPreEmptyStatus =
+          // oxlint-disable-next-line no-unneeded-ternary
           isOptimizeMode &&
           overflowX &&
           !isGroup &&
@@ -355,9 +356,8 @@ export default defineComponent({
             scrollXStore.visibleStartIndex - scrollXStore.preloadSize ||
             _columnIndex >
               scrollXStore.visibleEndIndex + scrollXStore.preloadSize)
-        ) {
-          isVNPreEmptyStatus = true;
-        }
+            ? true
+            : false;
 
         const tcStyle: Record<string, string> = {};
         if (hasEllipsis) {
@@ -380,7 +380,6 @@ export default defineComponent({
           });
           tcStyle.width = `${childWidth}px`;
         }
-
         return (
           <th
             class={[
@@ -497,23 +496,23 @@ export default defineComponent({
       isOptimizeMode: boolean,
       cols: AsTableDefines.ColumnInfo[],
     ) => {
+      // TODO const $xeGantt = $asTable.xeGantt
+
       const { prefixCls, fixedType } = props;
-      const { overflowX, currColFlag } = tableReactData;
-      const { fullColumnIdData, currentCol } = tableInternalData;
       const {
         showHeaderOverflow: allColumnHeaderOverflow,
         headerAlign: allHeaderAlign,
         align: allAlign,
       } = tableProps;
-      const rendererOpts = computeRendererOpts.value;
+      const { overflowX, currColFlag } = tableReactData;
+      const { fullColumnIdData, currentCol } = tableInternalData;
       const headerTooltipOpts = computeHeaderTooltipOpts.value;
-      const headerCellOpts = computeHeaderCellOpts.value;
-      const defaultRowHeight = computeDefaultRowHeight.value;
       const cellOpts = computeCellOpts.value;
+      const defaultRowHeight = computeDefaultRowHeight.value;
+      const headerCellOpts = computeHeaderCellOpts.value;
       const floatingFilterOpts = computeFloatingFilterOpts.value;
-
+      const rendererOpts = computeRendererOpts.value;
       const { cellClassName } = floatingFilterOpts;
-
       const currCellHeight =
         getCalcHeight(headerCellOpts.height) || defaultRowHeight;
 
@@ -530,7 +529,6 @@ export default defineComponent({
           filterRender,
           slots,
         } = column;
-
         const colid = column.id;
         const colRest =
           fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
@@ -538,6 +536,10 @@ export default defineComponent({
         const flSlot = slots
           ? slots.floatingFilter || slots['floating-filter']
           : null;
+        const compConf =
+          renderOpts && renderOpts.name
+            ? rendererOpts[renderOpts.name] || renderer.get(renderOpts.name)
+            : null;
         const flCompConf =
           isEnableConf(filterRender) && filterRender.name
             ? rendererOpts[filterRender.name] || renderer.get(filterRender.name)
@@ -545,22 +547,31 @@ export default defineComponent({
         const rtFloatingFilter = flCompConf
           ? flCompConf.renderTableFloatingFilter
           : null;
-
-        const compConf =
-          renderOpts && renderOpts.name
-            ? rendererOpts[renderOpts.name] || renderer.get(renderOpts.name)
-            : null;
-
         const fixedHiddenColumn =
           overflowX &&
           (fixedType ? column.fixed !== fixedType : !!column.fixed);
-        const isPadding = isBoolean(headerCellOpts.padding)
-          ? headerCellOpts.padding
-          : cellOpts.padding;
 
+        const cellPadding = getDefaultConfig(
+          headerCellOpts.padding,
+          cellOpts.padding,
+        );
+        const isAllCellPadding = cellPadding === true;
+        const isCellPaddingTop = cellPadding
+          ? isAllCellPadding || cellPadding.top !== false
+          : false;
+        const isCellPaddingBottom = cellPadding
+          ? isAllCellPadding || cellPadding.bottom !== false
+          : false;
+        const isCellPaddingLeft = cellPadding
+          ? isAllCellPadding || cellPadding.left !== false
+          : false;
+        const isCellPaddingRight = cellPadding
+          ? isAllCellPadding || cellPadding.right !== false
+          : false;
         const headOverflow = eqNull(showHeaderOverflow)
           ? allColumnHeaderOverflow
           : showHeaderOverflow;
+
         const headAlign =
           headerAlign ||
           (compConf ? compConf.tableHeaderCellAlign : '') ||
@@ -576,7 +587,6 @@ export default defineComponent({
             ? headerTooltipOpts.mode === 'tooltip'
             : headOverflow === 'tooltip';
         const hasEllipsis = showTitle || showTooltip || showEllipsis;
-
         let hasFilter = false;
         let firstFilterOption: AsTableDefines.FilterOption | null = null;
         if (filters) {
@@ -589,8 +599,7 @@ export default defineComponent({
           $table: AsTableConstructor & AsTablePrivateMethods;
         } = {
           $table: $asTable,
-          // As $grid: $xeGrid,
-          // $gantt: $xeGantt,
+          // TODO $gantt: $xeGantt,
           column,
           columnIndex,
           $columnIndex,
@@ -623,6 +632,7 @@ export default defineComponent({
             class={[
               `${prefixCls}--column`,
               `${prefixCls}-header--column`,
+              'is--floating-filters',
               colid,
               fixedHiddenColumn ? 'fixed--hidden' : 'fixed--visible',
               `size--${props.size}`,
@@ -633,8 +643,13 @@ export default defineComponent({
                 'col--fixed': column.fixed,
                 'col--ellipsis': hasEllipsis,
                 'fixed--width': !isAutoCellWidth,
-                'is--padding': isPadding,
+                'is--pg-top': isCellPaddingTop,
+                'is--pg-bottom': isCellPaddingBottom,
+                'is--pg-left': isCellPaddingLeft,
+                'is--pg-right': isCellPaddingRight,
                 'is--sortable': column.sortable,
+                'col--filter': !!filters,
+                'is--filter-active': hasFilter,
                 'col--current': currColFlag && currentCol === column,
               },
             ]}
@@ -684,13 +699,31 @@ export default defineComponent({
       headerGroups: AsTableDefines.ColumnInfo[][],
       renderColumnList: AsTableDefines.ColumnInfo[],
     ) => {
-      const { fixedType } = props;
+      const { fixedType, prefixCls } = props;
 
       const { headerRowClassName, headerRowStyle } = tableProps;
-
       const floatingFilterOpts = computeFloatingFilterOpts.value;
+      const isFFEnabled = floatingFilterOpts.enabled;
+      const isFFTop = floatingFilterOpts.position === 'top';
+      const rowVNs: VNode[] = [];
 
-      const rowVNs = headerGroups.map((cols, _rowIndex) => {
+      if (isFFEnabled && isFFTop) {
+        rowVNs.push(
+          h(
+            'tr',
+            {
+              key: 'fft',
+              class: [
+                `${prefixCls}-header--row is--floating-filters`,
+                `${floatingFilterOpts.rowClassName || ''}`,
+              ],
+            },
+            renderFilterRows(isOptimizeMode, renderColumnList),
+          ),
+        );
+      }
+
+      headerGroups.forEach((cols, _rowIndex) => {
         const params = {
           $table: $asTable,
           rowIndex: _rowIndex,
@@ -699,41 +732,43 @@ export default defineComponent({
           fixed: fixedType,
           type: renderType,
         };
-
-        return (
-          <tr
-            class={[
-              `${props.prefixCls}-header--row`,
-              headerRowClassName
-                ? isFunction(headerRowClassName)
-                  ? headerRowClassName(params)
-                  : headerRowClassName
-                : '',
-            ]}
-            key={_rowIndex}
-            style={
-              headerRowStyle
+        rowVNs.push(
+          h(
+            'tr',
+            {
+              key: _rowIndex,
+              class: [
+                `${prefixCls}-header--row`,
+                headerRowClassName
+                  ? isFunction(headerRowClassName)
+                    ? headerRowClassName(params)
+                    : headerRowClassName
+                  : '',
+              ],
+              style: headerRowStyle
                 ? isFunction(headerRowStyle)
                   ? headerRowStyle(params)
-                  : (headerRowStyle as any)
-                : null
-            }
-          >
-            {renderRows(isGroup, isOptimizeMode, headerGroups, _rowIndex, cols)}
-          </tr>
+                  : headerRowStyle
+                : null,
+            },
+            renderRows(isGroup, isOptimizeMode, headerGroups, _rowIndex, cols),
+          ),
         );
       });
-      if (floatingFilterOpts.enabled) {
+
+      if (isFFEnabled && !isFFTop) {
         rowVNs.push(
-          <tr
-            class={[
-              `${props.prefixCls}-header--row is--floating-filters`,
-              `${floatingFilterOpts.rowClassName || ''}`,
-            ]}
-            key="ff"
-          >
-            {renderFilterRows(isOptimizeMode, renderColumnList)}
-          </tr>,
+          h(
+            'tr',
+            {
+              key: 'ffb',
+              class: [
+                `${prefixCls}-header--row is--floating-filters`,
+                `${floatingFilterOpts.rowClassName || ''}`,
+              ],
+            },
+            renderFilterRows(isOptimizeMode, renderColumnList),
+          ),
         );
       }
 
@@ -741,28 +776,21 @@ export default defineComponent({
     };
 
     const renderVN = () => {
-      const { prefixCls } = props;
+      const { prefixCls, fixedType, fixedColumn, tableColumn } = props;
       const { mouseConfig } = tableProps;
-      const mouseOpts = computeMouseOpts.value;
-
-      const { tableColumn, fixedColumn, fixedType } = props;
       const { isGroup, isColLoading, overflowX, scrollXLoad, dragCol } =
         tableReactData;
       const { visibleColumn, fullColumnIdData } = tableInternalData;
-      const isHeaderRenderOptimize = computeIsHeaderRenderOptimize.value;
-      //  二维：行 × 列（thead 用）
-      let renderHeaderList = headerColumn.value || [];
-      //  一维：列序列（colgroup 用）
-      let renderColumnList = tableColumn as AsTableDefines.ColumnInfo[];
 
+      const mouseOpts = computeMouseOpts.value;
+      const isHeaderRenderOptimize = computeIsHeaderRenderOptimize.value;
+      let renderHeaderList = headerColumn.value || [];
+      let renderColumnList = tableColumn as AsTableDefines.ColumnInfo[];
       const isOptimizeMode = isHeaderRenderOptimize;
 
       if (isGroup) {
-        // 多级表头：永远全量（表头要跨列对齐，切不得）
         renderColumnList = visibleColumn;
       } else {
-        // ① 不能进优化模式  → 必须全量
-        // ② 能进优化模式，但"列已加载完"且（我是固定容器 或 没有横向滚动）→ 也用全量
         if (!isOptimizeMode || (!isColLoading && (fixedType || !overflowX))) {
           renderColumnList = visibleColumn;
         }
@@ -774,7 +802,6 @@ export default defineComponent({
         renderHeaderList = [renderColumnList];
       }
 
-      //  虚拟 X 下的"拖拽列补渲染"：拖拽中的列如果不在当前切片里，就临时把它塞进渲染列表，否则它的表头格会消失。
       // 列拖拽
       if (
         !fixedType &&

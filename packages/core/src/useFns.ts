@@ -115,19 +115,19 @@ const {
 export function useVScrollbar(props: {
   useScrollbar?: AsComponentIsVScrollbar;
 }): AsUseVScrollbarResult {
-  const xeScrollbarInfo = inject(
-    'xeScrollbarInfo',
+  const asScrollbarInfo = inject(
+    'asScrollbarInfo',
     null as ComputedRef<AsComponentIsVScrollbar> | null,
   );
   const computeIsVScrollbar = computed(() => {
     const { useScrollbar } = props;
     return isBoolean(useScrollbar)
       ? useScrollbar
-      : xeScrollbarInfo
-        ? xeScrollbarInfo.value
+      : asScrollbarInfo
+        ? asScrollbarInfo.value
         : null;
   });
-  provide('xeScrollbarInfo', computeIsVScrollbar);
+  provide('asScrollbarInfo', computeIsVScrollbar);
 
   return { computeIsVScrollbar };
 }

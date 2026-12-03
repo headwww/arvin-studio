@@ -42,86 +42,10 @@ export function isEnableConf(conf: any): boolean {
 
 export function createInternalData(): TableInternalData {
   return {
-    thumbDragOffset: 0,
-    yThumbTop: 0,
-    xThumbLeft: 0,
     tZindex: 0,
-    // 懒加载中的展开行的集合
-    rowExpandLazyLoadedMaps: {},
-    initStatus: false,
-    inited: false,
-    tooltipTimeout: null,
-    // 树结构数据，已展开保留的行集合
-    treeExpandedReserveRowMap: {},
-    // 表格宽度
-    tableWidth: 0,
-    // 表格高度
-    tableHeight: 0,
-
-    // 表头高度
-    tHeaderHeight: 0,
-    // 表体高度
-    tBodyHeight: 0,
-    // 表尾高度
-    tFooterHeight: 0,
-
-    // 渲染所有列
-    visibleColumn: [],
-    // 收集的列配置（带分组）
-    collectColumn: [],
-    // 数据集（仅可视）
-    visibleDataRowIdData: {},
-    // 懒加载中的树节点的集合
-    treeExpandLazyLoadedMaps: {},
-    // 已展开的分组行
-    rowGroupExpandedMaps: {},
-    fullColumnIdData: {},
-    tableSourceData: [],
-    isCurrDeepKey: false,
-    // 当前行
-    currentRow: null,
-    // 当前 hover 行
-    hoverRow: null,
     currKeyField: '',
-    // 完整所有列（不带分组）
-    tableFullColumn: [],
-    // 单选框属性，已选中保留的行
-    radioReserveRow: null,
-    // 复选框属性，已选中保留的行集合
-    checkboxReserveRowMap: {},
-    // 树结构数据，不确定状态的集合
-    treeIndeterminateRowMaps: {},
-    // 复选框属性，已选中的行集合
-    selectCheckboxMaps: {},
-    // 已展开的行集合
-    rowExpandedMaps: {},
-    // 列表完整数据、条件处理后
-    tableFullData: [],
-    // 树结构完整数据、条件处理后
-    tableFullTreeData: [],
-    // 行分组全量数据、条件处理后
-    tableFullGroupData: [],
-    tableSynchData: [],
-    afterTreeFullData: [],
-    // 全量数据集（包括当前和已删除）
-    fullAllDataRowIdData: {},
-    // 行数据，已展开保留的行集合
-    rowExpandedReserveRowMap: {},
-    popupToWrapperElem: null,
-    // 数据集（仅当前）
-    fullDataRowIdData: {},
-    // 渲染中缓存数据
-    sourceDataRowIdData: {},
-    // 列表条件处理后数据集合
-    afterFullRowMaps: {},
-    afterGroupFullData: [],
-    afterFullData: [],
-    keepUpdateFieldMaps: {},
-
-    lastSTime: 0,
-    // 最后滚动位置
-    lastScrollLeft: 0,
-    lastScrollTop: 0,
+    isCurrDeepKey: false,
+    elemStore: {},
     // 存放横向 X 虚拟滚动相关的信息
     scrollXStore: {
       preloadSize: 0,
@@ -142,29 +66,96 @@ export function createInternalData(): TableInternalData {
       startIndex: 0,
       endIndex: 0,
     },
+    // 表格宽度
+    tableWidth: 0,
+    // 表格高度
+    tableHeight: 0,
     customHeight: 0,
     customMinHeight: 0,
     customMaxHeight: 0,
-    cvCacheMaps: {},
-    elemStore: {},
-    fullColumnFieldData: {},
-    // 已展开树节点集合
-    treeExpandedMaps: {},
-    // 已新增的临时行
-    insertRowMaps: {},
-    // 已删除行
-    removeRowMaps: {},
-    fullCellHeightMaps: {},
-    fullCellStoreMaps: {},
+
+    // 当前 hover 行
+    hoverRow: null,
+    hoverCol: null,
+    // 当前行
+    currentRow: null,
+    currentCol: null,
+
+    // resizeObserver: undefined,
+
+    // 滚动条
+    // scrollObserver: undefined,
+    // isThumbDrag: false,
+    thumbDragOffset: 0,
+    yThumbTop: 0,
+    xThumbLeft: 0,
+    lastScrollTop: 0,
+    lastScrollLeft: 0,
+
+    // 单选框属性，已选中保留的行
+    radioReserveRow: null,
+    // 复选框属性，已选中保留的行集合
+    checkboxReserveRowMap: new Map(),
+    // 行数据，已展开保留的行集合
+    rowExpandedReserveRowMap: new Map(),
+    // 树结构数据，已展开保留的行集合
+    treeExpandedReserveRowMap: new Map(),
+    // 树结构数据，不确定状态的集合
+    treeIndeterminateRowMaps: new Map(),
+    // 列表完整数据、条件处理后
+    tableFullData: [],
+    afterFullData: [],
+    afterTreeFullData: [],
+    afterGroupFullData: [],
+    // 列表条件处理后数据集合
+    afterFullRowMaps: {},
+    // 树结构完整数据、条件处理后
+    tableFullTreeData: [],
+    // 行分组全量数据、条件处理后
+    tableFullGroupData: [],
+    tableSynchData: [],
+    tableSourceData: [],
+    // 收集的列配置（带分组）
+    collectColumn: [],
+    // 完整所有列（不带分组）
+    tableFullColumn: [],
+    // 渲染所有列
+    visibleColumn: [],
+
+    // 全量数据集（包括当前和已删除）
+    fullAllDataRowIdData: {},
+    // 数据集（仅当前）
+    fullDataRowIdData: {},
+    // 数据集（仅可视）
+    visibleDataRowIdData: {},
+
+    keepUpdateFieldMaps: {},
+
     headerFullDataColData: {},
     footerFullDataRowData: {},
+
+    // 渲染中缓存数据
+    sourceDataRowIdData: {},
+    fullColumnIdData: {},
+    fullColumnFieldData: {},
+    fullCellHeightMaps: new Map(),
+
+    fullCellStoreMaps: new Map(),
+
+    // 合并表头单元格的数据
+    mergeHeaderList: [],
+    mergeHeaderMaps: {},
+    // 已合并单元格数据集合
+    mergeHeaderCellMaps: {},
+    mergeHeaderRowMaps: {},
+    mergeHeaderColMaps: {},
     // 合并单元格的数据
     mergeBodyList: [],
     mergeBodyMaps: {},
     // 已合并单元格数据集合
+    mergeBodyCellMaps: {},
     mergeBodyRowMaps: {},
     mergeBodyColMaps: {},
-    mergeBodyCellMaps: {},
     // 合并表尾的数据
     mergeFooterList: [],
     mergeFooterMaps: {},
@@ -172,23 +163,53 @@ export function createInternalData(): TableInternalData {
     mergeFooterCellMaps: {},
     mergeFooterRowMaps: {},
     mergeFooterColMaps: {},
+
+    // 已展开的行集合
+    rowExpandedMaps: {},
+    // 懒加载中的展开行的集合
+    rowExpandLazyLoadedMaps: new Set(),
+    // 已展开的分组行
+    rowGroupExpandedMaps: {},
+    // 已展开树节点集合
+    treeExpandedMaps: {},
+    // 懒加载中的树节点的集合
+    treeExpandLazyLoadedMaps: new Set(),
+    // 复选框属性，已选中的行集合
+    selectCheckboxMaps: {},
+    // 已标记的对象集
     pendingRowMaps: {},
-    currentCol: null,
-    // 合并表头单元格的数据
-    mergeHeaderList: [],
-    mergeHeaderRowMaps: {},
-    mergeHeaderColMaps: {},
-    mergeHeaderMaps: {},
-    // 已合并单元格数据集合
-    mergeHeaderCellMaps: {},
-    rceDelay: 0,
+    // 已新增的临时行
+    insertRowMaps: {},
+    // 已删除行
+    removeRowMaps: {},
+
+    cvCacheMaps: new Map(),
+
+    // 表头高度
+    tHeaderHeight: 0,
+    // 表体高度
+    tBodyHeight: 0,
+    // 表尾高度
+    tFooterHeight: 0,
 
     stackHistoryStore: {
       undoStacks: [],
       redoStacks: [],
     },
+
     teleportToWrapperElem: null,
+    popupToWrapperElem: null,
+    customPopupToElem: null,
+
+    lastSTime: 0,
+
+    // isCustomDragStatus: false,
+
+    inited: false,
+    tooltipTimeout: null,
+    initStatus: false,
     isActivated: false,
+    rceDelay: 0,
   };
 }
 
@@ -279,6 +300,7 @@ export function createReactData(): TableReactData {
     tableData: [],
     rowGroupList: [],
     aggHandleFields: [],
+    updateLazyLoadFlag: 1,
     isRowGroupStatus: false,
     scrollXLeft: 0,
     scrollXWidth: 0,

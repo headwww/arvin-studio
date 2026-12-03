@@ -4,6 +4,8 @@ import { defineConfig } from 'tsdown';
 import { tsxResolveTypes } from 'vite-plugin-tsx-resolve-types';
 
 export default defineConfig({
+  // 关键：d.ts 用独立 tsconfig，排除 vue.d.ts 的 module augmentation
+  tsconfig: './tsconfig.build.json',
   plugins: [
     tsxResolveTypes({
       defaultPropsToUndefined: ['Boolean'],

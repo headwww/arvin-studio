@@ -235,14 +235,15 @@ export interface TableReactData<D = any> extends AsUseInitVScrollbarReactData {
     type: 'body' | 'footer' | 'header' | null;
     visible: boolean;
   };
-
   treeExpandedFlag: number;
+
   // 树节点列信息
   treeNodeColumn: any;
   // 刷新列标识，当列筛选被改变时，触发表格刷新数据
   upDataFlag: number;
   updateCheckboxFlag: number;
   updateColFlag: number;
+  updateLazyLoadFlag: number;
   validErrorMaps: {
     [key: string]: {
       column: AsTableDefines.ColumnInfo;
@@ -289,18 +290,20 @@ export interface TableInternalData<
   customHeight: number;
   customMaxHeight: number;
   customMinHeight: number;
+  customPopupToElem: HTMLElement | null;
   // 单元格值缓存
-  cvCacheMaps: Record<string, any>;
+  cvCacheMaps: Map<string, any>;
   elemStore: {
     [key: string]: null | Ref<ComponentPublicInstance> | Ref<HTMLElement>;
   }; // 内部属性
-  footerFullDataRowData: Record<string, AsTableDefines.FooterRowCacheItem>;
 
+  footerFullDataRowData: Record<string, AsTableDefines.FooterRowCacheItem>;
   // 全量数据集（包括当前和已删除）
   fullAllDataRowIdData: Record<string, AsTableDefines.RowCacheItem<D>>;
-  fullCellHeightMaps: Record<string, Record<string, number>>;
-  fullCellStoreMaps: Record<
-    string,
+
+  fullCellHeightMaps: Map<number | string, Record<string, number>>;
+  fullCellStoreMaps: Map<
+    number | string,
     Record<
       string,
       {
@@ -309,12 +312,13 @@ export interface TableInternalData<
       }
     >
   >;
-  fullColumnFieldData: Record<string, AsTableDefines.ColumnCacheItem<D>>;
 
+  fullColumnFieldData: Record<string, AsTableDefines.ColumnCacheItem<D>>;
   fullColumnIdData: Record<string, AsTableDefines.ColumnCacheItem<D>>;
   // 数据集（仅当前）
   fullDataRowIdData: Record<string, AsTableDefines.RowCacheItem<D>>;
   headerFullDataColData: Record<string, AsTableDefines.HeaderColCacheItem>;
+  hoverCol: AsTableDefines.ColumnInfo[] | null;
   // 当前 hover 行
   hoverRow: D | null;
   inBodyScroll?: boolean;
@@ -327,26 +331,26 @@ export interface TableInternalData<
   insertRowMaps: Record<string, D | null>;
   // 滚动属性
   intoRunScroll?: boolean;
-  inVirtualScroll?: boolean;
 
+  inVirtualScroll?: boolean;
   inWheelScroll?: boolean;
   isActivated: boolean;
   isCurrDeepKey: boolean;
+
   isResizeCellHeight?: boolean;
 
   keepUpdateFieldMaps: Record<string, number>;
-
   keyCtxTimeout?: number | undefined;
   // 最后滚动位置
   lastScrollLeft: number;
   lastScrollTop: number;
   // 最后滚动时间戳
   lastSTime: number;
+
   lcsRunTime?: number | undefined;
 
   // 同步滚动
   lcsTimeout?: number | undefined;
-
   // 横向虚拟
   lxRunTime?: number | undefined;
   lxTimeout?: number | undefined;
@@ -358,12 +362,12 @@ export interface TableInternalData<
   mergeBodyColMaps: Record<string, AsTableDefines.MergeCacheCol>;
   // 合并单元格的数据
   mergeBodyList: AsTableDefines.MergeItem<D>[];
-  mergeBodyMaps: Record<string, AsTableDefines.MergeItem>;
 
+  mergeBodyMaps: Record<string, AsTableDefines.MergeItem>;
   mergeBodyRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
+
   // 已合并表尾数据集合
   mergeFooterCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
-
   mergeFooterColMaps: Record<string, AsTableDefines.MergeCacheCol>;
   // 合并表尾单元格的数据
   mergeFooterList: AsTableDefines.MergeItem<D>[];
@@ -372,9 +376,9 @@ export interface TableInternalData<
   // 已合并单元格数据集合
   mergeHeaderCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
   mergeHeaderColMaps: Record<string, AsTableDefines.MergeCacheCol>;
+
   // 合并表头单元格的数据
   mergeHeaderList: AsTableDefines.MergeItem<D>[];
-
   mergeHeaderMaps: Record<string, AsTableDefines.MergeItem>;
   mergeHeaderRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
   // 已标记的对象集
@@ -1344,7 +1348,7 @@ export interface TableMethods<DT = any> {
    * 重新懒加载树节点，并展开该节点
    * @param rows 指定行
    */
-  reloadTreeExpand(row: any): Promise<any>;
+  reloadTreeExpand(row: any, autoExpand?: boolean): Promise<any>;
   /**
    * 删除所有新增的临时数据
    */
@@ -1449,7 +1453,21 @@ export interface TableMethods<DT = any> {
    * 用于 type=checkbox，设置所有行的选中状态
    * @param checked 是否选中
    */
-  setAllCheckboxRow(checked: boolean): Promise<any>;
+  setAllCheckboxRow(
+    checked:
+      | boolean
+      // eslint-disable-next-line perfectionist/sort-union-types
+      | {
+          /**
+           * 是否勾选
+           */
+          checked?: boolean;
+          /**
+           * 如果存在子级，是否同步强制勾选
+           */
+          force?: boolean;
+        },
+  ): Promise<any>;
   /**
    * 用于 expand-config，设置所有行的展开与否
    * 如果是关闭所有行，可以使用 clearRowExpand 快速清除
@@ -1715,10 +1733,21 @@ export interface TableMethods<DT = any> {
    * 用于 type=checkbox，切换某一行的选中状态
    * @param row 指定行
    */
-  toggleCheckboxRow(row: any): Promise<any>;
   /**
-   * 切换指定行的取消/标记待删除状态
+   * 用于 type=checkbox，切换某一行的选中状态
+   * @param row 指定行
    */
+  toggleCheckboxRow(
+    row: any,
+    options?: {
+      /**
+       * 如果存在子级，是否同步强制勾选
+       */
+      force?: boolean;
+    },
+  ): Promise<any> /**
+   * 切换指定行的取消/标记待删除状态
+   */;
   togglePendingRow(rows: any | any[]): Promise<any>;
   /**
    * 用于 type=expand，切换展开行的状态
@@ -2064,6 +2093,7 @@ export interface TablePrivateMethods<D = any> {
     prevDragPos: '' | 'bottom' | 'left' | 'right' | 'top' | undefined,
     prevDragToChild: boolean | undefined,
   ): Promise<{ status: boolean }>;
+
   /**
    * 内部方法
    * @private
@@ -2447,6 +2477,7 @@ export interface AsTablePrivateMethods<
 
 export interface TablePrivateRef {
   refColResizeBar: Ref<HTMLDivElement>;
+  refCustomContainerElem: Ref<HTMLDivElement | undefined>;
   refElem: Ref<HTMLDivElement>;
   refLeftContainer: Ref<HTMLDivElement>;
   refRightContainer: Ref<HTMLDivElement>;
@@ -2476,6 +2507,7 @@ export interface TablePrivateRef {
 export interface AsTablePrivateRef extends TablePrivateRef {}
 
 export namespace AsTablePropTypes {
+  export type Fit = boolean;
   export type AutoResize = boolean;
   export type SyncResize = boolean | number | string;
   export type ZIndex = number;
@@ -2557,7 +2589,6 @@ export namespace AsTablePropTypes {
   }) => any[] | Array<null | number | string>[];
 
   export interface FloatingFilterConfig<D = AsTablePropTypes.Row> {
-    [key: symbol]: D;
     cellClassName?: string;
     /**
      * 是否启用
@@ -2567,6 +2598,10 @@ export namespace AsTablePropTypes {
      * 是否启用浮动筛选
      */
     floatingFilters?: AsColumnPropTypes.FloatingFilters;
+    /**
+     * 显示位置，支持显示表头的上方或下方
+     */
+    position?: '' | 'bottom' | 'top';
     rowClassName?: string;
   }
 
@@ -3607,6 +3642,7 @@ export namespace AsTablePropTypes {
    */
   export interface ExpandConfig<D = any> {
     accordion?: boolean;
+
     /**
      * 默认展开所有行（只会在初始化时被触发一次）
      */
@@ -3820,6 +3856,14 @@ export namespace AsTablePropTypes {
      */
     icon?: string;
     /**
+     * 需要 isToChildDrag 启用有效，是否在拖拽成子级时自动展开目标节点
+     */
+    isAutoExpandToChild?: boolean;
+    /**
+     * 需要 isToChildDrag 启用有效，只对 tree-config 和 tree-config.lazy 启用有效，是否在拖拽到未展开的懒加载树节点时，自动触发加载子级并将当前数据插入子级；如果已设置 isAutoExpandToChild 则该属性会被忽略
+     */
+    isAutoLazyLoadToChild?: boolean;
+    /**
      * 只对 tree-config 启用有效，是否允许同级/跨层行拖拽，用于树结构，启用后允许跨层级拖拽（除了上级拖到子级）
      */
     isCrossDrag?: boolean;
@@ -3832,7 +3876,7 @@ export namespace AsTablePropTypes {
      */
     isPeerDrag?: boolean;
     /**
-     * 需要 isCrossDrag，只对 tree-config 启用有效，是否允许将自己拖拽到子级行中
+     * 需要 isCrossDrag，只对 tree-config 启用有效，是否允许将自己拖拽到子级中
      */
     isSelfToChildDrag?: boolean;
     /**
@@ -4561,15 +4605,19 @@ export namespace AsTablePropTypes {
     /**
      * 自定义收起后显示的图标
      */
-    iconClose?: AsComponentSlotType | AsComponentSlotType[];
+    iconClose?: string;
+    /**
+     * 展开按钮（图标）与节点内容之间的间距
+     */
+    iconIndent?: number;
     /**
      * 自定义懒加载中显示的图标
      */
-    iconLoaded?: AsComponentSlotType | AsComponentSlotType[];
+    iconLoaded?: string;
     /**
      * 自定义展开后显示的图标
      */
-    iconOpen?: AsComponentSlotType | AsComponentSlotType[];
+    iconOpen?: string;
     /**
      * 树节点的缩进
      */
@@ -4578,6 +4626,23 @@ export namespace AsTablePropTypes {
      * 是否使用懒加载（启用后只有指定 hasChildField 字段的节点才允许被点击）
      */
     lazy?: boolean;
+    /**
+     * 已废弃，请使用 showLine
+     * @deprecated
+     */
+    line?: boolean;
+    /**
+     * 只对 showLine 有效，连接线的颜色
+     */
+    lineColor?: string;
+    /**
+     * 只对 showLine 有效，连接线的样式（实线、虚线、点线）
+     */
+    lineType?: '' | 'dashed' | 'dotted' | 'solid' | null;
+    /**
+     * 只对 showLine 有效，连接线的宽度（单位 px）
+     */
+    lineWidth?: number | string;
     /**
      * 该方法用于异步加载子节点
      */
@@ -4614,7 +4679,7 @@ export namespace AsTablePropTypes {
      */
     showIcon?: boolean;
     /**
-     * 树节点的连接线（启用连接线会降低渲染性能）
+     * 树节点的连接线
      */
     showLine?: boolean;
     /**
@@ -5706,7 +5771,6 @@ export namespace AsTablePropTypes {
     row: D;
     rowIndex: number;
     type: string;
-    visibleData: D[];
   }) => void | { colspan: number; rowspan: number };
 
   export type FooterSpanMethod<D = any> = (params: {
@@ -5827,6 +5891,11 @@ export interface AsTableProps<D = any>
    * 筛选配置项
    */
   filterConfig?: AsTablePropTypes.FilterConfig<D>;
+  /**
+   * 已废弃，已废弃
+   * @deprecated
+   */
+  fit?: AsTablePropTypes.Fit;
   /**
    * 浮动筛选配置项
    */
@@ -7061,6 +7130,7 @@ export namespace AsTableDefines {
     checked?: boolean;
     column: ColumnInfo;
     columnIndex: number;
+    disabled?: boolean;
     firstFilterOption: AsColumnPropTypes.FilterItem;
     fixed: AsColumnPropTypes.Fixed;
     hasFilter: boolean;
@@ -7602,7 +7672,14 @@ export namespace AsTableSlotTypes {
   }
   export interface EmptySlotParams<D = any> extends BaseSlotParams<D> {}
   export interface LoadingSlotParams<D = any> extends BaseSlotParams<D> {}
-
+  export interface RowDragTipSlotParams<D = any> extends BaseSlotParams<D> {
+    row: D;
+    tipContent: string;
+  }
+  export interface ColumnDragTipSlotParams<D = any> extends BaseSlotParams<D> {
+    column: AsTableDefines.ColumnInfo;
+    tipContent: string;
+  }
   export interface DefaultSlotParams {}
 
   export interface BaseSlotParams<D = any> {
@@ -7645,9 +7722,14 @@ export interface AsTableSlots<D = any> {
     params: AsTableSlotTypes.ColumnDragIconSlotParams<D>,
   ) => any;
 
+  'column-drag-tip'?: (
+    params: AsTableSlotTypes.ColumnDragTipSlotParams<D>,
+  ) => any;
   columnDragIcon?: (
     params: AsTableSlotTypes.ColumnDragIconSlotParams<D>,
   ) => any;
+
+  columnDragTip?: (params: AsTableSlotTypes.ColumnDragTipSlotParams<D>) => any;
   default: () => any;
 
   /**
@@ -7668,7 +7750,6 @@ export interface AsTableSlots<D = any> {
   'header-tooltip'?: (
     params: AsTableSlotTypes.HeaderTooltipSlotParams<D>,
   ) => any;
-
   headerTooltip?: (params: AsTableSlotTypes.HeaderTooltipSlotParams<D>) => any;
   /**
    * 自定义加载中模板
@@ -7678,7 +7759,10 @@ export interface AsTableSlots<D = any> {
    * 只对 row-config.drag 开启后有效，自定义行拖拽按钮图标
    */
   'row-drag-icon'?: (params: AsTableSlotTypes.RowDragIconSlotParams<D>) => any;
+  'row-drag-tip'?: (params: AsTableSlotTypes.RowDragTipSlotParams<D>) => any;
   rowDragIcon?: (params: AsTableSlotTypes.RowDragIconSlotParams<D>) => any;
+  rowDragTip?: (params: AsTableSlotTypes.RowDragTipSlotParams<D>) => any;
+
   /**
    * 用于 show-overflow=tooltip，自定义单元格提示内容模板
    */

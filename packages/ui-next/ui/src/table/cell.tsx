@@ -128,51 +128,6 @@ function renderTitleSuffixIcon(
   return createCommentVNode();
 }
 
-function getFooterContent(
-  params: AsTableRenderParams<AsTableDefines.CellRenderFooterParams>,
-) {
-  const { $table, column, row, prefixCls } = params;
-  const tableProps = $table.props;
-  const { editConfig } = tableProps;
-  const { slots, editRender, cellRender } = column;
-  const footerSlot = slots ? slots.footer : null;
-  if (footerSlot) {
-    return $table.callSlot(footerSlot, params);
-  }
-  const isEnableEdit = editConfig && isEnableConf(editConfig);
-  const editRenderOpts =
-    isEnableEdit && isEnableConf(editRender) ? editRender : null;
-  const cellRenderOpts = isEnableConf(cellRender) ? cellRender : null;
-  const renderOpts = editRenderOpts || cellRenderOpts;
-  const itemValue = $table.getFooterCellLabel(row, column);
-  if (renderOpts) {
-    const { computeRendererOpts } = $table.getComputeMaps();
-    const rendererOpts = computeRendererOpts.value;
-    const compConf = renderOpts.name
-      ? rendererOpts[renderOpts.name] || renderer.get(renderOpts.name)
-      : null;
-    if (compConf) {
-      const rtFooter = compConf.renderTableFooter;
-      if (rtFooter) {
-        const footParams = Object.assign(params, {
-          cellValue: itemValue,
-          itemValue,
-        });
-        return getSlotVNs(rtFooter(renderOpts, footParams));
-      }
-    }
-  }
-  return [
-    h(
-      'span',
-      {
-        class: `${prefixCls}-cell--label`,
-      },
-      formatText(itemValue, 1),
-    ),
-  ];
-}
-
 function renderCellDragIcon(
   params: AsTableRenderParams<AsTableDefines.CellRenderBodyParams>,
 ) {
@@ -219,6 +174,39 @@ function renderCellDragIcon(
         : renderIconVNode(icon, HolderOutlined)}
     </span>
   );
+}
+
+function renderCellBaseVNs(
+  params: AsTableRenderParams<AsTableDefines.CellRenderBodyParams>,
+  content: AsComponentSlotType | AsComponentSlotType[],
+) {
+  const { $table, column, level } = params;
+  const { dragSort } = column;
+  const tableProps = $table.props;
+  const { treeConfig } = tableProps;
+  const { computeRowOpts, computeRowDragOpts, computeTreeOpts } =
+    $table.getComputeMaps();
+  const rowOpts = computeRowOpts.value;
+  const rowDragOpts = computeRowDragOpts.value;
+  const treeOpts = computeTreeOpts.value;
+  const { showIcon, isPeerDrag, isCrossDrag, visibleMethod } = rowDragOpts;
+  const vns: any[] = [];
+  const rVisibleMethod = visibleMethod || null;
+  if (
+    dragSort &&
+    rowOpts.drag &&
+    showIcon &&
+    (!rVisibleMethod || rVisibleMethod(params))
+  ) {
+    if (treeConfig) {
+      if (treeOpts.transform && (isPeerDrag || isCrossDrag || !level)) {
+        vns.push(renderCellDragIcon(params));
+      }
+    } else {
+      vns.push(renderCellDragIcon(params));
+    }
+  }
+  return vns.concat(isArray(content) ? content : [content]);
 }
 
 function renderHeaderCellDragIcon(
@@ -281,39 +269,6 @@ function renderHeaderCellDragIcon(
     );
   }
   return createCommentVNode();
-}
-
-function renderCellBaseVNs(
-  params: AsTableRenderParams<AsTableDefines.CellRenderBodyParams>,
-  content: AsComponentSlotType | AsComponentSlotType[],
-) {
-  const { $table, column, level } = params;
-  const { dragSort } = column;
-  const tableProps = $table.props;
-  const { treeConfig } = tableProps;
-  const { computeRowOpts, computeRowDragOpts, computeTreeOpts } =
-    $table.getComputeMaps();
-  const rowOpts = computeRowOpts.value;
-  const rowDragOpts = computeRowDragOpts.value;
-  const treeOpts = computeTreeOpts.value;
-  const { showIcon, isPeerDrag, isCrossDrag, visibleMethod } = rowDragOpts;
-  const vns: any[] = [];
-  const rVisibleMethod = visibleMethod || null;
-  if (
-    dragSort &&
-    rowOpts.drag &&
-    showIcon &&
-    (!rVisibleMethod || rVisibleMethod(params))
-  ) {
-    if (treeConfig) {
-      if (treeOpts.transform && (isPeerDrag || isCrossDrag || !level)) {
-        vns.push(renderCellDragIcon(params));
-      }
-    } else {
-      vns.push(renderCellDragIcon(params));
-    }
-  }
-  return vns.concat(isArray(content) ? content : [content]);
 }
 
 function getDefaultCellLabel(params: AsTableDefines.CellRenderBodyParams) {
@@ -533,6 +488,51 @@ function renderTitleContent(
         ...ons,
       },
       titleVNs,
+    ),
+  ];
+}
+
+function getFooterContent(
+  params: AsTableRenderParams<AsTableDefines.CellRenderFooterParams>,
+) {
+  const { $table, column, row, prefixCls } = params;
+  const tableProps = $table.props;
+  const { editConfig } = tableProps;
+  const { slots, editRender, cellRender } = column;
+  const footerSlot = slots ? slots.footer : null;
+  if (footerSlot) {
+    return $table.callSlot(footerSlot, params);
+  }
+  const isEnableEdit = editConfig && isEnableConf(editConfig);
+  const editRenderOpts =
+    isEnableEdit && isEnableConf(editRender) ? editRender : null;
+  const cellRenderOpts = isEnableConf(cellRender) ? cellRender : null;
+  const renderOpts = editRenderOpts || cellRenderOpts;
+  const itemValue = $table.getFooterCellLabel(row, column);
+  if (renderOpts) {
+    const { computeRendererOpts } = $table.getComputeMaps();
+    const rendererOpts = computeRendererOpts.value;
+    const compConf = renderOpts.name
+      ? rendererOpts[renderOpts.name] || renderer.get(renderOpts.name)
+      : null;
+    if (compConf) {
+      const rtFooter = compConf.renderTableFooter;
+      if (rtFooter) {
+        const footParams = Object.assign(params, {
+          cellValue: itemValue,
+          itemValue,
+        });
+        return getSlotVNs(rtFooter(renderOpts, footParams));
+      }
+    }
+  }
+  return [
+    h(
+      'span',
+      {
+        class: `${prefixCls}-cell--label`,
+      },
+      formatText(itemValue, 1),
     ),
   ];
 }
@@ -843,7 +843,7 @@ export const Cell = {
         style={
           mode !== 'column' && padding && indent
             ? {
-                paddingLeft: `${level * indent}px`,
+                paddingLeft: `calc(${level} * var(--${prefixCls}-row-group-tree-node-indent))`,
               }
             : undefined
         }
@@ -936,7 +936,7 @@ export const Cell = {
         style={
           padding && indent
             ? {
-                paddingLeft: `${level * indent}px`,
+                paddingLeft: `calc(${level} * var(--${prefixCls}-current-tree-node-indent))`,
               }
             : undefined
         }

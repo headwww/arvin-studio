@@ -129,10 +129,20 @@ export interface ComponentToken {
   scrollbarWidth: number;
   /** 斑马线背景 */
   stripedBackgroundColor: string;
+  /** 树节点展开按钮宽度（对应 --vxe-ui-table-tree-node-btn-width，1em） */
+  treeNodeBtnWidth: string;
+  /** 树节点层级缩进（对应 --vxe-ui-table-current-tree-node-indent，medium 档 22px） */
+  treeNodeIndent: number;
+  /** large 档位树节点层级缩进（26px） */
+  treeNodeIndentLG: number;
+  /** small、mini 档位树节点层级缩进（small 20px、mini 18px） */
+  treeNodeIndentSM: number;
   /** 树节点连接线颜色 */
   treeNodeLineColor: string;
   /** 树节点连接线样式 */
   treeNodeLineStyle: string;
+  /** 树节点连接线宽度（对应 --vxe-ui-table-tree-node-line-width，1px） */
+  treeNodeLineWidth: number;
 }
 
 export interface TableToken extends FullToken<'Table'> {

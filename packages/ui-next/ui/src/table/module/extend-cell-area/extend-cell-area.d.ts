@@ -126,7 +126,7 @@ export interface AsTableExtendCellAreaPrivateMethods<D = any> {
    * 内部方法
    * @private
    */
-  handleHeaderCellAreaMouseDnEvent(
+  handleHeadCellAreaMouseDnEvent(
     evnt: MouseEvent,
     params: AsTableDefines.HeaderCellClickEventParams<D>,
   ): void;

@@ -100,8 +100,8 @@ import App from './App.vue';
 import router from './router';
 
 // 导入主题变量，也可以重写主题变量
-import 'vxe-pc-ui/styles/cssvar.scss';
 import 'vxe-table/styles/cssvar.scss';
+import 'vxe-pc-ui/styles/cssvar.scss';
 
 VxeUI.setI18n('zh-CN', zhCN);
 VxeUI.setLanguage('zh-CN');

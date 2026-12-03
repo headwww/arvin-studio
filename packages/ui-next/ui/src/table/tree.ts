@@ -3,10 +3,6 @@ import type { AsTableDefines } from './types/table';
 /**
  * 分配树节点的连接线
  * 类名（cut-full / cut-top / cut-bottom）
- *
- * 坐标全部使用像素数值，避免依赖未定义的 CSS 变量：
- * - indent：每一级的缩进
- * - nodeWidth：树节点图标占位宽度
  */
 export function getTreeNodeLines(
   isExpandable: boolean,
@@ -15,13 +11,13 @@ export function getTreeNodeLines(
   isFirstRow: boolean,
   isLastRow: boolean,
   showRootLine: boolean | undefined,
-  indent: number,
-  nodeWidth: number,
+  varRef: (name: string, fallback?: number | string) => `var(--${string})`,
 ) {
   const lines: AsTableDefines.RowCacheTreeLineData[] = [];
-
+  const btnWidth = varRef('tree-node-btn-width', '1em');
+  const indent = varRef('current-tree-node-indent');
   for (let col = 1; col <= depth; col++) {
-    const leftVal = `${nodeWidth + indent * (col - 1)}px`;
+    const leftVal = `${btnWidth} + ${indent} * ${col - 1}`;
     const through = (linesMask & (1 << (col - 1))) !== 0;
 
     if (col === 1 && !showRootLine) {
@@ -44,7 +40,7 @@ export function getTreeNodeLines(
         lines.push({
           type: 'v',
           style: {
-            left: leftVal,
+            left: `calc(${leftVal})`,
             top,
             height,
           },
@@ -80,7 +76,7 @@ export function getTreeNodeLines(
         lines.push({
           type: cutType,
           style: {
-            left: leftVal,
+            left: `calc(${leftVal})`,
             top: vTop,
             height: vHeight,
           },
@@ -91,7 +87,7 @@ export function getTreeNodeLines(
           lines.push({
             type: 'v',
             style: {
-              left: leftVal,
+              left: `calc(${leftVal})`,
               top: vTop,
               height: vHeight,
             },
@@ -104,18 +100,18 @@ export function getTreeNodeLines(
         lines.push({
           type: 'h',
           style: {
-            left: `calc(${leftVal} + ${nodeWidth / 2}px + 1px)`,
+            left: `calc(${leftVal} + ${btnWidth} / 2 + 1px)`,
             top: '50%',
-            width: `calc(${indent}px - ${nodeWidth}px - 0.2em)`,
+            width: `calc(${indent} - ${btnWidth} - 0.2em)`,
           },
         });
       } else {
         lines.push({
           type: 'h',
           style: {
-            left: leftVal,
+            left: `calc(${leftVal})`,
             top: '50%',
-            width: `calc(${indent}px - ${nodeWidth / 2}px - 0.1em)`,
+            width: `calc(${indent} - ${btnWidth} / 2 - 0.1em)`,
           },
         });
       }

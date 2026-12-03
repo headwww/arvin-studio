@@ -4,24 +4,18 @@
   "description": "",
   "type": "module",
   "main": "./dist/index.js",
-  "sideEffects": [
-    "./dist/reset.css",
-    "./dist/as_ui.css",
-    "./dist/as_ui-with-locales.js",
-    "./dist/as_ui-with-locales.esm.js",
-    "./dist/as_ui.esm.js",
-    "./dist/as_ui.js"
-  ],
   "unpkg": "./dist/as_ui-with-locales.js",
   "jsdelivr": "./dist/as_ui-with-locales.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./with-locales": {
       "types": "./dist/index.with-locales.d.ts",
+      "development": "./src/index.with-locales.ts",
       "import": "./dist/index.with-locales.js",
       "default": "./dist/index.with-locales.js"
     },
@@ -155,6 +149,12 @@
     },
     "./dist/as_ui.esm.js": "./dist/as_ui.esm.js",
     "./dist/as_ui.js": "./dist/as_ui.js",
+    "./*": {
+      "types": "./dist/*/index.d.ts",
+      "development": "./src/*/index",
+      "import": "./dist/*/index.js",
+      "default": "./dist/*/index.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

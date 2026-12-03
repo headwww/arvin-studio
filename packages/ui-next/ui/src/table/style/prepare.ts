@@ -203,9 +203,14 @@ export const prepareComponentToken: GetDefaultToken<'Table'> = (token) => {
     // 展开行默认内边距
     expandPaddingDefault: 16,
 
-    // 树节点连接线
+    // 树节点
+    treeNodeBtnWidth: '1em',
+    treeNodeIndent: 22,
+    treeNodeIndentSM: 20,
+    treeNodeIndentLG: 26,
     treeNodeLineColor: treeNodeLineColorValue,
     treeNodeLineStyle: 'dotted',
+    treeNodeLineWidth: 1,
 
     cellPaddingSM: 5,
     cellPadding: 7,

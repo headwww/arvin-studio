@@ -126,6 +126,8 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
     cellDirtyUpdateColor,
     treeNodeLineColor,
     treeNodeLineStyle,
+    treeNodeBtnWidth,
+    treeNodeIndent,
     headerFontColor,
     headerBackgroundColor,
     scrollbarWidth,
@@ -146,7 +148,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
     cellNegativeColor,
   } = token;
 
-  const [, varRef] = genCssVar(asCls, 'table');
+  const [varName, varRef] = genCssVar(asCls, 'table');
 
   return {
     [`${componentCls}--render-default`]: {
@@ -342,6 +344,10 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
     },
 
     [`${componentCls}`]: {
+      // 树节点连接线用到的 CSS 变量，tree.ts 以内联 var() 读取
+      [varName('tree-node-btn-width')]: treeNodeBtnWidth,
+      [varName('current-tree-node-indent')]: `${treeNodeIndent}px`,
+
       // 列宽计算中：按内容撑开、不换行
       '&[data-calc-col]': {
         [`& ${componentCls}-header--column,
@@ -472,7 +478,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       [`${componentCls}--scroll-x-handle`]: {
         overflowY: 'hidden',
         overflowX: 'scroll',
-        height: varRef('scrollbar-height', `${scrollbarHeight}`),
+        height: varRef('view-scrollbar-height', `${scrollbarHeight}`),
       },
 
       [`${componentCls}--scroll-y-handle, ${componentCls}--scroll-y-wrapper`]: {
@@ -485,7 +491,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       [`${componentCls}--scroll-y-handle`]: {
         overflowY: 'scroll',
         overflowX: 'hidden',
-        width: varRef('scrollbar-width', `${scrollbarWidth}`),
+        width: varRef('view-scrollbar-width', `${scrollbarWidth}`),
         height: '100%',
       },
 
