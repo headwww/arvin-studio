@@ -12,6 +12,7 @@ import genExportStyle from './export';
 import { genFilterStyle } from './filter';
 import { genMenuStyle } from './menu';
 import { prepareComponentToken } from './prepare';
+import { genScrollbarStyle } from './scrollbar';
 import {
   genSizeBaseTableStyle,
   genSizeLargeTableStyle,
@@ -35,6 +36,7 @@ export default genStyleHooks(
       genFilterStyle(tableToken),
       genMenuStyle(tableToken),
       genBodyStyle(tableToken),
+      genScrollbarStyle(tableToken),
     ];
   },
   prepareComponentToken,

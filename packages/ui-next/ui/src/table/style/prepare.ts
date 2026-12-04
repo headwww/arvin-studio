@@ -141,8 +141,8 @@ export const prepareComponentToken: GetDefaultToken<'Table'> = (token) => {
     rowHeightLG: 48,
 
     // 滚动条
-    scrollbarWidth: 18,
-    scrollbarHeight: 18,
+    scrollbarWidth: 12,
+    scrollbarHeight: 12,
 
     // 复选框选区
     checkboxRangeBackgroundColor: cellAreaBg,

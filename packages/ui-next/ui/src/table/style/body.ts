@@ -290,6 +290,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
         },
       },
     },
+
     [`${componentCls}--viewport-wrapper`]: {
       position: 'relative',
       overflow: 'hidden',

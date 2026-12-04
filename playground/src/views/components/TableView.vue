@@ -285,6 +285,9 @@ const asTable = ref();
           mode: 'cell',
           showStatus: true,
         }"
+        :scrollbar-config="{
+          autoHide: true,
+        }"
         border="full"
         keep-source
         show-footer
