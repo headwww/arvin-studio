@@ -31,7 +31,7 @@ export default genStyleHooks(
       genLargeCellPaddingStyle(tableToken),
       genSmallCellPaddingStyle(tableToken),
       genCustomStyle(tableToken),
-    genExportStyle(tableToken),
+      genExportStyle(tableToken),
       genFilterStyle(tableToken),
       genMenuStyle(tableToken),
       genBodyStyle(tableToken),

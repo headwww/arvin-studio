@@ -276,6 +276,7 @@ const asTable = ref();
       <Table
         ref="asTable"
         height="300"
+        :use-scrollbar="true"
         :custom-config="customConfig"
         :export-config="exportConfig"
         :import-config="importConfig"

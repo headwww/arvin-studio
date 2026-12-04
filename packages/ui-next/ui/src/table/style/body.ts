@@ -125,8 +125,8 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
     contentFontSize,
     cellDirtyUpdateColor,
     treeNodeLineColor,
-    treeNodeLineStyle,
     treeNodeBtnWidth,
+    treeNodeLineWidth,
     treeNodeIndent,
     headerFontColor,
     headerBackgroundColor,
@@ -150,11 +150,32 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
 
   const [varName, varRef] = genCssVar(asCls, 'table');
 
-  return {
-    [`${componentCls}--render-default`]: {
-      position: 'relative',
-    },
+  // 树节点连接线：原 SCSS 的四个 mixin，靠 background-image 的 50% 断点 + background-size 控制点距
+  const treeLineDashedVertical = {
+    backgroundColor: 'transparent',
+    backgroundImage: `linear-gradient(to bottom, ${treeNodeLineColor} 50%, transparent 50%)`,
+    backgroundSize: `${treeNodeLineWidth} calc(${treeNodeLineWidth} * 4)`,
+  };
+  const treeLineDashedHorizontal = {
+    backgroundColor: 'transparent',
+    backgroundImage: `linear-gradient(to right, ${treeNodeLineColor} 50%, transparent 50%)`,
+    backgroundSize: `calc(${treeNodeLineWidth} * 4) ${treeNodeLineWidth}`,
+  };
+  const treeLineDottedVertical = {
+    backgroundColor: 'transparent',
+    backgroundImage: `linear-gradient(to bottom, ${treeNodeLineColor} 50%, transparent 50%)`,
+    backgroundSize: `${treeNodeLineWidth} calc(${treeNodeLineWidth} * 2)`,
+  };
+  const treeLineDottedHorizontal = {
+    backgroundColor: 'transparent',
+    backgroundImage: `linear-gradient(to right, ${treeNodeLineColor} 50%, transparent 50%)`,
+    backgroundSize: `calc(${treeNodeLineWidth} * 2) ${treeNodeLineWidth}`,
+  };
 
+  const treeLineGap = varRef('current-line-gap');
+  const treeLineWidth = treeNodeLineWidth;
+
+  return {
     [`${componentCls}-slots, ${componentCls}--file-form`]: {
       display: 'none',
     },
@@ -204,6 +225,70 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       display: 'flex',
       flexDirection: 'row',
       backgroundColor: colorBgContainer,
+
+      // 虚拟滚动条：预留 padding 时给 viewport 让位
+      [`&.is--virtual-scrollbar`]: {
+        [`&.ov-padding`]: {
+          [`&.overflow-x`]: {
+            [`&.sx-pos--top > ${componentCls}--viewport-wrapper`]: {
+              paddingTop: scrollbarHeight,
+            },
+
+            [`&.sx-pos--bottom > ${componentCls}--viewport-wrapper`]: {
+              paddingBottom: scrollbarHeight,
+            },
+          },
+
+          [`&.overflow-y`]: {
+            [`&.sy-pos--left > ${componentCls}--viewport-wrapper`]: {
+              paddingLeft: scrollbarWidth,
+            },
+
+            [`&.sy-pos--right > ${componentCls}--viewport-wrapper`]: {
+              paddingRight: scrollbarWidth,
+            },
+          },
+        },
+
+        [`&.ov-x--auto-hide`]: {
+          [`&:hover > ${componentCls}-scrollbar`]: {
+            [`& > ${componentCls}-scrollbar--track-x`]: {
+              opacity: 1,
+            },
+          },
+
+          [`& > ${componentCls}-scrollbar`]: {
+            [`& > ${componentCls}-scrollbar--track-x`]: {
+              opacity: 0,
+              transition: 'opacity 0.8s ease-in-out',
+            },
+          },
+        },
+
+        [`&.ov-y--auto-hide`]: {
+          [`&:hover > ${componentCls}-scrollbar`]: {
+            [`& > ${componentCls}-scrollbar--track-y`]: {
+              opacity: 1,
+            },
+          },
+
+          [`& > ${componentCls}-scrollbar`]: {
+            [`& > ${componentCls}-scrollbar--track-y`]: {
+              opacity: 0,
+              transition: 'opacity 0.8s ease-in-out',
+            },
+          },
+        },
+      },
+
+      [`& > ${componentCls}-scrollbar`]: {
+        position: 'unset',
+
+        [`& > ${componentCls}-scrollbar--track-x,
+          & > ${componentCls}-scrollbar--track-y`]: {
+          zIndex: 7,
+        },
+      },
     },
     [`${componentCls}--viewport-wrapper`]: {
       position: 'relative',
@@ -346,13 +431,14 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
     [`${componentCls}`]: {
       // 树节点连接线用到的 CSS 变量，tree.ts 以内联 var() 读取
       [varName('tree-node-btn-width')]: treeNodeBtnWidth,
-      [varName('current-tree-node-indent')]: `${treeNodeIndent}px`,
+      [varName('current-tree-node-indent')]: `${treeNodeIndent}`,
+      [varName('current-row-height')]: `${rowHeight}`,
 
       // 列宽计算中：按内容撑开、不换行
       '&[data-calc-col]': {
-        [`& ${componentCls}-header--column,
-        & ${componentCls}-body--column,
-        & ${componentCls}-footer--column`]: {
+        [`${componentCls}-header--column,
+        ${componentCls}-body--column,
+        ${componentCls}-footer--column`]: {
           [`& ${componentCls}-cell`]: {
             [`& > ${componentCls}-cell--wrapper`]: {
               wordBreak: 'break-all',
@@ -1113,6 +1199,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       left: 0,
       zIndex: 99,
       display: 'none',
+      userSelect: 'none',
       '&.is--visible': {
         display: 'block',
       },
@@ -1688,6 +1775,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       },
 
       [`&${componentCls}-medium`]: {
+        [varName('current-row-height')]: `${rowHeight}`,
         [`${componentCls}--empty-placeholder,
           ${componentCls}--empty-block`]: {
           minHeight: rowHeight,
@@ -1697,6 +1785,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
         },
       },
       [`&${componentCls}-small`]: {
+        [varName('current-row-height')]: `${rowHeightSM}`,
         [`${componentCls}--empty-placeholder,
           ${componentCls}--empty-block`]: {
           minHeight: rowHeightSM,
@@ -1706,6 +1795,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
         },
       },
       [`&${componentCls}-large`]: {
+        [varName('current-row-height')]: `${rowHeightLG}`,
         [`${componentCls}--empty-placeholder,
           ${componentCls}--empty-block`]: {
           minHeight: rowHeightLG,
@@ -1792,21 +1882,94 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       },
 
       /* 树形节点*/
-      [`${componentCls}-tree--line-wrapper`]: {
-        position: 'relative',
-        display: 'block',
-        height: 0,
-      },
-
-      [`${componentCls}-tree--line`]: {
-        content: '""',
+      // 连接线：SCSS 里这个选择器写了三段，JS 必须合成一个 key，否则后写的会整块覆盖
+      [`${componentCls}--tree-node-line`]: {
+        [varName('current-line-gap')]: `calc((${varRef(
+          'cell-height',
+          varRef('current-row-height'),
+        )} - ${varRef('tree-node-btn-width')}) / 2)`,
         position: 'absolute',
-        bottom: '-1.5em',
-        width: '0.8em',
-        borderWidth: '0 0 1px 1px',
-        borderStyle: treeNodeLineStyle,
-        borderColor: treeNodeLineColor,
         pointerEvents: 'none',
+
+        [`&.v`]: {
+          width: treeLineWidth,
+          transform: 'translateX(-50%)',
+
+          [`&.cut-full::before, &.cut-top::before, &.cut-full::after, &.cut-bottom::after`]:
+            {
+              content: '""',
+              position: 'absolute',
+              left: 0,
+              width: treeLineWidth,
+            },
+
+          [`&.cut-full::before, &.cut-top::before`]: {
+            top: 0,
+            height: treeLineGap,
+          },
+
+          [`&.cut-full::after, &.cut-bottom::after`]: {
+            top: `calc(100% - ${treeLineGap})`,
+            height: treeLineGap,
+          },
+        },
+
+        [`&.h`]: {
+          height: treeLineWidth,
+          transform: 'translateY(-50%)',
+        },
+
+        // 实线
+        [`&.type--solid`]: {
+          [`&.v`]: {
+            backgroundColor: treeNodeLineColor,
+
+            [`&.cut-full, &.cut-top, &.cut-bottom`]: {
+              background: 'none',
+            },
+
+            [`&.cut-full::before, &.cut-top::before, &.cut-full::after, &.cut-bottom::after`]:
+              {
+                backgroundColor: treeNodeLineColor,
+              },
+          },
+
+          [`&.h`]: {
+            backgroundColor: treeNodeLineColor,
+          },
+        },
+
+        // 虚线
+        [`&.type--dashed`]: {
+          [`&.v`]: {
+            ...treeLineDashedVertical,
+
+            [`&.cut-full, &.cut-top, &.cut-bottom`]: {
+              background: 'none',
+            },
+
+            [`&.cut-full::before, &.cut-top::before, &.cut-full::after, &.cut-bottom::after`]:
+              treeLineDashedVertical,
+          },
+
+          [`&.h`]: treeLineDashedHorizontal,
+        },
+
+        // 点线
+        [`&.type--dotted`]: {
+          [`&.v`]: {
+            ...treeLineDottedVertical,
+
+            [`&.cut-full, &.cut-top, &.cut-bottom`]: {
+              background: 'none',
+            },
+
+            [`&.cut-full::before, &.cut-top::before, &.cut-full::after, &.cut-bottom::after`]:
+              treeLineDottedVertical,
+          },
+
+          [`&.h`]: treeLineDottedHorizontal,
+        },
       },
       [`${componentCls}-row-group--tree-node,
       ${componentCls}-cell--tree-node`]: {
@@ -1818,7 +1981,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
           color: colorText,
         },
 
-        [`& > span`]: {
+        [`& > span, & > i`]: {
           display: 'block',
           color: colorTextSecondary,
           transition: 'transform 0.1s ease-in-out',
@@ -1828,13 +1991,15 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       [`${componentCls}-row-group-cell,
         ${componentCls}-tree-cell`]: {
         display: 'block',
-        paddingLeft: '1.5em',
+        paddingLeft: varRef('current-tree-node-indent'),
       },
 
       [`${componentCls}-cell--tree-btn,
         ${componentCls}-row-group--node-btn`]: {
         position: 'absolute',
         top: '50%',
+        width: varRef('tree-node-btn-width'),
+        height: varRef('tree-node-btn-width'),
         textAlign: 'center',
         transform: 'translateY(-50%)',
         zIndex: 1,
