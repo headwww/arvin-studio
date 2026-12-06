@@ -226,7 +226,7 @@ hooks.add('tableFilterModule', {
         const { fullColumnIdData } = internalData;
         const column =
           filterStore.column ||
-          (item._colId ? fullColumnIdData[item._colId]?.column : null);
+          (item._colId ? fullColumnIdData.get(item._colId)?.column : null);
         if (column) {
           if (column.filterMultiple) {
             $asTable.handleFilterChangeMultipleOption(evnt, checked, item);

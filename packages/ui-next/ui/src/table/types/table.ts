@@ -172,7 +172,7 @@ export interface TableReactData<D = any> extends AsUseInitVScrollbarReactData {
   isScrollYBig: boolean;
   lazScrollLoading: boolean;
   // 已合并单元格数据集合
-  mergeBodyCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
+  mergeBodyCellMaps: Map<string, AsTableDefines.MergeCacheItem>;
   mergeBodyFlag: number;
   mergeFootFlag: number;
   mergeHeadFlag: number;
@@ -270,11 +270,11 @@ export interface TableInternalData<
   _sToTime?: any;
   afterFullData: D[];
   // 列表条件处理后数据集合
-  afterFullRowMaps: Record<string, D>;
+  afterFullRowMaps: Map<string, D>;
   afterGroupFullData: D[];
   afterTreeFullData: D[];
   // 复选框属性，已选中保留的行
-  checkboxReserveRowMap: any;
+  checkboxReserveRowMap: Map<string, D>;
 
   // 收集的列配置（带分组）
   collectColumn: AsTableDefines.ColumnInfo<D>[];
@@ -297,9 +297,9 @@ export interface TableInternalData<
     [key: string]: null | Ref<ComponentPublicInstance> | Ref<HTMLElement>;
   }; // 内部属性
 
-  footerFullDataRowData: Record<string, AsTableDefines.FooterRowCacheItem>;
+  footerFullDataRowData: Map<number, AsTableDefines.FooterRowCacheItem>;
   // 全量数据集（包括当前和已删除）
-  fullAllDataRowIdData: Record<string, AsTableDefines.RowCacheItem<D>>;
+  fullAllDataRowIdData: Map<string, AsTableDefines.RowCacheItem<D>>;
 
   fullCellHeightMaps: Map<number | string, Record<string, number>>;
   fullCellStoreMaps: Map<
@@ -313,11 +313,11 @@ export interface TableInternalData<
     >
   >;
 
-  fullColumnFieldData: Record<string, AsTableDefines.ColumnCacheItem<D>>;
-  fullColumnIdData: Record<string, AsTableDefines.ColumnCacheItem<D>>;
+  fullColumnFieldData: Map<string, AsTableDefines.ColumnCacheItem<D>>;
+  fullColumnIdData: Map<string, AsTableDefines.ColumnCacheItem<D>>;
   // 数据集（仅当前）
-  fullDataRowIdData: Record<string, AsTableDefines.RowCacheItem<D>>;
-  headerFullDataColData: Record<string, AsTableDefines.HeaderColCacheItem>;
+  fullDataRowIdData: Map<string, AsTableDefines.RowCacheItem<D>>;
+  headerFullDataColData: Map<string, AsTableDefines.HeaderColCacheItem>;
   hoverCol: AsTableDefines.ColumnInfo[] | null;
   // 当前 hover 行
   hoverRow: D | null;
@@ -328,7 +328,7 @@ export interface TableInternalData<
   inited: boolean;
   initStatus: boolean;
   // 已新增的临时行
-  insertRowMaps: Record<string, D | null>;
+  insertRowMaps: Map<string, D | null>;
   // 滚动属性
   intoRunScroll?: boolean;
 
@@ -339,7 +339,7 @@ export interface TableInternalData<
 
   isResizeCellHeight?: boolean;
 
-  keepUpdateFieldMaps: Record<string, number>;
+  keepUpdateFieldMaps: Set<string>;
   keyCtxTimeout?: number | undefined;
   // 最后滚动位置
   lastScrollLeft: number;
@@ -358,31 +358,31 @@ export interface TableInternalData<
   lyRunTime?: number | undefined;
   lyTimeout?: number | undefined;
   // 已合并单元格数据集合
-  mergeBodyCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
-  mergeBodyColMaps: Record<string, AsTableDefines.MergeCacheCol>;
+  mergeBodyCellMaps: Map<string, AsTableDefines.MergeCacheItem>;
+  mergeBodyColMaps: Map<string, AsTableDefines.MergeCacheCol>;
   // 合并单元格的数据
   mergeBodyList: AsTableDefines.MergeItem<D>[];
 
-  mergeBodyMaps: Record<string, AsTableDefines.MergeItem>;
-  mergeBodyRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
+  mergeBodyMaps: Map<string, AsTableDefines.MergeItem>;
+  mergeBodyRowMaps: Map<string, AsTableDefines.MergeCacheRow>;
 
   // 已合并表尾数据集合
-  mergeFooterCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
-  mergeFooterColMaps: Record<string, AsTableDefines.MergeCacheCol>;
+  mergeFooterCellMaps: Map<string, AsTableDefines.MergeCacheItem>;
+  mergeFooterColMaps: Map<string, AsTableDefines.MergeCacheCol>;
   // 合并表尾单元格的数据
   mergeFooterList: AsTableDefines.MergeItem<D>[];
-  mergeFooterMaps: Record<string, AsTableDefines.MergeItem>;
-  mergeFooterRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
+  mergeFooterMaps: Map<string, AsTableDefines.MergeItem>;
+  mergeFooterRowMaps: Map<string, AsTableDefines.MergeCacheRow>;
   // 已合并单元格数据集合
-  mergeHeaderCellMaps: Record<string, AsTableDefines.MergeCacheItem>;
-  mergeHeaderColMaps: Record<string, AsTableDefines.MergeCacheCol>;
+  mergeHeaderCellMaps: Map<string, AsTableDefines.MergeCacheItem>;
+  mergeHeaderColMaps: Map<string, AsTableDefines.MergeCacheCol>;
 
   // 合并表头单元格的数据
   mergeHeaderList: AsTableDefines.MergeItem<D>[];
-  mergeHeaderMaps: Record<string, AsTableDefines.MergeItem>;
-  mergeHeaderRowMaps: Record<string, AsTableDefines.MergeCacheRow>;
+  mergeHeaderMaps: Map<string, AsTableDefines.MergeItem>;
+  mergeHeaderRowMaps: Map<string, AsTableDefines.MergeCacheRow>;
   // 已标记的对象集
-  pendingRowMaps: Record<string, D | null>;
+  pendingRowMaps: Map<string, D | null>;
   // 弹层挂载目标（筛选、右键菜单的 Teleport 目标；独立表格为 null）它是 Grid/Gantt 提供给 table 的浮层挂载目标用 Teleport 把筛选面板、右键菜单搬到 grid 根节点；没有时 Teleport 禁用，两个面板就留在 table 根。
   popupToWrapperElem: HTMLElement | null;
   // 上一个拖动的列
@@ -401,17 +401,17 @@ export interface TableInternalData<
   rceRunTime?: number | undefined;
   rceTimeout?: number | undefined;
   // 已删除行
-  removeRowMaps: Record<string, D | null>;
+  removeRowMaps: Map<string, D | null>;
   resizeObserver?: ResizeObserver;
   // 已展开的行
-  rowExpandedMaps: Record<string, D | null>;
+  rowExpandedMaps: Map<string, D | null>;
   // 行数据，已展开保留的行集合
-  rowExpandedReserveRowMap: Record<string, D>;
+  rowExpandedReserveRowMap: Map<string, D>;
 
   // 懒加载中的展开行
-  rowExpandLazyLoadedMaps: Record<string, D | null>;
+  rowExpandLazyLoadedMaps: Set<string>;
   // 已展开的分组行
-  rowGroupExpandedMaps: Record<string, D | null>;
+  rowGroupExpandedMaps: Map<string, D | null>;
   rsePending?: boolean;
   scrollRenderType?: '' | 'left' | 'right';
   // 存放横向 X 虚拟滚动相关的信息
@@ -436,8 +436,8 @@ export interface TableInternalData<
     visibleStartIndex: number;
   };
   // 复选框属性，已选中的行集合
-  selectCheckboxMaps: Record<string, D>;
-  sourceDataRowIdData: Record<string, D>;
+  selectCheckboxMaps: Map<string, D>;
+  sourceDataRowIdData: Map<string, D>;
   stackHistoryStore: {
     redoStacks: AsTableDefines.HistoryStackObj<D>[];
     undoStacks: AsTableDefines.HistoryStackObj<D>[];
@@ -470,20 +470,20 @@ export interface TableInternalData<
   // 展开手风琴
   treeEATime?: number | undefined;
   // 已展开树节点
-  treeExpandedMaps: Record<string, D | null>;
+  treeExpandedMaps: Map<string, D | null>;
   // 树结构数据，已展开保留的行集合
-  treeExpandedReserveRowMap: Record<string, D>;
+  treeExpandedReserveRowMap: Map<string, D>;
   // 懒加载中的树节点的集合
-  treeExpandLazyLoadedMaps: Record<string, D | null>;
+  treeExpandLazyLoadedMaps: Set<string>;
   // 树结构数据，不确定状态的集合
-  treeIndeterminateRowMaps: Record<string, D>;
+  treeIndeterminateRowMaps: Map<string, D>;
   tZindex: number;
   /** 快速校验时标记是否已经出现校验不通过的单元格 */
   validRuleErr?: boolean;
   // 渲染所有列
   visibleColumn: AsTableDefines.ColumnInfo<D>[];
   // 数据集（仅可视）
-  visibleDataRowIdData: Record<string, D>;
+  visibleDataRowIdData: Map<string, D>;
 }
 
 export interface TablePrivateComputed<D = any> {
@@ -2588,7 +2588,7 @@ export namespace AsTablePropTypes {
     data: D[];
   }) => any[] | Array<null | number | string>[];
 
-  export interface FloatingFilterConfig<D = AsTablePropTypes.Row> {
+  export interface FloatingFilterConfig<_D = AsTablePropTypes.Row> {
     cellClassName?: string;
     /**
      * 是否启用

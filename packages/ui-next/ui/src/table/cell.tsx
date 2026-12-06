@@ -645,7 +645,7 @@ export const Cell = {
       const groupContent = aggRow.groupContent;
       const childCount = aggRow.childCount;
       const childList = mapChildrenField ? aggRow[mapChildrenField] || [] : [];
-      const colRest = (fullColumnFieldData[groupField] ||
+      const colRest = (fullColumnFieldData.get(groupField) ||
         {}) as AsTableDefines.ColumnCacheItem;
       const ctParams = {
         $table,
@@ -831,7 +831,7 @@ export const Cell = {
     const { mode, padding, indent, showIcon, iconOpen, iconClose } =
       aggregateOpts;
     const rowid = getRowid($table, row);
-    const isExpand = !!rowGroupExpandedFlag && !!rowGroupExpandedMaps[rowid];
+    const isExpand = !!rowGroupExpandedFlag && rowGroupExpandedMaps.has(rowid);
     return (
       <div
         class={[
@@ -911,10 +911,10 @@ export const Cell = {
     const ons: Record<string, any> = {};
     if (!isHidden) {
       const rowid = getRowid($table, row);
-      isActive = !!treeExpandedFlag && !!treeExpandedMaps[rowid];
+      isActive = !!treeExpandedFlag && !!treeExpandedMaps.get(rowid);
       if (lazy) {
-        const rest = fullAllDataRowIdData[rowid];
-        isLazyLoading = !!treeExpandLazyLoadedMaps[rowid];
+        const rest = fullAllDataRowIdData.get(rowid);
+        isLazyLoading = treeExpandLazyLoadedMaps.has(rowid);
         hasLazyChilds = row[hasChildField];
         isLazyLoaded = !!rest?.treeLoaded;
       }
@@ -1260,7 +1260,7 @@ export const Cell = {
     if (!isHidden) {
       const rowid = getRowid($table, row);
 
-      isChecked = !!updateCheckboxFlag && !!selectCheckboxMaps[rowid];
+      isChecked = !!updateCheckboxFlag && !!selectCheckboxMaps.get(rowid);
 
       if (checkMethod && isRowGroupStatus && $table.isAggregateRecord(row)) {
         const childList: any[] = row[mapChildrenField || ''];
@@ -1280,7 +1280,7 @@ export const Cell = {
       }
 
       if (treeConfig || isRowGroupStatus) {
-        indeterminate = !!treeIndeterminateRowMaps[rowid];
+        indeterminate = treeIndeterminateRowMaps.has(rowid);
       }
     }
 
@@ -1404,7 +1404,7 @@ export const Cell = {
       }
 
       if (treeConfig || isRowGroupStatus) {
-        indeterminate = !!treeIndeterminateRowMaps[rowid];
+        indeterminate = treeIndeterminateRowMaps.has(rowid);
       }
     }
 
@@ -1526,10 +1526,10 @@ export const Cell = {
     if (!isHidden) {
       const rowid = getRowid($table, row);
 
-      isActive = !!rowExpandedMaps[rowid];
+      isActive = !!rowExpandedMaps.get(rowid);
 
       if (lazy) {
-        isLazyLoading = !!rowExpandLazyLoadedMaps[rowid];
+        isLazyLoading = rowExpandLazyLoadedMaps.has(rowid);
       }
     }
 

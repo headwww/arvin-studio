@@ -72,7 +72,7 @@ hooks.add('tableKeyboardModule', {
           for (let i = _rowIndex; i < afterFullData.length; i++) {
             const item = afterFullData[i];
             const rowid = $asTable.getRowid(item);
-            const rowRest: any = fullAllDataRowIdData[rowid] || {};
+            const rowRest: any = fullAllDataRowIdData.get(rowid) || {};
             countHeight +=
               rowRest.resizeHeight ||
               cellOpts.height ||
@@ -87,7 +87,7 @@ hooks.add('tableKeyboardModule', {
           for (let len = _rowIndex; len >= 0; len--) {
             const item = afterFullData[len];
             const rowid = $asTable.getRowid(item);
-            const rowRest: any = fullAllDataRowIdData[rowid] || {};
+            const rowRest: any = fullAllDataRowIdData.get(rowid) || {};
             countHeight +=
               rowRest.resizeHeight ||
               cellOpts.height ||

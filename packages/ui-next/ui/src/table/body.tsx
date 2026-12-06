@@ -128,7 +128,7 @@ export default defineComponent<BodyProps>(
         const treeOpts = computeTreeOpts.value;
         const { fullAllDataRowIdData } = tableInternalData;
         const { lineType } = treeOpts;
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(rowid);
         const treeLines = rowRest?.treeLines;
         if (treeLines) {
           treeLines.forEach((item, i) => {
@@ -255,10 +255,10 @@ export default defineComponent<BodyProps>(
 
       const { actived } = editStore;
       const rowRest =
-        fullAllDataRowIdData[rowid] || ({} as AsTableDefines.RowCacheItem);
+        fullAllDataRowIdData.get(rowid) || ({} as AsTableDefines.RowCacheItem);
       const colid = column.id;
       const colRest =
-        fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
+        fullColumnIdData.get(colid) || ({} as AsTableDefines.ColumnCacheItem);
       const renderOpts = editRender || cellRender;
       const compConf =
         renderOpts && renderOpts.name
@@ -412,7 +412,7 @@ export default defineComponent<BodyProps>(
       let mergeRowspan = 1;
       // 合并行或列
       if (mergeBodyFlag && mergeBodyList.length > 0) {
-        const spanRest = mergeBodyCellMaps[`${_rowIndex}:${_columnIndex}`];
+        const spanRest = mergeBodyCellMaps.get(`${_rowIndex}:${_columnIndex}`);
         if (spanRest) {
           const { rowspan, colspan } = spanRest;
           if (!rowspan || !colspan) {
@@ -459,7 +459,7 @@ export default defineComponent<BodyProps>(
         !fixedHiddenColumn &&
         editConfig &&
         (editOpts.showStatus || editOpts.showUpdateStatus) &&
-        keepUpdateFieldMaps[field]
+        keepUpdateFieldMaps.has(field)
       ) {
         isDirty = $asTable.isUpdateByRow(row, field);
       }
@@ -504,7 +504,9 @@ export default defineComponent<BodyProps>(
       if (mergeRowspan > 1) {
         const mEndRow = afterFullData[_rowIndex + mergeRowspan - 1];
         if (mEndRow) {
-          const meRowRest = fullAllDataRowIdData[getRowid($asTable, mEndRow)];
+          const meRowRest = fullAllDataRowIdData.get(
+            getRowid($asTable, mEndRow),
+          );
           if (meRowRest) {
             cellHeight +=
               meRowRest.oTop +
@@ -810,7 +812,8 @@ export default defineComponent<BodyProps>(
       tableData.forEach((row, $rowIndex) => {
         const rowid = handleGetRowId(row);
         const rowRest =
-          fullAllDataRowIdData[rowid] || ({} as AsTableDefines.RowCacheItem);
+          fullAllDataRowIdData.get(rowid) ||
+          ({} as AsTableDefines.RowCacheItem);
         let rowIndex = $rowIndex;
         let rowLevel = 0;
         let seq: number | string = -1;
@@ -860,7 +863,7 @@ export default defineComponent<BodyProps>(
         };
         // 行是否被展开
         const isExpandRow =
-          expandColumn && !!rowExpandedFlag && !!rowExpandedMaps[rowid];
+          expandColumn && !!rowExpandedFlag && !!rowExpandedMaps.get(rowid);
         // 树节点是否被展开
         let isExpandTree = false;
         let rowChildren = [];
@@ -871,7 +874,7 @@ export default defineComponent<BodyProps>(
             !!treeExpandedFlag &&
             rowChildren &&
             rowChildren.length > 0 &&
-            !!treeExpandedMaps[rowid];
+            !!treeExpandedMaps.get(rowid);
         }
         // 拖拽行事件
         if (rowOpts.drag && !isRowGroupStatus && (!treeConfig || transform)) {
@@ -893,7 +896,7 @@ export default defineComponent<BodyProps>(
               radioOpts.highlight && $asTable.eqRow(selectRadioRow, row),
             'row--checked':
               checkboxOpts.highlight && $asTable.isCheckedByCheckboxRow(row),
-            'row--pending': !!pendingRowFlag && !!pendingRowMaps[rowid],
+            'row--pending': !!pendingRowFlag && !!pendingRowMaps.get(rowid),
             'row--group': hasRowGroupAggregate,
             'row--current':
               currentRow && rowid === getRowid($asTable, currentRow),
@@ -986,7 +989,8 @@ export default defineComponent<BodyProps>(
             const { showOverflow } = expandColumn || {};
             const colid = expandColumn.id;
             const colRest =
-              fullColumnIdData[colid] || ({} as AsTableDefines.RowCacheItem);
+              fullColumnIdData.get(colid) ||
+              ({} as AsTableDefines.RowCacheItem);
             const hasEllipsis = eqNull(showOverflow)
               ? isAllOverflow
               : showOverflow;
@@ -1128,14 +1132,17 @@ export default defineComponent<BodyProps>(
 
       // 行拖拽
       if (scrollYLoad && dragRow && renderDataList.length > 2) {
-        const dRowRest = fullAllDataRowIdData[getRowid($asTable, dragRow)];
+        const dRowRest = fullAllDataRowIdData.get(getRowid($asTable, dragRow));
         if (dRowRest) {
           const drIndex = dRowRest._index;
           const firstRow = renderDataList[0];
           const lastRow = renderDataList[renderDataList.length - 1];
-          const firstRowRest =
-            fullAllDataRowIdData[getRowid($asTable, firstRow)];
-          const lastRowRest = fullAllDataRowIdData[getRowid($asTable, lastRow)];
+          const firstRowRest = fullAllDataRowIdData.get(
+            getRowid($asTable, firstRow),
+          );
+          const lastRowRest = fullAllDataRowIdData.get(
+            getRowid($asTable, lastRow),
+          );
           if (firstRowRest && lastRowRest) {
             const frIndex = firstRowRest._index;
             const lrIndex = lastRowRest._index;
@@ -1156,13 +1163,13 @@ export default defineComponent<BodyProps>(
         dragCol &&
         renderColumnList.length > 2
       ) {
-        const dCowRest = fullColumnIdData[dragCol.id];
+        const dCowRest = fullColumnIdData.get(dragCol.id);
         if (dCowRest) {
           const dcIndex = dCowRest._index;
           const firstCol = renderColumnList[0]!;
           const lastCol = renderColumnList[renderColumnList.length - 1]!;
-          const firstColRest = fullColumnIdData[firstCol.id];
-          const lastColRest = fullColumnIdData[lastCol.id];
+          const firstColRest = fullColumnIdData.get(firstCol.id);
+          const lastColRest = fullColumnIdData.get(lastCol.id);
           if (firstColRest && lastColRest) {
             const fcIndex = firstColRest._index;
             const lcIndex = lastColRest._index;

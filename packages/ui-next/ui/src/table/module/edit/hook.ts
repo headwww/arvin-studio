@@ -5,7 +5,6 @@ import { nextTick, reactive } from 'vue';
 
 import {
   browse,
-  each,
   eachTree,
   eqNull,
   find,
@@ -158,8 +157,9 @@ hooks.add('tableEditModule', {
           : null;
         if (matchObj) {
           const { item: parentRow } = matchObj;
-          const parentRest =
-            fullAllDataRowIdData[getRowid($asTable, parentRow)];
+          const parentRest = fullAllDataRowIdData.get(
+            getRowid($asTable, parentRow),
+          );
           const parentLevel = parentRest ? parentRest.level : 0;
           let pChilds = parentRow[childrenField];
           let pMapChilds = parentRow[mapChildrenField];
@@ -181,6 +181,7 @@ hooks.add('tableEditModule', {
             $index: -1,
             treeIndex: -1,
             _tIndex: -1,
+            linesMask: 0,
             items: pChilds,
             parent: parentRow,
             level: parentLevel + 1,
@@ -190,8 +191,8 @@ hooks.add('tableEditModule', {
             expandHeight: 0,
           };
           // eslint-disable-next-line unicorn/prefer-hoisting-branch-code
-          fullDataRowIdData[rowid] = rest;
-          fullAllDataRowIdData[rowid] = rest;
+          fullDataRowIdData.set(rowid, rest);
+          fullAllDataRowIdData.set(rowid, rest);
         } else {
           if (parentRowId) {
             log.warn('unableInsert');
@@ -208,6 +209,7 @@ hooks.add('tableEditModule', {
             $index: -1,
             treeIndex: -1,
             _tIndex: -1,
+            linesMask: 0,
             items: tableFullTreeData,
             parent: null,
             level: 0,
@@ -216,8 +218,8 @@ hooks.add('tableEditModule', {
             oTop: 0,
             expandHeight: 0,
           };
-          fullDataRowIdData[rowid] = rest;
-          fullAllDataRowIdData[rowid] = rest;
+          fullDataRowIdData.set(rowid, rest);
+          fullAllDataRowIdData.set(rowid, rest);
         }
       });
     };
@@ -254,7 +256,7 @@ hooks.add('tableEditModule', {
       }
       let targetRow = targetRowOrRowid;
       if (isString(targetRowOrRowid) || isNumber(targetRowOrRowid)) {
-        const rowRest = fullAllDataRowIdData[targetRowOrRowid];
+        const rowRest = fullAllDataRowIdData.get(String(targetRowOrRowid));
         if (rowRest) {
           targetRow = rowRest.row;
         }
@@ -312,10 +314,11 @@ hooks.add('tableEditModule', {
               height: 0,
               resizeHeight: 0,
               oTop: 0,
+              linesMask: 0,
               expandHeight: 0,
             };
-            fullDataRowIdData[rowid] = rest;
-            fullAllDataRowIdData[rowid] = rest;
+            fullDataRowIdData.set(rowid, rest);
+            fullAllDataRowIdData.set(rowid, rest);
             afterFullData.unshift(item);
             tableFullData.unshift(item);
           });
@@ -352,13 +355,14 @@ hooks.add('tableEditModule', {
               items: afterFullData,
               parent: null,
               level: 0,
+              linesMask: 0,
               height: 0,
               resizeHeight: 0,
               oTop: 0,
               expandHeight: 0,
             };
-            fullDataRowIdData[rowid] = rest;
-            fullAllDataRowIdData[rowid] = rest;
+            fullDataRowIdData.set(rowid, rest);
+            fullAllDataRowIdData.set(rowid, rest);
             afterFullData.push(item);
             tableFullData.push(item);
           });
@@ -375,7 +379,9 @@ hooks.add('tableEditModule', {
           const parentMapChilds = parentRow
             ? parentRow[mapChildrenField]
             : tableFullTreeData;
-          const parentRest = fullDataRowIdData[getRowid($asTable, parentRow)];
+          const parentRest = fullDataRowIdData.get(
+            getRowid($asTable, parentRow),
+          );
           const parentLevel = parentRest ? parentRest.level : 0;
           treeRecords.forEach((row, i) => {
             if (parentRow) {
@@ -420,14 +426,15 @@ hooks.add('tableEditModule', {
                 level: parentLevel + 1,
                 height: 0,
                 resizeHeight: 0,
+                linesMask: 0,
                 oTop: 0,
                 expandHeight: 0,
               };
               if (item[childrenField]) {
                 item[mapChildrenField] = item[childrenField];
               }
-              fullDataRowIdData[rowid] = rest;
-              fullAllDataRowIdData[rowid] = rest;
+              fullDataRowIdData.set(rowid, rest);
+              fullAllDataRowIdData.set(rowid, rest);
             },
             { children: childrenField },
           );
@@ -507,13 +514,13 @@ hooks.add('tableEditModule', {
       const handleStatus = (newRow: any) => {
         const rowid = getRowid($asTable, newRow);
         // 如果是被删除的数据，则还原状态
-        if (removeRowMaps[rowid]) {
-          delete removeRowMaps[rowid];
-          if (insertRowMaps[rowid]) {
-            delete insertRowMaps[rowid];
+        if (removeRowMaps.has(rowid)) {
+          removeRowMaps.delete(rowid);
+          if (insertRowMaps.has(rowid)) {
+            insertRowMaps.delete(rowid);
           }
         } else {
-          insertRowMaps[rowid] = newRow;
+          insertRowMaps.set(rowid, newRow);
         }
       };
       if (treeConfig && transform) {
@@ -524,7 +531,7 @@ hooks.add('tableEditModule', {
 
       reactData.removeRowFlag++;
       reactData.insertRowFlag++;
-      $asTable.cacheRowMap(false);
+      $asTable.cacheRowMap(false, false);
       $asTable.updateScrollYStatus();
       $asTable.handleTableData(treeConfig && transform);
       if (!(treeConfig && transform)) {
@@ -569,7 +576,7 @@ hooks.add('tableEditModule', {
         }
         let parentRow = parentRowOrParentId;
         if (isString(parentRowOrParentId) || isNumber(parentRowOrParentId)) {
-          const rowRest = fullAllDataRowIdData[parentRowOrParentId];
+          const rowRest = fullAllDataRowIdData.get(String(parentRowOrParentId));
           if (rowRest) {
             parentRow = rowRest.row;
           }
@@ -900,14 +907,14 @@ hooks.add('tableEditModule', {
           }
 
           const rowid = getRowid($asTable, row);
-          removeRowMaps[rowid] = row;
+          removeRowMaps.set(rowid, row);
         });
         // 如果绑定了多选属性，则更新状态
         if (!checkField) {
           rows.forEach((row: any) => {
             const rowid = getRowid($asTable, row);
-            if (selectCheckboxMaps[rowid]) {
-              delete selectCheckboxMaps[rowid];
+            if (selectCheckboxMaps.get(rowid)) {
+              selectCheckboxMaps.delete(rowid);
             }
           });
           reactData.updateCheckboxFlag++;
@@ -976,17 +983,17 @@ hooks.add('tableEditModule', {
         // 从新增中移除已删除的数据
         rows.forEach((row: any) => {
           const rowid = getRowid($asTable, row);
-          if (insertRowMaps[rowid]) {
-            delete insertRowMaps[rowid];
+          if (insertRowMaps.has(rowid)) {
+            insertRowMaps.delete(rowid);
           }
-          if (pendingRowMaps[rowid]) {
-            delete pendingRowMaps[rowid];
+          if (pendingRowMaps.get(rowid)) {
+            pendingRowMaps.delete(rowid);
           }
         });
         reactData.removeRowFlag++;
         reactData.insertRowFlag++;
         reactData.pendingRowFlag++;
-        $asTable.cacheRowMap(false);
+        $asTable.cacheRowMap(false, false);
         $asTable.handleTableData(treeConfig && transform);
         $asTable.updateFooter();
         $asTable.handleUpdateBodyMerge();
@@ -1066,8 +1073,8 @@ hooks.add('tableEditModule', {
       getInsertRecords() {
         const { fullAllDataRowIdData, insertRowMaps } = internalData;
         const insertRecords: any[] = [];
-        each(insertRowMaps, (row, rowid) => {
-          if (fullAllDataRowIdData[rowid]) {
+        insertRowMaps.forEach((row, rowid) => {
+          if (fullAllDataRowIdData.get(rowid)) {
             insertRecords.push(row);
           }
         });
@@ -1079,7 +1086,7 @@ hooks.add('tableEditModule', {
       getRemoveRecords() {
         const { removeRowMaps } = internalData;
         const removeRecords: any[] = [];
-        each(removeRowMaps, (row) => {
+        removeRowMaps.forEach((row) => {
           removeRecords.push(row);
         });
         return removeRecords;

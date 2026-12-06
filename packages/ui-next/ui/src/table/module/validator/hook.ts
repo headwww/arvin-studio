@@ -290,10 +290,10 @@ hooks.add('tableValidatorModule', {
         const columns = cols && cols.length > 0 ? cols : $asTable.getColumns();
         const handleVaild = (row: any) => {
           const rowid = getRowid($asTable, row);
-          if (removeRowMaps[rowid]) {
+          if (removeRowMaps.has(rowid)) {
             return;
           }
-          if (pendingRowMaps[rowid]) {
+          if (pendingRowMaps.get(rowid)) {
             return;
           }
           if ($asTable.isAggregateRecord(row)) {

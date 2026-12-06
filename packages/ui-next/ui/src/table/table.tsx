@@ -65,7 +65,6 @@ import {
   includes,
   isArray,
   isBoolean,
-  isEmpty,
   isFunction,
   isNumber,
   isObject,
@@ -90,7 +89,6 @@ import {
   toTreeArray,
   toValueString,
   uniqueId,
-  values,
 } from '@arvin-studio/kit';
 
 import { ArvinStudio, message, SharedTooltip } from '..';
@@ -1238,8 +1236,8 @@ export const Table = defineComponent<
         rowGroupExpandedFlag &&
         treeExpandedFlag
       ) {
-        each(rowExpandedMaps, (row, rowid) => {
-          if (visibleDataRowIdData[rowid]) {
+        rowExpandedMaps.forEach((row, rowid) => {
+          if (visibleDataRowIdData.has(rowid)) {
             expandList.push(row);
           }
         });
@@ -1383,7 +1381,7 @@ export const Table = defineComponent<
       const { fullColumnFieldData } = internalData;
       const rgColumns: AsTableDefines.ColumnInfo[] = [];
       rowGroupList.forEach((aggConf) => {
-        const colRest = fullColumnFieldData[aggConf.field];
+        const colRest = fullColumnFieldData.get(aggConf.field);
         if (colRest) {
           rgColumns.push(colRest.column);
         }
@@ -1603,12 +1601,12 @@ export const Table = defineComponent<
       return Promise.resolve();
     };
 
-    const getRecoverRowMaps = (keyMaps: Record<string, any>) => {
+    const getRecoverRowMaps = (keyMaps: Map<string, any>) => {
       const { fullAllDataRowIdData } = internalData;
-      const restKeys: Record<string, any> = {};
-      each(keyMaps, (row, rowid) => {
-        if (fullAllDataRowIdData[rowid]) {
-          restKeys[rowid] = row;
+      const restKeys: Map<string, any> = new Map();
+      keyMaps.forEach((row, rowid) => {
+        if (fullAllDataRowIdData.has(rowid)) {
+          restKeys.set(rowid, row);
         }
       });
       return restKeys;
@@ -1618,12 +1616,12 @@ export const Table = defineComponent<
       const { fullDataRowIdData } = internalData;
       const reserveList: any[] = [];
       reserveRowMap.forEach((_: any, rowid: any) => {
+        const rowRest = fullDataRowIdData.get(rowid);
         if (
-          fullDataRowIdData[rowid] &&
-          $asTable.findRowIndexOf(reserveList, fullDataRowIdData[rowid].row) ===
-            -1
+          rowRest &&
+          $asTable.findRowIndexOf(reserveList, rowRest.row) === -1
         ) {
-          reserveList.push(fullDataRowIdData[rowid].row);
+          reserveList.push(rowRest.row);
         }
       });
       return reserveList;
@@ -1654,7 +1652,8 @@ export const Table = defineComponent<
           const column = visibleColumn[cIndex]!;
           const colid = column.id;
           const colRest =
-            fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
+            fullColumnIdData.get(colid) ||
+            ({} as AsTableDefines.ColumnCacheItem);
           if (colRest.oLeft <= startLeft) {
             leftIndex = cIndex + 1;
           } else {
@@ -1674,7 +1673,8 @@ export const Table = defineComponent<
           const column = visibleColumn[cIndex]!;
           const colid = column.id;
           const colRest =
-            fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
+            fullColumnIdData.get(colid) ||
+            ({} as AsTableDefines.ColumnCacheItem);
           visibleSize++;
           if (colRest.oLeft > endLeft || visibleSize >= 60) {
             break;
@@ -1737,7 +1737,7 @@ export const Table = defineComponent<
             const row = afterFullData[rIndex];
             const rowid = handleGetRowId(row);
             const rowRest =
-              fullAllDataRowIdData[rowid] ||
+              fullAllDataRowIdData.get(rowid) ||
               ({} as AsTableDefines.RowCacheItem);
             if (rowRest.oTop <= startTop) {
               leftIndex = rIndex + 1;
@@ -1760,7 +1760,7 @@ export const Table = defineComponent<
             const row = afterFullData[rIndex];
             const rowid = handleGetRowId(row);
             const rowRest =
-              fullAllDataRowIdData[rowid] ||
+              fullAllDataRowIdData.get(rowid) ||
               ({} as AsTableDefines.RowCacheItem);
             visibleSize++;
             if (rowRest.oTop > endTop || visibleSize >= 100) {
@@ -1778,7 +1778,7 @@ export const Table = defineComponent<
 
     const calculateMergerOffsetIndex = (
       list: any[],
-      mergeMaps: Record<
+      mergeMaps: Map<
         string,
         AsTableDefines.MergeCacheCol | AsTableDefines.MergeCacheRow
       >,
@@ -1786,7 +1786,7 @@ export const Table = defineComponent<
       type: 'col' | 'row',
     ) => {
       const mKey = `${offsetItem.startIndex}:${offsetItem.endIndex}`;
-      const mObj = mergeMaps[mKey];
+      const mObj = mergeMaps.get(mKey);
       // 缓存
       if (mObj) {
         offsetItem.startIndex = mObj.startIndex;
@@ -1811,14 +1811,14 @@ export const Table = defineComponent<
             mcIndex = -1;
           }
         }
-        mergeMaps[mKey] = offsetItem;
+        mergeMaps.set(mKey, offsetItem);
       }
     };
 
     function buildMergeData(mergeConfigs: AsTableDefines.MergeItem[]) {
-      const mergeMaps: Record<string, AsTableDefines.MergeCacheItem> = {};
-      const mergeRowMaps: Record<string, AsTableDefines.MergeCacheRow> = {};
-      const mergeColMaps: Record<string, AsTableDefines.MergeCacheCol> = {};
+      const mergeMaps: Map<string, AsTableDefines.MergeCacheItem> = new Map();
+      const mergeRowMaps: Map<string, AsTableDefines.MergeCacheRow> = new Map();
+      const mergeColMaps: Map<string, AsTableDefines.MergeCacheCol> = new Map();
       if (mergeConfigs && mergeConfigs.length > 0) {
         for (const {
           row: _rowIndex,
@@ -1830,7 +1830,8 @@ export const Table = defineComponent<
             const currRIndex = _rowIndex + i;
             for (let j = 0; j < mergeColspan; j++) {
               const currCIndex = _columnIndex + j;
-              mergeMaps[`${currRIndex}:${currCIndex}`] =
+              mergeMaps.set(
+                `${currRIndex}:${currCIndex}`,
                 !i && !j
                   ? {
                       rowspan: mergeRowspan,
@@ -1839,7 +1840,8 @@ export const Table = defineComponent<
                   : {
                       rowspan: 0,
                       colspan: 0,
-                    };
+                    },
+              );
             }
           }
         }
@@ -1851,10 +1853,10 @@ export const Table = defineComponent<
       merges: AsTableDefines.MergeOptions | AsTableDefines.MergeOptions[],
     ) => {
       internalData.mergeBodyList = [];
-      internalData.mergeBodyMaps = {};
-      internalData.mergeBodyCellMaps = {};
-      internalData.mergeBodyRowMaps = {};
-      internalData.mergeBodyColMaps = {};
+      internalData.mergeBodyMaps = new Map();
+      internalData.mergeBodyCellMaps = new Map();
+      internalData.mergeBodyRowMaps = new Map();
+      internalData.mergeBodyColMaps = new Map();
       $asTable.setMergeCells(merges);
     };
 
@@ -1882,7 +1884,7 @@ export const Table = defineComponent<
             mergeRowIndex = margeRow;
           } else {
             const rowid = margeRow ? handleGetRowId(margeRow) : null;
-            const rowRest = rowid ? fullAllDataRowIdData[rowid] : null;
+            const rowRest = rowid ? fullAllDataRowIdData.get(rowid) : null;
             if (rowRest) {
               mergeRowIndex = rowRest._index;
             }
@@ -1891,7 +1893,7 @@ export const Table = defineComponent<
             mergeColumnIndex = margeCol;
           } else {
             const colid = margeCol ? margeCol.id : null;
-            const colRest = colid ? fullColumnIdData[colid] : null;
+            const colRest = colid ? fullColumnIdData.get(colid) : null;
             if (colRest) {
               mergeColumnIndex = colRest._index;
             }
@@ -1906,8 +1908,9 @@ export const Table = defineComponent<
             if (rowspan > 1 || colspan > 1) {
               const row = afterFullData[mergeRowIndex];
               const column = visibleColumn[mergeColumnIndex];
-              let mergeItem =
-                mergeBodyMaps[`${mergeRowIndex}:${mergeColumnIndex}`];
+              let mergeItem = mergeBodyMaps.get(
+                `${mergeRowIndex}:${mergeColumnIndex}`,
+              );
               if (mergeItem) {
                 mergeItem.rowspan = rowspan;
                 mergeItem.colspan = colspan;
@@ -1924,8 +1927,10 @@ export const Table = defineComponent<
                   _rowspan: rowspan,
                   _colspan: colspan,
                 };
-                mergeBodyMaps[`${mergeRowIndex}:${mergeColumnIndex}`] =
-                  mergeItem;
+                mergeBodyMaps.set(
+                  `${mergeRowIndex}:${mergeColumnIndex}`,
+                  mergeItem,
+                );
                 mergeBodyList.push(mergeItem);
               }
             }
@@ -1957,7 +1962,7 @@ export const Table = defineComponent<
             mergeRowIndex = margeRow;
           } else {
             const rowid = margeRow ? handleGetRowId(margeRow) : null;
-            const rowRest = rowid ? fullAllDataRowIdData[rowid] : null;
+            const rowRest = rowid ? fullAllDataRowIdData.get(rowid) : null;
             if (rowRest) {
               mergeRowIndex = rowRest._index;
             }
@@ -1966,7 +1971,7 @@ export const Table = defineComponent<
             mergeColumnIndex = margeCol;
           } else {
             const colid = margeCol ? margeCol.id : null;
-            const colRest = colid ? fullColumnIdData[colid] : null;
+            const colRest = colid ? fullColumnIdData.get(colid) : null;
             if (colRest) {
               mergeColumnIndex = colRest._index;
             }
@@ -1981,8 +1986,8 @@ export const Table = defineComponent<
             const item = rItems[0];
             if (item) {
               rest.push(rItems[0]!);
-              if (mergeBodyMaps[`${mergeRowIndex}:${mergeColumnIndex}`]) {
-                delete mergeBodyMaps[`${mergeRowIndex}:${mergeColumnIndex}`];
+              if (mergeBodyMaps.has(`${mergeRowIndex}:${mergeColumnIndex}`)) {
+                mergeBodyMaps.delete(`${mergeRowIndex}:${mergeColumnIndex}`);
               }
             }
           }
@@ -1995,10 +2000,10 @@ export const Table = defineComponent<
       merges: AsTableDefines.MergeOptions | AsTableDefines.MergeOptions[],
     ) => {
       internalData.mergeHeaderList = [];
-      internalData.mergeHeaderMaps = {};
-      internalData.mergeHeaderCellMaps = {};
-      internalData.mergeHeaderRowMaps = {};
-      internalData.mergeBodyColMaps = {};
+      internalData.mergeHeaderMaps = new Map();
+      internalData.mergeHeaderCellMaps = new Map();
+      internalData.mergeHeaderRowMaps = new Map();
+      internalData.mergeHeaderColMaps = new Map();
       $asTable.setMergeHeaderCells(merges);
     };
 
@@ -2022,7 +2027,7 @@ export const Table = defineComponent<
             mergeColumnIndex = margeCol;
           } else {
             const colid = margeCol ? margeCol.id : null;
-            const colRest = colid ? fullColumnIdData[colid] : null;
+            const colRest = colid ? fullColumnIdData.get(colid) : null;
             if (colRest) {
               mergeColumnIndex = colRest._index;
             }
@@ -2045,8 +2050,9 @@ export const Table = defineComponent<
             if (rowspan > 1 || colspan > 1) {
               const row = footerTableData[mergeRowIndex];
               const column = visibleColumn[mergeColumnIndex];
-              let mergeItem =
-                mergeHeaderMaps[`${mergeRowIndex}:${mergeColumnIndex}`];
+              let mergeItem = mergeHeaderMaps.get(
+                `${mergeRowIndex}:${mergeColumnIndex}`,
+              );
               if (mergeItem) {
                 mergeItem.rowspan = rowspan;
                 mergeItem.colspan = colspan;
@@ -2063,8 +2069,10 @@ export const Table = defineComponent<
                   _rowspan: rowspan,
                   _colspan: colspan,
                 };
-                mergeHeaderMaps[`${mergeRowIndex}:${mergeColumnIndex}`] =
-                  mergeItem;
+                mergeHeaderMaps.set(
+                  `${mergeRowIndex}:${mergeColumnIndex}`,
+                  mergeItem,
+                );
                 mergeHeaderList.push(mergeItem);
               }
             }
@@ -2091,7 +2099,7 @@ export const Table = defineComponent<
             mergeColumnIndex = margeCol;
           } else {
             const colid = margeCol ? margeCol.id : null;
-            const colRest = colid ? fullColumnIdData[colid] : null;
+            const colRest = colid ? fullColumnIdData.get(colid) : null;
             if (colRest) {
               mergeColumnIndex = colRest._index;
             }
@@ -2106,8 +2114,8 @@ export const Table = defineComponent<
             const item = rItems[0];
             if (item) {
               rest.push(item);
-              if (mergeHeaderMaps[`${mergeRowIndex}:${mergeColumnIndex}`]) {
-                delete mergeHeaderMaps[`${mergeRowIndex}:${mergeColumnIndex}`];
+              if (mergeHeaderMaps.has(`${mergeRowIndex}:${mergeColumnIndex}`)) {
+                mergeHeaderMaps.delete(`${mergeRowIndex}:${mergeColumnIndex}`);
               }
             }
           }
@@ -2119,10 +2127,10 @@ export const Table = defineComponent<
       merges: AsTableDefines.MergeOptions | AsTableDefines.MergeOptions[],
     ) => {
       internalData.mergeFooterList = [];
-      internalData.mergeFooterMaps = {};
-      internalData.mergeFooterCellMaps = {};
-      internalData.mergeFooterRowMaps = {};
-      internalData.mergeFooterColMaps = {};
+      internalData.mergeFooterMaps = new Map();
+      internalData.mergeFooterCellMaps = new Map();
+      internalData.mergeFooterRowMaps = new Map();
+      internalData.mergeFooterColMaps = new Map();
       $asTable.setMergeFooterCells(merges);
     };
 
@@ -2145,7 +2153,7 @@ export const Table = defineComponent<
             mergeColumnIndex = margeCol;
           } else {
             const colid = margeCol ? margeCol.id : null;
-            const colRest = colid ? fullColumnIdData[colid] : null;
+            const colRest = colid ? fullColumnIdData.get(colid) : null;
             if (colRest) {
               mergeColumnIndex = colRest._index;
             }
@@ -2160,8 +2168,9 @@ export const Table = defineComponent<
             if (rowspan > 1 || colspan > 1) {
               const row = footerTableData[mergeRowIndex];
               const column = visibleColumn[mergeColumnIndex];
-              let mergeItem =
-                mergeFooterMaps[`${mergeRowIndex}:${mergeColumnIndex}`];
+              let mergeItem = mergeFooterMaps.get(
+                `${mergeRowIndex}:${mergeColumnIndex}`,
+              );
               if (mergeItem) {
                 mergeItem.rowspan = rowspan;
                 mergeItem.colspan = colspan;
@@ -2178,8 +2187,10 @@ export const Table = defineComponent<
                   _rowspan: rowspan,
                   _colspan: colspan,
                 };
-                mergeFooterMaps[`${mergeRowIndex}:${mergeColumnIndex}`] =
-                  mergeItem;
+                mergeFooterMaps.set(
+                  `${mergeRowIndex}:${mergeColumnIndex}`,
+                  mergeItem,
+                );
                 mergeFooterList.push(mergeItem);
               }
             }
@@ -2206,7 +2217,7 @@ export const Table = defineComponent<
             mergeColumnIndex = margeCol;
           } else {
             const colid = margeCol ? margeCol.id : null;
-            const colRest = colid ? fullColumnIdData[colid] : null;
+            const colRest = colid ? fullColumnIdData.get(colid) : null;
             if (colRest) {
               mergeColumnIndex = colRest._index;
             }
@@ -2221,8 +2232,8 @@ export const Table = defineComponent<
             const item = rItems[0];
             if (item) {
               rest.push(item);
-              if (mergeFooterMaps[`${mergeRowIndex}:${mergeColumnIndex}`]) {
-                delete mergeFooterMaps[`${mergeRowIndex}:${mergeColumnIndex}`];
+              if (mergeFooterMaps.has(`${mergeRowIndex}:${mergeColumnIndex}`)) {
+                mergeFooterMaps.delete(`${mergeRowIndex}:${mergeColumnIndex}`);
               }
             }
           }
@@ -2401,7 +2412,7 @@ export const Table = defineComponent<
           let colNum = 1;
           eachTree(
             sortData,
-            (sObj, index, sOjs, path, pSObj) => {
+            (sObj, _index, _sOjs, _path, pSObj) => {
               sortColMaps[sObj.k] = {
                 key: sObj.k,
                 sNum: colNum++,
@@ -2414,45 +2425,48 @@ export const Table = defineComponent<
         const colKeyMaps: Record<string, AsTableDefines.ColumnInfo> = {};
         const allCols: AsTableDefines.ColumnInfo[] = [];
         const aggGroupConfs: AsTableDefines.RowGroupItem[] = [];
-        eachTree(collectColumn, (column, index, items, path, parentColumn) => {
-          const colKey = column.getKey();
-          // 支持一级
-          if (
-            !parentColumn &&
-            isCustomFixed &&
-            fixedData &&
-            fixedData[colKey] !== undefined
-          ) {
-            column.fixed = fixedData[colKey];
-          }
-          if (
-            isCustomResizable &&
-            resizableData &&
-            isNumber(resizableData[colKey])
-          ) {
-            column.resizeWidth = resizableData[colKey];
-          }
-          if (
-            isCustomVisible &&
-            visibleData &&
-            isBoolean(visibleData[colKey])
-          ) {
-            column.visible = visibleData[colKey];
-          }
-          if (
-            isCustomAggFunc &&
-            aggFuncData &&
-            aggregateConfig &&
-            aggFuncData[colKey]
-          ) {
-            column.aggFunc = aggFuncData[colKey];
-          }
-          if (isCustomAggGroup && aggGroupData && aggGroupData[colKey]) {
-            aggGroupConfs.push({ field: column.field });
-          }
-          colKeyMaps[colKey] = column;
-          allCols.push(column);
-        });
+        eachTree(
+          collectColumn,
+          (column, _index, _items, _path, parentColumn) => {
+            const colKey = column.getKey();
+            // 支持一级
+            if (
+              !parentColumn &&
+              isCustomFixed &&
+              fixedData &&
+              fixedData[colKey] !== undefined
+            ) {
+              column.fixed = fixedData[colKey];
+            }
+            if (
+              isCustomResizable &&
+              resizableData &&
+              isNumber(resizableData[colKey])
+            ) {
+              column.resizeWidth = resizableData[colKey];
+            }
+            if (
+              isCustomVisible &&
+              visibleData &&
+              isBoolean(visibleData[colKey])
+            ) {
+              column.visible = visibleData[colKey];
+            }
+            if (
+              isCustomAggFunc &&
+              aggFuncData &&
+              aggregateConfig &&
+              aggFuncData[colKey]
+            ) {
+              column.aggFunc = aggFuncData[colKey];
+            }
+            if (isCustomAggGroup && aggGroupData && aggGroupData[colKey]) {
+              aggGroupConfs.push({ field: column.field });
+            }
+            colKeyMaps[colKey] = column;
+            allCols.push(column);
+          },
+        );
         if (aggregateConfig && aggGroupConfs.length > 0) {
           const groupRest = handleGroupData(
             internalData.tableFullData,
@@ -2567,7 +2581,7 @@ export const Table = defineComponent<
       } else {
         tableFullColumn.forEach(handleFunc);
       }
-      each(fullAllDataRowIdData, (rowRest: AsTableDefines.RowCacheItem) => {
+      fullAllDataRowIdData.forEach((rowRest: AsTableDefines.RowCacheItem) => {
         rowRest.height = 0;
       });
       reactData.isAllOverflow = isAllOverflow;
@@ -2580,10 +2594,10 @@ export const Table = defineComponent<
     const cacheColumnMap = () => {
       const { treeConfig, showOverflow } = props;
       const { tableFullColumn, collectColumn } = internalData;
-      const fullColIdData: Record<string, AsTableDefines.ColumnCacheItem> =
-        (internalData.fullColumnIdData = {});
-      const fullColFieldData: Record<string, AsTableDefines.ColumnCacheItem> =
-        (internalData.fullColumnFieldData = {});
+      const fullColIdData: Map<string, AsTableDefines.ColumnCacheItem> =
+        (internalData.fullColumnIdData = new Map());
+      const fullColFieldData: Map<string, AsTableDefines.ColumnCacheItem> =
+        (internalData.fullColumnFieldData = new Map());
       const expandOpts = computeExpandOpts.value;
       const customOpts = computeCustomOpts.value;
       const columnDragOpts = computeColumnDragOpts.value;
@@ -2631,10 +2645,10 @@ export const Table = defineComponent<
         };
         if (field) {
           //  field 重复：报错并覆盖
-          if (fullColFieldData[field]) {
+          if (fullColFieldData.has(field)) {
             log.error('colRepet', ['field', field]);
           }
-          fullColFieldData[field] = rest;
+          fullColFieldData.set(field, rest);
         } else {
           // 无 field 的列（分组/type 列）不进 field 索引
           if (storage && !type) {
@@ -2698,10 +2712,10 @@ export const Table = defineComponent<
         if (isAllOverflow && column.showOverflow === false) {
           isAllOverflow = false;
         }
-        if (fullColIdData[colid]) {
+        if (fullColIdData.has(colid)) {
           log.error('colRepet', ['colId', colid]);
         }
-        fullColIdData[colid] = rest;
+        fullColIdData.set(colid, rest);
       };
 
       if (isGroup) {
@@ -2840,7 +2854,7 @@ export const Table = defineComponent<
         el.dataset.calcCol = 'Y';
         autoWidthColumnList.forEach((column) => {
           const colid = column.id;
-          const colRest = fullColumnIdData[colid];
+          const colRest = fullColumnIdData.get(colid);
           const colWidth = calcColumnAutoWidth(column, el);
           if (colRest) {
             colRest.width = Math.max(colWidth, colRest.width);
@@ -3123,7 +3137,7 @@ export const Table = defineComponent<
         el.dataset.calcRow = 'Y';
         tableData.forEach((row) => {
           const rowid = handleGetRowId(row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             const reHeight = calcCellAutoHeight(
               rowid,
@@ -3212,7 +3226,7 @@ export const Table = defineComponent<
       const hasChildField = treeOpts.hasChildField;
       const showTreeLine = computeShowTreeLine.value;
       const showTreeRootLine = computeShowTreeRootLine.value;
-      const fullMaps: Record<string, any> = {};
+      const fullMaps: Map<string, any> = new Map();
       const treeFullSize = afterTreeFullData.length;
       let rowNum = 0;
       const { handleGetRowId } = createHandleGetRowId($asTable);
@@ -3230,7 +3244,7 @@ export const Table = defineComponent<
         seq: string,
       ) {
         const rowid = handleGetRowId(row);
-        let rowRest = fullAllDataRowIdData[rowid];
+        let rowRest = fullAllDataRowIdData.get(rowid);
         const rowChilds = row[transform ? mapChildrenField : childrenField];
 
         if (rowRest) {
@@ -3257,8 +3271,8 @@ export const Table = defineComponent<
             oTop: 0,
             expandHeight: 0,
           };
-          fullAllDataRowIdData[rowid] = rowRest;
-          fullDataRowIdData[rowid] = rowRest;
+          fullAllDataRowIdData.set(rowid, rowRest);
+          fullDataRowIdData.set(rowid, rowRest);
         }
 
         // 计算当前节点的线条标记
@@ -3279,7 +3293,7 @@ export const Table = defineComponent<
         let hasLazyChilds = false;
         let isLazyLoaded = false;
         if (lazy) {
-          const rest = fullAllDataRowIdData[rowid];
+          const rest = fullAllDataRowIdData.get(rowid);
           hasLazyChilds = row[hasChildField];
           isLazyLoaded = !!rest!.treeLoaded;
         }
@@ -3311,7 +3325,7 @@ export const Table = defineComponent<
         }
 
         rowNum++;
-        fullMaps[rowid] = row;
+        fullMaps.set(rowid, row);
 
         // 递归子节点
         if (rowChilds) {
@@ -3351,7 +3365,7 @@ export const Table = defineComponent<
       if (transform) {
         afterFullData.forEach((row, index) => {
           const rowid = handleGetRowId(row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             rowRest._index = index;
           }
@@ -3364,11 +3378,11 @@ export const Table = defineComponent<
       const { afterFullData, fullDataRowIdData, fullAllDataRowIdData } =
         internalData;
       const { handleGetRowId } = createHandleGetRowId($asTable);
-      const fullMaps: any = {};
+      const fullMaps: any = new Map();
       let rowNum = 0;
       afterFullData.forEach((row, index) => {
         const rowid = handleGetRowId(row);
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(rowid);
         const seq = index + 1;
         if (rowRest) {
           rowRest.seq = seq;
@@ -3394,11 +3408,11 @@ export const Table = defineComponent<
             oTop: 0,
             expandHeight: 0,
           };
-          fullAllDataRowIdData[rowid] = rest;
-          fullDataRowIdData[rowid] = rest;
+          fullAllDataRowIdData.set(rowid, rest);
+          fullDataRowIdData.set(rowid, rest);
         }
         rowNum++;
-        fullMaps[rowid] = row;
+        fullMaps.set(rowid, row);
       });
       internalData.afterFullRowMaps = fullMaps;
     };
@@ -3441,9 +3455,9 @@ export const Table = defineComponent<
             const parentRowid = handleGetRowId(parentRow);
             if (
               !parentRow ||
-              (expandMaps[parentRowid] && treeExpandedMaps[parentRowid])
+              (expandMaps[parentRowid] && treeExpandedMaps.get(parentRowid))
             ) {
-              const rowRest = fullAllDataRowIdData[rowid];
+              const rowRest = fullAllDataRowIdData.get(rowid);
               if (rowRest) {
                 rowRest._index = fullData.length;
               }
@@ -3465,9 +3479,9 @@ export const Table = defineComponent<
             const parentRowid = handleGetRowId(parentRow);
             if (
               !parentRow ||
-              (expandMaps[parentRowid] && rowGroupExpandedMaps[parentRowid])
+              (expandMaps[parentRowid] && rowGroupExpandedMaps.has(parentRowid))
             ) {
-              const rowRest = fullAllDataRowIdData[rowid];
+              const rowRest = fullAllDataRowIdData.get(rowid);
               if (rowRest) {
                 rowRest._index = fullData.length;
               }
@@ -4244,8 +4258,9 @@ export const Table = defineComponent<
           const defSelection: any[] = [];
           checkRowKeys.forEach((rowKey: any) => {
             const rowid = encodeRowid(rowKey);
-            if (fullDataRowIdData[rowid]) {
-              defSelection.push(fullDataRowIdData[rowid].row);
+            const rowRest = fullDataRowIdData.get(rowid);
+            if (rowRest) {
+              defSelection.push(rowRest.row);
             }
           });
           handleCheckedCheckboxRow(defSelection, true, true);
@@ -4264,8 +4279,9 @@ export const Table = defineComponent<
         const { checkRowKey: rowKey, reserve } = radioOpts;
         const rowid = rowKey ? encodeRowid(rowKey) : null;
         if (rowid) {
-          if (fullDataRowIdData[rowid]) {
-            handleCheckedRadioRow(fullDataRowIdData[rowid].row, true);
+          const rowRest = fullDataRowIdData.get(rowid);
+          if (rowRest) {
+            handleCheckedRadioRow(rowRest.row, true);
           }
           if (reserve) {
             const rowkey = getRowkey($asTable);
@@ -4290,8 +4306,9 @@ export const Table = defineComponent<
           const defExpandeds: any[] = [];
           expandRowKeys.forEach((rowKey: any) => {
             const rowid = encodeRowid(rowKey);
-            if (fullDataRowIdData[rowid]) {
-              defExpandeds.push(fullDataRowIdData[rowid].row);
+            const rowRest = fullDataRowIdData.get(rowid);
+            if (rowRest) {
+              defExpandeds.push(rowRest.row);
             }
           });
           $asTable.setRowExpand(defExpandeds, true);
@@ -4367,7 +4384,7 @@ export const Table = defineComponent<
       const { handleGetRowId } = createHandleGetRowId($asTable);
       // indeterminateField 仅支持读取
       const indeterminateField = checkboxOpts.indeterminateField;
-      const selectRowMaps: Record<string, any> = {};
+      const selectRowMaps: Map<string, any> = new Map();
 
       /**
        * 绑定属性方式（有污染）
@@ -4381,7 +4398,7 @@ export const Table = defineComponent<
             checkMethod({ $table: $asTable, row })
           ) {
             if (checked) {
-              selectRowMaps[handleGetRowId(row)] = row;
+              selectRowMaps.set(handleGetRowId(row), row);
             }
             set(row, checkField, checked);
           }
@@ -4423,7 +4440,7 @@ export const Table = defineComponent<
                 }
 
                 const rowid = handleGetRowId(row);
-                selectRowMaps[rowid] = row;
+                selectRowMaps.set(rowid, row);
               },
               { children: aggregateOpts.mapChildrenField },
             );
@@ -4440,9 +4457,9 @@ export const Table = defineComponent<
                   if (
                     checkMethod({ $table: $asTable, row })
                       ? false
-                      : selectCheckboxMaps[rowid]
+                      : selectCheckboxMaps.get(rowid)
                   ) {
-                    selectRowMaps[rowid] = row;
+                    selectRowMaps.set(rowid, row);
                   }
                 },
                 { children: aggregateOpts.mapChildrenField },
@@ -4469,7 +4486,7 @@ export const Table = defineComponent<
                 }
 
                 const rowid = handleGetRowId(row);
-                selectRowMaps[rowid] = row;
+                selectRowMaps.set(rowid, row);
               },
               { children: childrenField },
             );
@@ -4486,9 +4503,9 @@ export const Table = defineComponent<
                   if (
                     checkMethod({ $table: $asTable, row })
                       ? false
-                      : selectCheckboxMaps[rowid]
+                      : selectCheckboxMaps.get(rowid)
                   ) {
-                    selectRowMaps[rowid] = row;
+                    selectRowMaps.set(rowid, row);
                   }
                 },
                 { children: childrenField },
@@ -4506,16 +4523,16 @@ export const Table = defineComponent<
               afterFullData.forEach((row) => {
                 const rowid = handleGetRowId(row);
                 if (
-                  selectCheckboxMaps[rowid] ||
+                  selectCheckboxMaps.get(rowid) ||
                   checkMethod({ $table: $asTable, row })
                 ) {
-                  selectRowMaps[rowid] = row;
+                  selectRowMaps.set(rowid, row);
                 }
               });
             } else {
               afterFullData.forEach((row) => {
                 const rowid = handleGetRowId(row);
-                selectRowMaps[rowid] = row;
+                selectRowMaps.set(rowid, row);
               });
             }
           } else {
@@ -4530,9 +4547,9 @@ export const Table = defineComponent<
                 if (
                   checkMethod({ $table: $asTable, row })
                     ? false
-                    : selectCheckboxMaps[rowid]
+                    : selectCheckboxMaps.get(rowid)
                 ) {
-                  selectRowMaps[rowid] = row;
+                  selectRowMaps.set(rowid, row);
                 }
               });
             }
@@ -4541,7 +4558,7 @@ export const Table = defineComponent<
       }
       if (reserve) {
         if (checked) {
-          each(selectRowMaps, (row, rowid) => {
+          selectRowMaps.forEach((row, rowid) => {
             checkboxReserveRowMap.set(rowid, row);
           });
         } else {
@@ -4551,7 +4568,7 @@ export const Table = defineComponent<
       treeIndeterminateRowMaps.clear();
 
       reactData.updateCheckboxFlag++;
-      internalData.selectCheckboxMaps = checkField ? {} : selectRowMaps;
+      internalData.selectCheckboxMaps = checkField ? new Map() : selectRowMaps;
 
       reactData.isAllSelected = checked;
       reactData.isIndeterminate = false;
@@ -4579,15 +4596,16 @@ export const Table = defineComponent<
       // 单选框
       if (
         selectRadioRow &&
-        !fullAllDataRowIdData[getRowid($asTable, selectRadioRow)]
+        !fullAllDataRowIdData.has(getRowid($asTable, selectRadioRow))
       ) {
         reactData.selectRadioRow = null; // 刷新单选行状态
       }
       // 还原保留选中状态
       if (radioOpts.reserve && radioReserveRow) {
         const rowid = getRowid($asTable, radioReserveRow);
-        if (fullDataRowIdData[rowid]) {
-          handleCheckedRadioRow(fullDataRowIdData[rowid].row, true);
+        const reserveRest = fullDataRowIdData.get(rowid);
+        if (reserveRest) {
+          handleCheckedRadioRow(reserveRest.row, true);
         }
       }
       // 复选框
@@ -4601,13 +4619,16 @@ export const Table = defineComponent<
           true,
         );
       }
-      if (currentRow && !fullAllDataRowIdData[getRowid($asTable, currentRow)]) {
+      if (
+        currentRow &&
+        !fullAllDataRowIdData.has(getRowid($asTable, currentRow))
+      ) {
         internalData.currentRow = null; // 刷新当前行状态
       }
       // 行展开
       internalData.rowExpandedMaps = expandColumn
         ? getRecoverRowMaps(rowExpandedMaps)
-        : {}; // 刷新行展开状态
+        : new Map(); // 刷新行展开状态
       reactData.rowExpandedFlag++;
       // 还原保留状态
       if (expandColumn && expandOpts.reserve) {
@@ -4619,7 +4640,7 @@ export const Table = defineComponent<
       // 树展开
       internalData.treeExpandedMaps = treeConfig
         ? getRecoverRowMaps(treeExpandedMaps)
-        : {}; // 刷新树展开状态
+        : new Map(); // 刷新树展开状态
       reactData.treeExpandedFlag++;
       if (treeConfig && treeOpts.reserve) {
         $asTable.setTreeExpand(
@@ -4644,7 +4665,7 @@ export const Table = defineComponent<
           const defExpandeds: any[] = [];
           expandRowKeys.forEach((rowKey) => {
             const rowid = encodeRowid(rowKey);
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(rowid);
             if (rowRest) {
               defExpandeds.push(rowRest.row);
             }
@@ -4667,7 +4688,7 @@ export const Table = defineComponent<
           const { fullAllDataRowIdData, treeExpandLazyLoadedMaps } =
             internalData;
           const rowid = getRowid($asTable, row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           treeExpandLazyLoadedMaps.add(rowid);
           reactData.updateLazyLoadFlag++;
           Promise.resolve(loadMethod({ $table: $asTable, row }))
@@ -4688,9 +4709,9 @@ export const Table = defineComponent<
                     if (
                       autoExpand &&
                       childRows.length > 0 &&
-                      !treeExpandedMaps[rowid]
+                      !treeExpandedMaps.get(rowid)
                     ) {
-                      treeExpandedMaps[rowid] = row;
+                      treeExpandedMaps.set(rowid, row);
                     }
                     reactData.treeExpandedFlag++;
                     // 如果当前节点已选中，则展开后子节点也被选中
@@ -4752,7 +4773,7 @@ export const Table = defineComponent<
           const { fullAllDataRowIdData, rowExpandLazyLoadedMaps } =
             internalData;
           const rowid = getRowid($asTable, row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           rowExpandLazyLoadedMaps.add(rowid);
           loadMethod({
             $table: $asTable,
@@ -4765,7 +4786,7 @@ export const Table = defineComponent<
               if (rowRest) {
                 rowRest.expandLoaded = true;
               }
-              rowExpandedMaps[rowid] = row;
+              rowExpandedMaps.set(rowid, row);
               reactData.rowExpandedFlag++;
             })
             .catch(() => {
@@ -5242,7 +5263,7 @@ export const Table = defineComponent<
 
               // 当前分组字段对应的列信息
               const colRest =
-                fullColumnFieldData[groupField] ||
+                fullColumnFieldData.get(groupField) ||
                 ({} as AsTableDefines.ColumnCacheItem);
 
               // 遍历所有需要聚合计算的列
@@ -5585,9 +5606,9 @@ export const Table = defineComponent<
       reactData.scrollVMLoading = false;
       reactData.treeExpandedFlag++;
       reactData.rowExpandedFlag++;
-      internalData.insertRowMaps = {};
+      internalData.insertRowMaps = new Map();
       reactData.insertRowFlag++;
-      internalData.removeRowMaps = {};
+      internalData.removeRowMaps = new Map();
       reactData.removeRowFlag++;
       const sYLoad = updateScrollYStatus(fullData);
       // 全量数据
@@ -5804,7 +5825,7 @@ export const Table = defineComponent<
         : visibleColumn.slice(0);
       tableColumn.forEach((column, $index) => {
         const colid = column.id;
-        const colRest = fullColumnIdData[colid];
+        const colRest = fullColumnIdData.get(colid);
         if (colRest) {
           colRest.$index = $index;
         }
@@ -5875,32 +5896,35 @@ export const Table = defineComponent<
         const leftGroupList: AsTableDefines.ColumnInfo[] = [];
         const centerGroupList: AsTableDefines.ColumnInfo[] = [];
         const rightGroupList: AsTableDefines.ColumnInfo[] = [];
-        eachTree(collectColumn, (column, index, items, path, parentColumn) => {
-          const isColGroup = hasChildrenList(column);
-          // 如果是分组，必须按组设置固定列，不允许给子列设置固定
-          if (parentColumn && parentColumn.fixed) {
-            column.fixed = parentColumn.fixed;
-          }
-          if (
-            parentColumn &&
-            (column.fixed || '') !== (parentColumn.fixed || '')
-          ) {
-            log.error('groupFixed');
-          }
-          if (isColGroup) {
-            column.visible = !!findTree(column.children, (subColumn) =>
-              hasChildrenList(subColumn) ? false : subColumn.visible,
-            );
-          } else if (column.visible) {
-            if (column.fixed === 'left') {
-              leftList.push(column);
-            } else if (column.fixed === 'right') {
-              rightList.push(column);
-            } else {
-              centerList.push(column);
+        eachTree(
+          collectColumn,
+          (column, _index, _items, _path, parentColumn) => {
+            const isColGroup = hasChildrenList(column);
+            // 如果是分组，必须按组设置固定列，不允许给子列设置固定
+            if (parentColumn && parentColumn.fixed) {
+              column.fixed = parentColumn.fixed;
             }
-          }
-        });
+            if (
+              parentColumn &&
+              (column.fixed || '') !== (parentColumn.fixed || '')
+            ) {
+              log.error('groupFixed');
+            }
+            if (isColGroup) {
+              column.visible = !!findTree(column.children, (subColumn) =>
+                hasChildrenList(subColumn) ? false : subColumn.visible,
+              );
+            } else if (column.visible) {
+              if (column.fixed === 'left') {
+                leftList.push(column);
+              } else if (column.fixed === 'right') {
+                rightList.push(column);
+              } else {
+                centerList.push(column);
+              }
+            }
+          },
+        );
         collectColumn.forEach((column) => {
           if (column.visible) {
             if (column.fixed === 'left') {
@@ -5965,7 +5989,7 @@ export const Table = defineComponent<
       }
       visibleColumn.forEach((column, index) => {
         const colid = column.id;
-        const colRest = fullColumnIdData[colid];
+        const colRest = fullColumnIdData.get(colid);
         if (colRest) {
           colRest._index = index;
         }
@@ -5997,9 +6021,10 @@ export const Table = defineComponent<
      */
     const initColumnHierarchy = () => {
       const { collectColumn } = internalData;
-      const fullColIdData: Record<string, AsTableDefines.ColumnCacheItem> = {};
-      const fullColFieldData: Record<string, AsTableDefines.ColumnCacheItem> =
-        {};
+      const fullColIdData: Map<string, AsTableDefines.ColumnCacheItem> =
+        new Map();
+      const fullColFieldData: Map<string, AsTableDefines.ColumnCacheItem> =
+        new Map();
       let sortIndex = 1;
       eachTree(collectColumn, (column, index, items, _, parentColumn) => {
         const { id: colid, field } = column;
@@ -6021,12 +6046,12 @@ export const Table = defineComponent<
         column.renderSortNumber = sortIndex;
         sortIndex++;
         if (field) {
-          if (fullColFieldData[field]) {
+          if (fullColFieldData.has(field)) {
             log.error('colRepet', ['field', field]);
           }
-          fullColFieldData[field] = rest;
+          fullColFieldData.set(field, rest);
         }
-        fullColIdData[colid] = rest;
+        fullColIdData.set(colid, rest);
       });
       internalData.fullColumnIdData = fullColIdData;
       internalData.fullColumnFieldData = fullColFieldData;
@@ -6189,8 +6214,8 @@ export const Table = defineComponent<
         if (matchObj) {
           matchObj.items.forEach((item) => {
             const rowid = handleGetRowId(item);
-            if (treeExpandedMaps[rowid]) {
-              delete treeExpandedMaps[rowid];
+            if (treeExpandedMaps.get(rowid)) {
+              treeExpandedMaps.delete(rowid);
             }
           });
         }
@@ -6198,8 +6223,8 @@ export const Table = defineComponent<
       if (expanded) {
         validRows.forEach((row: any) => {
           const rowid = handleGetRowId(row);
-          if (!treeExpandedMaps[rowid]) {
-            const rowRest = fullAllDataRowIdData[rowid];
+          if (!treeExpandedMaps.get(rowid)) {
+            const rowRest = fullAllDataRowIdData.get(rowid);
             if (rowRest) {
               const isLoad =
                 lazy &&
@@ -6211,7 +6236,7 @@ export const Table = defineComponent<
                 result.push(handleAsyncTreeExpandChilds(row, true));
               } else {
                 if (row[childrenField] && row[childrenField].length > 0) {
-                  treeExpandedMaps[rowid] = row;
+                  treeExpandedMaps.set(rowid, row);
                 }
               }
             }
@@ -6220,8 +6245,8 @@ export const Table = defineComponent<
       } else {
         validRows.forEach((item) => {
           const rowid = handleGetRowId(item);
-          if (treeExpandedMaps[rowid]) {
-            delete treeExpandedMaps[rowid];
+          if (treeExpandedMaps.get(rowid)) {
+            treeExpandedMaps.delete(rowid);
           }
         });
       }
@@ -6290,8 +6315,8 @@ export const Table = defineComponent<
           if (matchObj) {
             matchObj.items.forEach((item) => {
               const rowid = handleGetRowId(item);
-              if (rowGroupExpandedMaps[rowid]) {
-                delete rowGroupExpandedMaps[rowid];
+              if (rowGroupExpandedMaps.has(rowid)) {
+                rowGroupExpandedMaps.delete(rowid);
               }
             });
           }
@@ -6299,22 +6324,22 @@ export const Table = defineComponent<
         if (expanded) {
           validRows.forEach((row) => {
             const rowid = handleGetRowId(row);
-            if (!rowGroupExpandedMaps[rowid]) {
-              const rowRest = fullAllDataRowIdData[rowid];
+            if (!rowGroupExpandedMaps.has(rowid)) {
+              const rowRest = fullAllDataRowIdData.get(rowid);
               if (
                 rowRest &&
                 row[mapChildrenField] &&
                 row[mapChildrenField].length > 0
               ) {
-                rowGroupExpandedMaps[rowid] = row;
+                rowGroupExpandedMaps.set(rowid, row);
               }
             }
           });
         } else {
           validRows.forEach((item) => {
             const rowid = handleGetRowId(item);
-            if (rowGroupExpandedMaps[rowid]) {
-              delete rowGroupExpandedMaps[rowid];
+            if (rowGroupExpandedMaps.has(rowid)) {
+              rowGroupExpandedMaps.delete(rowid);
             }
           });
         }
@@ -6432,7 +6457,7 @@ export const Table = defineComponent<
         const { fullAllDataRowIdData } = internalData;
         if (row) {
           const rowid = getRowid($asTable, row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             return rowRest[prop];
           }
@@ -6445,7 +6470,7 @@ export const Table = defineComponent<
       return function (column: AsTableDefines.ColumnInfo) {
         const { fullColumnIdData } = internalData;
         if (column) {
-          const colRest = fullColumnIdData[column.id];
+          const colRest = fullColumnIdData.get(column.id);
           if (colRest) {
             return colRest[prop];
           }
@@ -6619,7 +6644,7 @@ export const Table = defineComponent<
     ) => {
       const { fullColumnIdData } = internalData;
       const column = handleFieldOrColumn($asTable, fieldOrColumn);
-      if (column && fullColumnIdData[column.id]) {
+      if (column && fullColumnIdData.has(column.id)) {
         return colToVisible(
           $asTable,
           options ? options.colAlign !== false : true,
@@ -6677,7 +6702,7 @@ export const Table = defineComponent<
       let offsetLeft = 0;
       for (const column of visibleColumn) {
         const colid = column.id;
-        const colRest = fullColumnIdData[colid];
+        const colRest = fullColumnIdData.get(colid);
         if (colRest) {
           colRest.oLeft = offsetLeft;
         }
@@ -6701,11 +6726,12 @@ export const Table = defineComponent<
       for (const row of afterFullData) {
         const rowid = handleGetRowId(row);
         const rowRest =
-          fullAllDataRowIdData[rowid] || ({} as AsTableDefines.RowCacheItem);
+          fullAllDataRowIdData.get(rowid) ||
+          ({} as AsTableDefines.RowCacheItem);
         rowRest.oTop = offsetTop;
         offsetTop += getCellRestHeight(rowRest, cellOpts, defaultRowHeight);
         // 是否展开行
-        if (expandColumn && rowExpandedMaps[rowid]) {
+        if (expandColumn && rowExpandedMaps.get(rowid)) {
           offsetTop += rowRest.expandHeight || expandOpts.height || 0;
         }
       }
@@ -6733,7 +6759,7 @@ export const Table = defineComponent<
           arrayEach(rowExpandEl.children, (reEl) => {
             const expandEl = reEl as HTMLDivElement;
             const rowid = expandEl.getAttribute('rowid') || '';
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(rowid);
             if (rowRest) {
               const expandHeight = expandEl.offsetHeight;
               const trEl = bodyScrollElem.querySelector(
@@ -6801,16 +6827,17 @@ export const Table = defineComponent<
       const handleNodeRow = (row: any, rIndex: number, rows: any[]) => {
         const rowid = handleGetRowId(row);
         const rowRest =
-          fullAllDataRowIdData[rowid] || ({} as AsTableDefines.RowCacheItem);
+          fullAllDataRowIdData.get(rowid) ||
+          ({} as AsTableDefines.RowCacheItem);
         const childList: any[] =
           row[transform ? mapChildrenField : childrenField];
         const prevRow = rows[rIndex - 1] || null;
         const nextRow = rows[rIndex + 1] || null;
-        if (childList && childList.length > 0 && treeExpandedMaps[rowid]) {
+        if (childList && childList.length > 0 && treeExpandedMaps.get(rowid)) {
           expParentList.push({ row, prevRow, nextRow });
           childList.forEach((childRow, crIndex) => {
             const childRowid = handleGetRowId(childRow);
-            if (treeExpandedMaps[childRowid]) {
+            if (treeExpandedMaps.get(childRowid)) {
               handleNodeRow(childRow, crIndex, childList);
             }
           });
@@ -6818,7 +6845,7 @@ export const Table = defineComponent<
           if (nextRow) {
             const nextRowid = handleGetRowId(nextRow);
             const nextRowRest =
-              fullAllDataRowIdData[nextRowid] ||
+              fullAllDataRowIdData.get(nextRowid) ||
               ({} as AsTableDefines.RowCacheItem);
             const currCellHeight = getCellRestHeight(
               rowRest,
@@ -6848,7 +6875,7 @@ export const Table = defineComponent<
         const rowid = handleGetRowId(row);
         const childList: any[] =
           row[transform ? mapChildrenField : childrenField];
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(rowid);
         if (rowRest) {
           const currCellHeight = getCellRestHeight(
             rowRest,
@@ -6860,12 +6887,12 @@ export const Table = defineComponent<
           childList.forEach((childRow) => {
             const childRowid = handleGetRowId(childRow);
             const childRowRest =
-              fullAllDataRowIdData[childRowid] ||
+              fullAllDataRowIdData.get(childRowid) ||
               ({} as AsTableDefines.RowCacheItem);
             const childList: any[] =
               childRow[transform ? mapChildrenField : childrenField];
             if (
-              treeExpandedMaps[childRowid] &&
+              treeExpandedMaps.get(childRowid) &&
               childList &&
               childList.length > 0
             ) {
@@ -6886,7 +6913,7 @@ export const Table = defineComponent<
           if (nextRow) {
             const nextRowid = handleGetRowId(nextRow);
             const nextRowRest =
-              fullAllDataRowIdData[nextRowid] ||
+              fullAllDataRowIdData.get(nextRowid) ||
               ({} as AsTableDefines.RowCacheItem);
             const currCellHeight = getCellRestHeight(
               rowRest,
@@ -7062,7 +7089,7 @@ export const Table = defineComponent<
           }
           const rowkey = getRowkey($asTable);
           const rowid = get(row, rowkey);
-          const oRow = sourceDataRowIdData[rowid];
+          const oRow = sourceDataRowIdData.get(String(rowid));
           if (oRow && row) {
             if (field) {
               const newValue = clone(get(record || row, field), true);
@@ -7097,7 +7124,7 @@ export const Table = defineComponent<
         const treeOpts = computeTreeOpts.value;
         const { transform, rowField, parentField, mapChildrenField } = treeOpts;
         const childrenField = treeOpts.childrenField;
-        const parentRest = fullAllDataRowIdData[getRowid($asTable, row)];
+        const parentRest = fullAllDataRowIdData.get(getRowid($asTable, row));
         const parentLevel = parentRest ? parentRest.level : 0;
         return $asTable.createData(childRecords).then((rows) => {
           if (keepSource) {
@@ -7112,12 +7139,12 @@ export const Table = defineComponent<
             }
             rows.forEach((childRow) => {
               const rowid = getRowid($asTable, childRow);
-              sourceDataRowIdData[rowid] = clone(childRow, true);
+              sourceDataRowIdData.set(rowid, clone(childRow, true));
             });
           }
           eachTree(
             rows,
-            (childRow, index, items, path, parentItem, nodes) => {
+            (childRow, index, items, _path, parentItem, nodes) => {
               const rowid = getRowid($asTable, childRow);
               const parentRow = parentItem || parentRest?.row;
               if (transform && !childRow[parentField]) {
@@ -7142,8 +7169,8 @@ export const Table = defineComponent<
                 oTop: 0,
                 expandHeight: 0,
               };
-              fullDataRowIdData[rowid] = rest;
-              fullAllDataRowIdData[rowid] = rest;
+              fullDataRowIdData.set(rowid, rest);
+              fullAllDataRowIdData.set(rowid, rest);
             },
             { children: childrenField },
           );
@@ -7199,7 +7226,7 @@ export const Table = defineComponent<
           const { fullAllDataRowIdData } = internalData;
           const rowid = tr.getAttribute('rowid');
           if (rowid) {
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(rowid);
             if (rowRest) {
               return {
                 rowid: rowRest.rowid,
@@ -7222,7 +7249,7 @@ export const Table = defineComponent<
           const { fullColumnIdData } = internalData;
           const colid = cell.getAttribute('colid');
           if (colid) {
-            const colRest = fullColumnIdData[colid];
+            const colRest = fullColumnIdData.get(colid);
             if (colRest) {
               return {
                 colid: colRest.colid,
@@ -7333,11 +7360,11 @@ export const Table = defineComponent<
         if (targetRows.length > 0) {
           targetRows.forEach((item: any) => {
             const rowid = handleGetRowId(item);
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(rowid);
             if (rowRest) {
               const row = rowRest.row;
               if (!$asTable.isInsertByRow(row)) {
-                const oRow = sourceDataRowIdData[rowid];
+                const oRow = sourceDataRowIdData.get(rowid);
                 if (oRow && row) {
                   if (field) {
                     set(row, field, clone(get(oRow, field), true));
@@ -7345,11 +7372,11 @@ export const Table = defineComponent<
                     destructuring(row, clone(oRow, true));
                   }
                   if (
-                    !fullDataRowIdData[rowid] &&
+                    !fullDataRowIdData.has(rowid) &&
                     $asTable.isRemoveByRow(row)
                   ) {
-                    if (removeRowMaps[rowid]) {
-                      delete removeRowMaps[rowid];
+                    if (removeRowMaps.has(rowid)) {
+                      removeRowMaps.delete(rowid);
                     }
                     tableFullData.unshift(row);
                     afterFullData.unshift(row);
@@ -7557,11 +7584,12 @@ export const Table = defineComponent<
           const { fullAllDataRowIdData } = internalData;
           const rowid = getRowid($asTable, row);
           const colid = column.id;
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             formatData = rowRest.formatData;
             if (!formatData) {
-              formatData = (fullAllDataRowIdData[rowid] as any).formatData = {};
+              formatData = (fullAllDataRowIdData.get(rowid) as any).formatData =
+                {};
             }
             if (rowRest && formatData[colid]) {
               const ftValue = formatData[colid].value;
@@ -7625,7 +7653,7 @@ export const Table = defineComponent<
         if (rowid) {
           const colid = column.id;
           const rowid = getRowid($asTable, row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             const formatData = rowRest.formatData;
             if (formatData) {
@@ -7670,9 +7698,10 @@ export const Table = defineComponent<
             | undefined;
           const { headerFullDataColData } = internalData;
           const colid = column.id;
-          let colRest = headerFullDataColData[colid];
+          let colRest = headerFullDataColData.get(colid);
           if (!colRest) {
-            colRest = headerFullDataColData[colid] = {};
+            colRest = {};
+            headerFullDataColData.set(colid, colRest);
           }
           const formatObj = colRest.formatObj;
           if (formatObj && formatObj.value === cellLabel) {
@@ -7720,7 +7749,7 @@ export const Table = defineComponent<
         }
         const { headerFullDataColData } = internalData;
         const colid = column.id;
-        const colRest = headerFullDataColData[colid];
+        const colRest = headerFullDataColData.get(colid);
         if (colRest) {
           colRest.formatObj = undefined;
         }
@@ -7729,8 +7758,7 @@ export const Table = defineComponent<
       clearHeaderFormatterCache(isUpdate) {
         const { tableColumn } = reactData;
         const { headerFullDataColData } = internalData;
-        each(
-          headerFullDataColData,
+        headerFullDataColData.forEach(
           (colRest: AsTableDefines.HeaderColCacheItem) => {
             if (colRest.formatObj) {
               colRest.formatObj = undefined;
@@ -7767,13 +7795,15 @@ export const Table = defineComponent<
 
           let rowRest: any = null;
           if ($rowIndex !== -1) {
-            rowRest = footerFullDataRowData[$rowIndex];
+            rowRest = footerFullDataRowData.get($rowIndex);
             if (!rowRest) {
-              rowRest = footerFullDataRowData[$rowIndex] = {};
+              rowRest = {};
+              footerFullDataRowData.set($rowIndex, rowRest);
             }
             formatData = rowRest.formatData;
             if (!formatData) {
-              formatData = footerFullDataRowData[$rowIndex]!.formatData = {};
+              formatData = {};
+              rowRest.formatData = formatData;
             }
             if (
               rowRest &&
@@ -7828,7 +7858,7 @@ export const Table = defineComponent<
         const { footerFullDataRowData } = internalData;
         const colid = column.id;
         const $rowIndex = footerTableData.indexOf(row);
-        const rowRest = footerFullDataRowData[$rowIndex];
+        const rowRest = footerFullDataRowData.get($rowIndex);
         if (rowRest) {
           const formatData = rowRest.formatData;
           if (formatData) {
@@ -7863,18 +7893,22 @@ export const Table = defineComponent<
        */
       isInsertByRow(row) {
         const rowid = getRowid($asTable, row);
-        return !!reactData.insertRowFlag && !!internalData.insertRowMaps[rowid];
+        return (
+          !!reactData.insertRowFlag && internalData.insertRowMaps.has(rowid)
+        );
       },
       isRemoveByRow(row) {
         const rowid = getRowid($asTable, row);
-        return !!reactData.removeRowFlag && !!internalData.removeRowMaps[rowid];
+        return (
+          !!reactData.removeRowFlag && internalData.removeRowMaps.has(rowid)
+        );
       },
       /**
        * 删除所有新增的临时数据
        */
       removeInsertRow() {
         const { insertRowMaps } = internalData;
-        return $asTable.remove(values(insertRowMaps));
+        return $asTable.remove(Array.from(insertRowMaps.values()));
       },
       /**
        * 只对 keep-source 开启有效，判断行数据是否发生改变
@@ -7890,13 +7924,13 @@ export const Table = defineComponent<
             isString(rowidOrRow) || isNumber(rowidOrRow)
               ? rowidOrRow
               : getRowid($asTable, rowidOrRow);
-          const rowRest = fullDataRowIdData[rowid];
+          const rowRest = fullDataRowIdData.get(String(rowid));
           // 新增的数据不需要检测
           if (!rowRest) {
             return false;
           }
           const row = rowRest.row;
-          const oRow = sourceDataRowIdData[rowid];
+          const oRow = sourceDataRowIdData.get(String(rowid));
           if (!oRow) {
             return false;
           }
@@ -7927,13 +7961,13 @@ export const Table = defineComponent<
           const { handleGetRowId } = createHandleGetRowId($asTable);
           const handleCell = (item: any) => {
             const rowid = handleGetRowId(item);
-            const rowRest = fullDataRowIdData[rowid];
+            const rowRest = fullDataRowIdData.get(rowid);
             // 新增的数据不需要检测
             if (!rowRest) {
               return;
             }
             const row = rowRest.row;
-            const oRow = sourceDataRowIdData[rowid];
+            const oRow = sourceDataRowIdData.get(rowid);
             if (!oRow) {
               return;
             }
@@ -7944,9 +7978,8 @@ export const Table = defineComponent<
                 field,
               );
               if (!result) {
-                const column = fullColumnFieldData[field]
-                  ? fullColumnFieldData[field].column
-                  : null;
+                const colRest = fullColumnFieldData.get(field);
+                const column = colRest ? colRest.column : null;
                 cellList.push({
                   row,
                   rowid,
@@ -7989,9 +8022,8 @@ export const Table = defineComponent<
        */
       getColumnById(colid) {
         const { fullColumnIdData } = internalData;
-        return colid && fullColumnIdData[colid]
-          ? fullColumnIdData[colid].column
-          : null;
+        const colRest = colid ? fullColumnIdData.get(colid) : null;
+        return colRest ? colRest.column : null;
       },
       /**
        * 根据列的字段名获取列
@@ -7999,16 +8031,17 @@ export const Table = defineComponent<
        */
       getColumnByField(field) {
         const fullColumnFieldData = internalData.fullColumnFieldData;
-        return field && fullColumnFieldData[field]
-          ? fullColumnFieldData[field].column
-          : null;
+        const colRest = field ? fullColumnFieldData.get(field) : null;
+        return colRest ? colRest.column : null;
       },
       getParentColumn(fieldOrColumn) {
         const { fullColumnIdData } = internalData;
         const column = handleFieldOrColumn($asTable, fieldOrColumn);
-        return column && column.parentId && fullColumnIdData[column.parentId]
-          ? fullColumnIdData[column.parentId]!.column
-          : null;
+        const colRest =
+          column && column.parentId
+            ? fullColumnIdData.get(column.parentId)
+            : null;
+        return colRest ? colRest.column : null;
       },
       /**
        * 获取当前表格的列
@@ -8036,7 +8069,7 @@ export const Table = defineComponent<
         );
         const dragCol = handleFieldOrColumn($asTable, fieldOrColumn);
         let prevDragCol: AsTableDefines.ColumnInfo | null = null;
-        const colRest = dragCol ? fullColumnIdData[dragCol.id] : null;
+        const colRest = dragCol ? fullColumnIdData.get(dragCol.id) : null;
         let defPos: 'left' | 'right' = 'left';
         if (isNumber(targetFieldOrColumn)) {
           if (colRest && targetFieldOrColumn) {
@@ -8056,7 +8089,7 @@ export const Table = defineComponent<
         } else {
           prevDragCol = handleFieldOrColumn($asTable, targetFieldOrColumn);
           const targetColRest = prevDragCol
-            ? fullColumnIdData[prevDragCol.id]
+            ? fullColumnIdData.get(prevDragCol.id)
             : null;
           if (
             colRest &&
@@ -8093,7 +8126,7 @@ export const Table = defineComponent<
         let prevDragRow: any = null;
         let defPos: 'bottom' | 'top' = 'top';
         const rowRest = dragRow
-          ? fullAllDataRowIdData[getRowid($asTable, dragRow)]
+          ? fullAllDataRowIdData.get(getRowid($asTable, dragRow))
           : null;
         if (isNumber(targetRowidOrRow)) {
           if (rowRest && targetRowidOrRow) {
@@ -8119,7 +8152,7 @@ export const Table = defineComponent<
         } else {
           prevDragRow = handleRowidOrRow($asTable, targetRowidOrRow);
           const targetRowRest = prevDragRow
-            ? fullAllDataRowIdData[getRowid($asTable, prevDragRow)]
+            ? fullAllDataRowIdData.get(getRowid($asTable, prevDragRow))
             : null;
           if (
             rowRest &&
@@ -8196,13 +8229,14 @@ export const Table = defineComponent<
               rowList = currTableData.filter((row) => get(row, checkField));
             }
           } else {
-            const currMaps =
-              isFull || (treeConfig && !transform)
-                ? fullDataRowIdData
-                : afterFullRowMaps;
-            each(selectCheckboxMaps, (row, rowid) => {
-              if (currMaps[rowid]) {
-                rowList.push(fullDataRowIdData[rowid]!.row);
+            selectCheckboxMaps.forEach((_row, rowid) => {
+              const rowRest = fullDataRowIdData.get(rowid);
+              const isMatch =
+                isFull || (treeConfig && !transform)
+                  ? !!rowRest
+                  : afterFullRowMaps.has(rowid);
+              if (isMatch && rowRest) {
+                rowList.push(rowRest.row);
               }
             });
           }
@@ -8224,7 +8258,7 @@ export const Table = defineComponent<
             ? rowOrRowid
             : getRowid($asTable, rowOrRowid);
           if (rowid) {
-            const rest = fullAllDataRowIdData[rowid];
+            const rest = fullAllDataRowIdData.get(rowid);
             const row = rest ? rest.row : null;
             if (row) {
               return row[transform ? mapChildrenField : childrenField] || [];
@@ -8245,7 +8279,7 @@ export const Table = defineComponent<
             ? rowOrRowid
             : getRowid($asTable, rowOrRowid);
           if (rowid) {
-            const rest = fullAllDataRowIdData[rowid];
+            const rest = fullAllDataRowIdData.get(rowid);
             if (rest) {
               return rest.level;
             }
@@ -8265,7 +8299,7 @@ export const Table = defineComponent<
             ? rowOrRowid
             : getRowid($asTable, rowOrRowid);
           if (rowid) {
-            const rest = fullAllDataRowIdData[rowid];
+            const rest = fullAllDataRowIdData.get(rowid);
             if (rest) {
               return rest.parent;
             }
@@ -8282,9 +8316,8 @@ export const Table = defineComponent<
         const rowid = eqNull(cellValue)
           ? ''
           : encodeURIComponent(cellValue || '');
-        return fullAllDataRowIdData[rowid]
-          ? fullAllDataRowIdData[rowid].row
-          : null;
+        const rowRest = fullAllDataRowIdData.get(rowid);
+        return rowRest ? rowRest.row : null;
       },
       /**
        * 根据行获取行的唯一主键
@@ -8451,7 +8484,7 @@ export const Table = defineComponent<
         let status = false;
         if (heightConf) {
           each(heightConf, (height, rowid) => {
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(rowid);
             if (rowRest) {
               const rHeight = toInteger(height);
               if (rHeight) {
@@ -8480,7 +8513,7 @@ export const Table = defineComponent<
         const rest: Record<string, number> = {};
         afterFullData.forEach((row) => {
           const rowid = handleGetRowId(row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             const resizeHeight = rowRest.resizeHeight;
             if (resizeHeight || isFull) {
@@ -8506,7 +8539,7 @@ export const Table = defineComponent<
           rows.forEach((row) => {
             const rowid =
               isString(row) || isNumber(row) ? row : handleGetRowId(row);
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(String(rowid));
             if (rowRest) {
               rowRest.resizeHeight = calcCellAutoHeight(rowid, rowRest, el);
               status = true;
@@ -8535,7 +8568,7 @@ export const Table = defineComponent<
           rows.forEach((row) => {
             const rowid =
               isString(row) || isNumber(row) ? row : handleGetRowId(row);
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(String(rowid));
             if (rowRest) {
               rowRest.resizeHeight = rHeight;
               if (!status) {
@@ -8560,7 +8593,7 @@ export const Table = defineComponent<
           isString(rowOrId) || isNumber(rowOrId)
             ? rowOrId
             : getRowid($asTable, rowOrId);
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(String(rowid));
         if (rowRest) {
           return getCellRestHeight(rowRest, cellOpts, defaultRowHeight);
         }
@@ -8675,7 +8708,7 @@ export const Table = defineComponent<
             }
 
             fullRest.push(item);
-            if (fullDataRowIdData[rowid]) {
+            if (fullDataRowIdData.has(rowid)) {
               defRest.push(item);
             }
           });
@@ -8713,7 +8746,7 @@ export const Table = defineComponent<
         const rows: any = [];
         keys.forEach((rowKey: string) => {
           const rowid = encodeRowid(rowKey);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             rows.push(rowRest.row);
           }
@@ -8729,7 +8762,8 @@ export const Table = defineComponent<
           return get(row, checkField);
         }
         return (
-          !!updateCheckboxFlag && !!selectCheckboxMaps[getRowid($asTable, row)]
+          !!updateCheckboxFlag &&
+          !!selectCheckboxMaps.get(getRowid($asTable, row))
         );
       },
       isCheckedByCheckboxRowKey(rowKey: any) {
@@ -8739,13 +8773,13 @@ export const Table = defineComponent<
         const { checkField } = checkboxOpts;
         const rowid = encodeRowid(rowKey);
         if (checkField) {
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (rowRest) {
             return get(rowRest.row, checkField);
           }
           return false;
         }
-        return !!updateCheckboxFlag && !!selectCheckboxMaps[rowid];
+        return !!updateCheckboxFlag && !!selectCheckboxMaps.get(rowid);
       },
       isIndeterminateByCheckboxRow(row) {
         const { treeIndeterminateRowMaps } = internalData;
@@ -8772,7 +8806,7 @@ export const Table = defineComponent<
         const { force } = Object.assign({ force: true }, options);
         const checked = checkField
           ? !get(row, checkField)
-          : !selectCheckboxMaps[getRowid($asTable, row)];
+          : !selectCheckboxMaps.get(getRowid($asTable, row));
         $asTable.handleBatchSelectRows([row], checked, force);
         $asTable.checkSelectionStatus();
         return nextTick();
@@ -8800,7 +8834,7 @@ export const Table = defineComponent<
         if (radioOpts.reserve && radioReserveRow) {
           const rowid = getRowid($asTable, radioReserveRow);
           if (isFull) {
-            if (!fullDataRowIdData[rowid]) {
+            if (!fullDataRowIdData.has(rowid)) {
               return radioReserveRow;
             }
           } else {
@@ -8857,7 +8891,7 @@ export const Table = defineComponent<
           checkboxReserveRowMap.forEach((oldRow: any, oldRowid: any) => {
             if (oldRow) {
               if (isFull) {
-                if (!fullDataRowIdData[oldRowid]) {
+                if (!fullDataRowIdData.has(oldRowid)) {
                   reserveSelection.push(oldRow);
                 }
               } else {
@@ -8927,7 +8961,7 @@ export const Table = defineComponent<
         treeIndeterminateRowMaps.clear();
         reactData.isAllSelected = false;
         reactData.isIndeterminate = false;
-        internalData.selectCheckboxMaps = {};
+        internalData.selectCheckboxMaps = new Map();
         reactData.updateCheckboxFlag++;
         return nextTick();
       },
@@ -8983,7 +9017,7 @@ export const Table = defineComponent<
       setRadioByRowKey(rowKey: any) {
         const { fullAllDataRowIdData } = internalData;
         const rowid = encodeRowid(rowKey);
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(rowid);
         if (rowRest) {
           return handleCheckedRadioRow(rowRest.row, true);
         }
@@ -9027,11 +9061,11 @@ export const Table = defineComponent<
         if (rowOpts.isCurrent) {
           const rowid = getRowid($asTable, currentRow);
           if (isFull) {
-            if (fullDataRowIdData[rowid]) {
+            if (fullDataRowIdData.has(rowid)) {
               return currentRow;
             }
           } else {
-            if (afterFullRowMaps[rowid]) {
+            if (afterFullRowMaps.has(rowid)) {
               return currentRow;
             }
           }
@@ -9047,11 +9081,11 @@ export const Table = defineComponent<
         if (selectRadioRow) {
           const rowid = getRowid($asTable, selectRadioRow);
           if (isFull) {
-            if (fullDataRowIdData[rowid]) {
+            if (fullDataRowIdData.has(rowid)) {
               return selectRadioRow;
             }
           } else {
-            if (afterFullRowMaps[rowid]) {
+            if (afterFullRowMaps.has(rowid)) {
               return selectRadioRow;
             }
           }
@@ -9100,15 +9134,15 @@ export const Table = defineComponent<
         if (status) {
           rows.forEach((row: any) => {
             const rowid = handleGetRowId(row);
-            if (rowid && !pendingRowMaps[rowid]) {
-              pendingRowMaps[rowid] = row;
+            if (rowid && !pendingRowMaps.get(rowid)) {
+              pendingRowMaps.set(rowid, row);
             }
           });
         } else {
           rows.forEach((row: any) => {
             const rowid = handleGetRowId(row);
-            if (rowid && pendingRowMaps[rowid]) {
-              delete pendingRowMaps[rowid];
+            if (rowid && pendingRowMaps.get(rowid)) {
+              pendingRowMaps.delete(rowid);
             }
           });
         }
@@ -9124,10 +9158,10 @@ export const Table = defineComponent<
         rows.forEach((row: any) => {
           const rowid = handleGetRowId(row);
           if (rowid) {
-            if (pendingRowMaps[rowid]) {
-              delete pendingRowMaps[rowid];
+            if (pendingRowMaps.get(rowid)) {
+              pendingRowMaps.delete(rowid);
             } else {
-              pendingRowMaps[rowid] = row;
+              pendingRowMaps.set(rowid, row);
             }
           }
         });
@@ -9137,20 +9171,20 @@ export const Table = defineComponent<
       isPendingByRow(row) {
         const { pendingRowMaps } = internalData;
         const rowid = getRowid($asTable, row);
-        return !!pendingRowMaps[rowid];
+        return !!pendingRowMaps.get(rowid);
       },
       getPendingRecords() {
         const { fullAllDataRowIdData, pendingRowMaps } = internalData;
         const insertRecords: any[] = [];
-        each(pendingRowMaps, (row, rowid) => {
-          if (fullAllDataRowIdData[rowid]) {
+        pendingRowMaps.forEach((row, rowid) => {
+          if (fullAllDataRowIdData.has(rowid)) {
             insertRecords.push(row);
           }
         });
         return insertRecords;
       },
       clearPendingRow() {
-        internalData.pendingRowMaps = {};
+        internalData.pendingRowMaps = new Map();
         reactData.pendingRowFlag++;
         return nextTick();
       },
@@ -9436,7 +9470,7 @@ export const Table = defineComponent<
        */
       isRowExpandLoaded(row) {
         const { fullAllDataRowIdData } = internalData;
-        const rowRest = fullAllDataRowIdData[getRowid($asTable, row)]!;
+        const rowRest = fullAllDataRowIdData.get(getRowid($asTable, row))!;
         return rowRest && !!rowRest.expandLoaded;
       },
       clearRowExpandLoaded(row) {
@@ -9444,7 +9478,7 @@ export const Table = defineComponent<
         const expandOpts = computeExpandOpts.value;
         const { lazy } = expandOpts;
         const rowid = getRowid($asTable, row);
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(rowid);
         if (lazy && rowRest) {
           rowRest.expandLoaded = false;
           rowExpandLazyLoadedMaps.delete(rowid);
@@ -9523,7 +9557,7 @@ export const Table = defineComponent<
           }
           if (accordion) {
             // 只能同时展开一个
-            rowExpandedMaps = {};
+            rowExpandedMaps = new Map();
             internalData.rowExpandedMaps = rowExpandedMaps;
             rows = rows.slice(-1);
           }
@@ -9544,8 +9578,8 @@ export const Table = defineComponent<
           if (expanded) {
             validRows.forEach((row) => {
               const rowid = handleGetRowId(row);
-              if (!rowExpandedMaps[rowid]) {
-                const rowRest = fullAllDataRowIdData[rowid];
+              if (!rowExpandedMaps.get(rowid)) {
+                const rowRest = fullAllDataRowIdData.get(rowid);
                 const isLoad =
                   lazy &&
                   !rowRest?.expandLoaded &&
@@ -9553,15 +9587,15 @@ export const Table = defineComponent<
                 if (isLoad) {
                   lazyRests.push(handleAsyncRowExpand(row));
                 } else {
-                  rowExpandedMaps[rowid] = row;
+                  rowExpandedMaps.set(rowid, row);
                 }
               }
             });
           } else {
             validRows.forEach((item) => {
               const rowid = handleGetRowId(item);
-              if (rowExpandedMaps[rowid]) {
-                delete rowExpandedMaps[rowid];
+              if (rowExpandedMaps.get(rowid)) {
+                rowExpandedMaps.delete(rowid);
               }
             });
           }
@@ -9588,7 +9622,7 @@ export const Table = defineComponent<
         const { rowExpandedFlag } = reactData;
         const { rowExpandedMaps } = internalData;
         const rowid = getRowid($asTable, row);
-        return !!rowExpandedFlag && !!rowExpandedMaps[rowid];
+        return !!rowExpandedFlag && !!rowExpandedMaps.get(rowid);
       },
       /**
        * 手动清空展开行状态，数据会恢复成未展开的状态
@@ -9598,7 +9632,7 @@ export const Table = defineComponent<
         const expandOpts = computeExpandOpts.value;
         const { reserve } = expandOpts;
         const expList = $asTable.getRowExpandRecords();
-        internalData.rowExpandedMaps = {};
+        internalData.rowExpandedMaps = new Map();
         if (reserve) {
           tableFullData.forEach((row) => handleRowExpandReserve(row, false));
         }
@@ -9625,7 +9659,7 @@ export const Table = defineComponent<
       },
       getRowExpandRecords() {
         const rest: any[] = [];
-        each(internalData.rowExpandedMaps, (item) => {
+        internalData.rowExpandedMaps.forEach((item) => {
           if (item) {
             rest.push(item);
           }
@@ -9669,7 +9703,7 @@ export const Table = defineComponent<
         if (aggregateConfig) {
           const { rowGroupList } = reactData;
           return rowGroupList.map(({ field }) => {
-            const colRet = fullColumnFieldData[field];
+            const colRet = fullColumnFieldData.get(field);
             if (colRet) {
               return colRet.column;
             }
@@ -9723,7 +9757,7 @@ export const Table = defineComponent<
         const { rowGroupExpandedMaps } = internalData;
         return (
           !!rowGroupExpandedFlag &&
-          !!rowGroupExpandedMaps[getRowid($asTable, row)]
+          rowGroupExpandedMaps.has(getRowid($asTable, row))
         );
       },
       setRowGroupExpand(rows, expanded) {
@@ -9770,13 +9804,13 @@ export const Table = defineComponent<
         const { tableFullGroupData } = internalData;
         const aggregateOpts = computeAggregateOpts.value;
         const { mapChildrenField } = aggregateOpts;
-        const rgExpandedMaps: Record<string, any> = {};
+        const rgExpandedMaps: Map<string, any> = new Map();
         if (expanded && mapChildrenField) {
           eachTree(
             tableFullGroupData,
             (row) => {
               if (row[mapChildrenField] && row[mapChildrenField].length > 0) {
-                rgExpandedMaps[getRowid($asTable, row)] = row;
+                rgExpandedMaps.set(getRowid($asTable, row), row);
               }
             },
             { children: mapChildrenField },
@@ -9790,7 +9824,7 @@ export const Table = defineComponent<
         return handleLazyRecalculate(true, true, true);
       },
       clearRowGroupExpand() {
-        internalData.rowGroupExpandedMaps = {};
+        internalData.rowGroupExpandedMaps = new Map();
         handleVirtualTreeToList();
         $asTable.handleTableData();
         updateAfterDataIndex();
@@ -9799,7 +9833,7 @@ export const Table = defineComponent<
       },
       getTreeExpandRecords() {
         const rest: any[] = [];
-        each(internalData.treeExpandedMaps, (item) => {
+        internalData.treeExpandedMaps.forEach((item) => {
           if (item) {
             rest.push(item);
           }
@@ -9812,7 +9846,7 @@ export const Table = defineComponent<
        */
       isTreeExpandLoaded(row) {
         const { fullAllDataRowIdData } = internalData;
-        const rowRest = fullAllDataRowIdData[getRowid($asTable, row)]!;
+        const rowRest = fullAllDataRowIdData.get(getRowid($asTable, row))!;
         return rowRest && !!rowRest.treeLoaded;
       },
       clearTreeExpandLoaded(rows: any) {
@@ -9825,19 +9859,19 @@ export const Table = defineComponent<
           }
           rows.forEach((row: any) => {
             const rowid = getRowid($asTable, row);
-            const rowRest = fullAllDataRowIdData[rowid];
+            const rowRest = fullAllDataRowIdData.get(rowid);
             if (rowRest) {
               rowRest.treeLoaded = false;
-              if (treeExpandedMaps[rowid]) {
-                delete treeExpandedMaps[rowid];
+              if (treeExpandedMaps.get(rowid)) {
+                treeExpandedMaps.delete(rowid);
               }
             }
           });
         } else {
-          each(fullAllDataRowIdData, (rowRest) => {
+          fullAllDataRowIdData.forEach((rowRest) => {
             rowRest.treeLoaded = false;
           });
-          internalData.treeExpandedMaps = {};
+          internalData.treeExpandedMaps = new Map();
         }
         if (transform) {
           handleVirtualTreeToList();
@@ -9946,7 +9980,7 @@ export const Table = defineComponent<
         const { treeExpandedFlag } = reactData;
         const { treeExpandedMaps } = internalData;
         return (
-          !!treeExpandedFlag && !!treeExpandedMaps[getRowid($asTable, row)]
+          !!treeExpandedFlag && !!treeExpandedMaps.get(getRowid($asTable, row))
         );
       },
       /**
@@ -9958,7 +9992,7 @@ export const Table = defineComponent<
         const childrenField = treeOpts.childrenField;
         const { transform, reserve } = treeOpts;
         const expList = $asTable.getTreeExpandRecords();
-        internalData.treeExpandedMaps = {};
+        internalData.treeExpandedMaps = new Map();
         if (reserve) {
           eachTree(
             tableFullTreeData,
@@ -10083,7 +10117,9 @@ export const Table = defineComponent<
         let row: any;
         if (isString(rowOrRowid) || isNumber(rowOrRowid)) {
           const rowid = rowOrRowid;
-          const rowRest = rowid ? fullAllDataRowIdData[rowid] : null;
+          const rowRest = rowid
+            ? fullAllDataRowIdData.get(String(rowid))
+            : null;
           if (rowRest) {
             row = rowRest.row;
           }
@@ -10310,10 +10346,10 @@ export const Table = defineComponent<
        */
       clearMergeCells() {
         internalData.mergeBodyList = [];
-        internalData.mergeBodyMaps = {};
-        internalData.mergeBodyCellMaps = {};
-        internalData.mergeBodyRowMaps = {};
-        internalData.mergeBodyColMaps = {};
+        internalData.mergeBodyMaps = new Map();
+        internalData.mergeBodyCellMaps = new Map();
+        internalData.mergeBodyRowMaps = new Map();
+        internalData.mergeBodyColMaps = new Map();
         reactData.mergeBodyFlag++;
         return nextTick().then(() => {
           return updateStyle();
@@ -10349,10 +10385,10 @@ export const Table = defineComponent<
        */
       clearMergeHeaderCells() {
         internalData.mergeHeaderList = [];
-        internalData.mergeHeaderMaps = {};
-        internalData.mergeHeaderCellMaps = {};
-        internalData.mergeHeaderRowMaps = {};
-        internalData.mergeBodyColMaps = {};
+        internalData.mergeHeaderMaps = new Map();
+        internalData.mergeHeaderCellMaps = new Map();
+        internalData.mergeHeaderRowMaps = new Map();
+        internalData.mergeHeaderColMaps = new Map();
         reactData.mergeHeadFlag++;
         return nextTick().then(() => {
           return updateStyle();
@@ -10405,10 +10441,10 @@ export const Table = defineComponent<
        */
       clearMergeFooterCells() {
         internalData.mergeFooterList = [];
-        internalData.mergeFooterMaps = {};
-        internalData.mergeFooterCellMaps = {};
-        internalData.mergeFooterRowMaps = {};
-        internalData.mergeFooterColMaps = {};
+        internalData.mergeFooterMaps = new Map();
+        internalData.mergeFooterCellMaps = new Map();
+        internalData.mergeFooterRowMaps = new Map();
+        internalData.mergeFooterColMaps = new Map();
         reactData.mergeFootFlag++;
         return nextTick().then(() => {
           return updateStyle();
@@ -10567,80 +10603,83 @@ export const Table = defineComponent<
         let hasVisible = 0;
         let hasAggFunc = 0;
         const sortMaps: Record<string, AsTableDefines.CustomSortStoreObj> = {};
-        eachTree(collectColumn, (column, index, items, path, parentColumn) => {
-          const colKey = column.getKey();
-          if (!colKey) {
-            log.error('reqProp', [
-              `${column.getTitle() || column.type || ''} -> column.field=?`,
-            ]);
-            return;
-          }
-          if (parentColumn) {
-            if (isCustomSort) {
-              const pColKey = parentColumn.getKey();
-              const psObj = sortMaps[pColKey];
-              hasSort = 1;
-              if (psObj) {
+        eachTree(
+          collectColumn,
+          (column, _index, _items, _path, parentColumn) => {
+            const colKey = column.getKey();
+            if (!colKey) {
+              log.error('reqProp', [
+                `${column.getTitle() || column.type || ''} -> column.field=?`,
+              ]);
+              return;
+            }
+            if (parentColumn) {
+              if (isCustomSort) {
+                const pColKey = parentColumn.getKey();
+                const psObj = sortMaps[pColKey];
+                hasSort = 1;
+                if (psObj) {
+                  const sObj = { k: colKey };
+                  sortMaps[colKey] = sObj;
+                  if (!psObj.c) {
+                    psObj.c = [];
+                  }
+                  psObj.c.push(sObj);
+                }
+              }
+            } else {
+              if (isCustomSort) {
+                hasSort = 1;
                 const sObj = { k: colKey };
                 sortMaps[colKey] = sObj;
-                if (!psObj.c) {
-                  psObj.c = [];
-                }
-                psObj.c.push(sObj);
+                sortData.push(sObj);
+              }
+              // 只支持一级
+              if (
+                isCustomFixed &&
+                (column.fixed || '') !== (column.defaultFixed || '')
+              ) {
+                hasFixed = 1;
+                fixedData[colKey] = column.fixed;
               }
             }
-          } else {
-            if (isCustomSort) {
-              hasSort = 1;
-              const sObj = { k: colKey };
-              sortMaps[colKey] = sObj;
-              sortData.push(sObj);
+            if (isCustomAlign && column.align) {
+              hasAlign = 1;
+              alignData[colKey] = column.align;
             }
-            // 只支持一级
+            if (isCustomHeaderAlign && column.headerAlign) {
+              hasHeaderAlign = 1;
+              headerAlignData[colKey] = column.headerAlign;
+            }
+            if (isCustomFooterAlign && column.footerAlign) {
+              hasFooterAlign = 1;
+              footerAlignData[colKey] = column.footerAlign;
+            }
+            if (isCustomResizable && column.resizeWidth) {
+              hasResizable = 1;
+              resizableData[colKey] = column.renderWidth;
+            }
             if (
-              isCustomFixed &&
-              (column.fixed || '') !== (column.defaultFixed || '')
+              isCustomVisible &&
+              (!checkMethod || checkMethod({ $table: $asTable, column }))
             ) {
-              hasFixed = 1;
-              fixedData[colKey] = column.fixed;
+              if (!column.visible && column.defaultVisible) {
+                hasVisible = 1;
+                visibleData[colKey] = false;
+              } else if (column.visible && !column.defaultVisible) {
+                hasVisible = 1;
+                visibleData[colKey] = true;
+              }
             }
-          }
-          if (isCustomAlign && column.align) {
-            hasAlign = 1;
-            alignData[colKey] = column.align;
-          }
-          if (isCustomHeaderAlign && column.headerAlign) {
-            hasHeaderAlign = 1;
-            headerAlignData[colKey] = column.headerAlign;
-          }
-          if (isCustomFooterAlign && column.footerAlign) {
-            hasFooterAlign = 1;
-            footerAlignData[colKey] = column.footerAlign;
-          }
-          if (isCustomResizable && column.resizeWidth) {
-            hasResizable = 1;
-            resizableData[colKey] = column.renderWidth;
-          }
-          if (
-            isCustomVisible &&
-            (!checkMethod || checkMethod({ $table: $asTable, column }))
-          ) {
-            if (!column.visible && column.defaultVisible) {
-              hasVisible = 1;
-              visibleData[colKey] = false;
-            } else if (column.visible && !column.defaultVisible) {
-              hasVisible = 1;
-              visibleData[colKey] = true;
+            if (
+              isCustomAggFunc &&
+              (column.aggFunc || '') !== (column.defaultAggFunc || '')
+            ) {
+              hasAggFunc = 1;
+              aggFuncData[colKey] = column.aggFunc;
             }
-          }
-          if (
-            isCustomAggFunc &&
-            (column.aggFunc || '') !== (column.defaultAggFunc || '')
-          ) {
-            hasAggFunc = 1;
-            aggFuncData[colKey] = column.aggFunc;
-          }
-        });
+          },
+        );
         if (hasAlign) {
           storeData.alignData = alignData;
         }
@@ -10664,7 +10703,7 @@ export const Table = defineComponent<
         }
         if (isCustomAggGroup && isRowGroupStatus) {
           rowGroupList.forEach((aggConf) => {
-            const colRest = fullColumnFieldData[aggConf.field];
+            const colRest = fullColumnFieldData.get(aggConf.field);
             if (colRest) {
               aggGroupData[colRest.column.getKey()] = true;
             }
@@ -12064,7 +12103,7 @@ export const Table = defineComponent<
      * @param {Row} row 行对象
      */
     const handleTooltip = (
-      evnt: MouseEvent,
+      _evnt: MouseEvent,
       tipOpts:
         | AsTablePropTypes.FooterTooltipConfig
         | AsTablePropTypes.HeaderTooltipConfig
@@ -12178,8 +12217,8 @@ export const Table = defineComponent<
           top: bodyScrollElem ? bodyScrollElem.scrollTop : 0,
           left: bodyScrollElem ? bodyScrollElem.scrollLeft : 0,
         },
-        insertData: clone(values(insertRowMaps), true),
-        removeData: clone(values(removeRowMaps), true),
+        insertData: clone(Array.from(insertRowMaps.values()), true),
+        removeData: clone(Array.from(removeRowMaps.values()), true),
         visibleData: clone(afterFullData, true),
         visibleTreeData: [],
         visibleColumn: [],
@@ -12212,33 +12251,33 @@ export const Table = defineComponent<
         removeData,
       } = stackObj;
 
-      const iRowMaps: Record<string, any> = {};
+      const iRowMaps: Map<string, any> = new Map();
       insertData.forEach((item) => {
         const rowid = getRowid($asTable, item);
-        const rest = fullAllDataRowIdData[rowid];
+        const rest = fullAllDataRowIdData.get(rowid);
         let row = item;
         if (rest) {
           row = rest.row;
           Object.assign(row, item);
         }
-        iRowMaps[rowid] = row;
+        iRowMaps.set(rowid, row);
       });
 
-      const rRowMaps: Record<string, any> = {};
+      const rRowMaps: Map<string, any> = new Map();
       removeData.forEach((item) => {
         const rowid = getRowid($asTable, item);
-        const rest = fullAllDataRowIdData[rowid];
+        const rest = fullAllDataRowIdData.get(rowid);
         let row = item;
         if (rest) {
           row = rest.row;
           Object.assign(row, item);
         }
-        rRowMaps[rowid] = row;
+        rRowMaps.set(rowid, row);
       });
 
       const afterFullList = visibleData.map((item) => {
         const rowid = getRowid($asTable, item);
-        const rest = fullAllDataRowIdData[rowid];
+        const rest = fullAllDataRowIdData.get(rowid);
         let row = item;
         if (rest) {
           row = rest.row;
@@ -12278,12 +12317,10 @@ export const Table = defineComponent<
           selectColid = selectActiveInfo.colid;
         }
         if (selectRowid && selectColid && mouseOpts.selected) {
-          const editRow = fullAllDataRowIdData[selectRowid]
-            ? fullAllDataRowIdData[selectRowid]!.row
-            : null;
-          const editColumn = fullColumnIdData[selectColid]
-            ? fullColumnIdData[selectColid]!.column
-            : null;
+          const rowRest = fullAllDataRowIdData.get(selectRowid);
+          const colRest = fullColumnIdData.get(selectColid);
+          const editRow = rowRest ? rowRest.row : null;
+          const editColumn = colRest ? colRest.column : null;
           if (editRow && editColumn) {
             const params = {
               row: editRow,
@@ -12452,25 +12489,25 @@ export const Table = defineComponent<
           // 如果为虚拟树，将树结构拍平
           fullList = handleVirtualTreeToList();
           //  更新数据后清除合并缓存，涉及分组、筛选、排序等
-          internalData.mergeHeaderRowMaps = {};
-          internalData.mergeHeaderColMaps = {};
-          internalData.mergeBodyRowMaps = {};
-          internalData.mergeBodyColMaps = {};
-          internalData.mergeFooterRowMaps = {};
-          internalData.mergeFooterColMaps = {};
+          internalData.mergeHeaderRowMaps = new Map();
+          internalData.mergeHeaderColMaps = new Map();
+          internalData.mergeBodyRowMaps = new Map();
+          internalData.mergeBodyColMaps = new Map();
+          internalData.mergeFooterRowMaps = new Map();
+          internalData.mergeFooterColMaps = new Map();
         }
         const tableData = scrollYLoad
           ? fullList.slice(scrollYStore.startIndex, scrollYStore.endIndex)
           : fullList.slice(0);
         reactData.tableData = tableData;
-        const visibleDataRowIdMaps: Record<string, any> = {};
+        const visibleDataRowIdMaps: Map<string, any> = new Map();
         tableData.forEach((row, $index) => {
           const rowid = getRowid($asTable, row);
-          const rest = fullDataRowIdData[rowid];
+          const rest = fullDataRowIdData.get(rowid);
           if (rest) {
             rest.$index = $index;
           }
-          visibleDataRowIdMaps[rowid] = row;
+          visibleDataRowIdMaps.set(rowid, row);
         });
         internalData.visibleDataRowIdData = visibleDataRowIdMaps;
         // TODO if ($xeGanttView && $xeGanttView.updateViewData) {
@@ -12494,12 +12531,10 @@ export const Table = defineComponent<
           rowExpandedMaps,
           selectCheckboxMaps,
         } = internalData;
-        const fullAllDataRowIdMaps: Record<
-          string,
-          AsTableDefines.RowCacheItem
-        > = isReset ? {} : { ...fullAllDataRowIdData }; // 存在已删除数据
-        const fullDataRowIdMaps: Record<string, AsTableDefines.RowCacheItem> =
-          {};
+        const fullAllDataRowIdMaps: Map<string, AsTableDefines.RowCacheItem> =
+          isReset ? new Map() : new Map(fullAllDataRowIdData); // 存在已删除数据
+        const fullDataRowIdMaps: Map<string, AsTableDefines.RowCacheItem> =
+          new Map();
 
         const idMaps: Record<string, boolean> = {};
         const { handleUpdateRowId } = createHandleUpdateRowId($asTable);
@@ -12514,7 +12549,7 @@ export const Table = defineComponent<
           level: number,
           seq: number | string,
         ) => {
-          let rowRest = fullAllDataRowIdMaps[rowid];
+          let rowRest = fullAllDataRowIdMaps.get(rowid);
           if (idMaps[rowid]) {
             log.error('repeatKey', [currKeyField, rowid]);
           }
@@ -12553,16 +12588,16 @@ export const Table = defineComponent<
           rowRest.treeIndex = index;
 
           // 更新缓存
-          if (selectCheckboxMaps[rowid]) {
-            selectCheckboxMaps[rowid] = row;
+          if (selectCheckboxMaps.get(rowid)) {
+            selectCheckboxMaps.set(rowid, row);
           }
-          if (rowExpandedMaps[rowid]) {
-            rowExpandedMaps[rowid] = row;
+          if (rowExpandedMaps.get(rowid)) {
+            rowExpandedMaps.set(rowid, row);
           }
 
           idMaps[rowid] = true;
-          fullDataRowIdMaps[rowid] = rowRest;
-          fullAllDataRowIdMaps[rowid] = rowRest;
+          fullDataRowIdMaps.set(rowid, rowRest);
+          fullAllDataRowIdMaps.set(rowid, rowRest);
         };
 
         if (treeConfig) {
@@ -12579,10 +12614,10 @@ export const Table = defineComponent<
                   row[childrenField] = null;
                 }
                 if (
-                  treeExpandedMaps[rowid] &&
+                  treeExpandedMaps.get(rowid) &&
                   (!row[childrenField] || row[childrenField].length === 0)
                 ) {
-                  delete treeExpandedMaps[rowid];
+                  treeExpandedMaps.delete(rowid);
                 }
               }
               handleRowCache(
@@ -12643,10 +12678,10 @@ export const Table = defineComponent<
         const treeOpts = computeTreeOpts.value;
         const sourceData = clone(fullData, true);
         const { handleUpdateRowId } = createHandleUpdateRowId($asTable);
-        const sourceRowIdData: Record<string, any> = {};
+        const sourceRowIdData: Map<string, any> = new Map();
         const handleSourceRow = (row: any) => {
           const rowid = handleUpdateRowId(row);
-          sourceRowIdData[rowid] = row;
+          sourceRowIdData.set(rowid, row);
         };
         // 源数据缓存
         if (treeConfig) {
@@ -12932,7 +12967,7 @@ export const Table = defineComponent<
             });
           }
           const colid = resizeColumn.id;
-          const colRest = fullColumnIdData[colid];
+          const colRest = fullColumnIdData.get(colid);
           const dragBtnElem = evnt.target as HTMLDivElement;
           const cell = dragBtnElem.parentNode as HTMLTableCellElement;
           const cellParams = Object.assign(params, {
@@ -13002,7 +13037,7 @@ export const Table = defineComponent<
           return;
         }
         const rowid = getRowid($asTable, row);
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(rowid);
         if (!rowRest) {
           return;
         }
@@ -13116,7 +13151,7 @@ export const Table = defineComponent<
           const { actived } = editStore;
           const { row } = params;
           const rowid = getRowid($asTable, row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           if (!rowRest) {
             return;
           }
@@ -13377,7 +13412,7 @@ export const Table = defineComponent<
                     const childRowid = handleGetRowId(item);
                     const isSelect = checkField
                       ? get(item, checkField)
-                      : selectCheckboxMaps[childRowid];
+                      : selectCheckboxMaps.get(childRowid);
                     if (checkMethod({ $table: $asTable, row: item })) {
                       if (isSelect) {
                         sLen++;
@@ -13397,7 +13432,7 @@ export const Table = defineComponent<
                     const childRowid = handleGetRowId(item);
                     const isSelect = checkField
                       ? get(item, checkField)
-                      : selectCheckboxMaps[childRowid];
+                      : selectCheckboxMaps.get(childRowid);
                     if (isSelect) {
                       sLen++;
                     } else if (treeIndeterminateRowMaps.has(childRowid)) {
@@ -13416,7 +13451,7 @@ export const Table = defineComponent<
                 if (sLen > 0 && sLen >= vLen) {
                   isSelected = true;
                   // eslint-disable-next-line unicorn/no-duplicate-if-branches
-                } else if (selectCheckboxMaps[rowid]) {
+                } else if (selectCheckboxMaps.get(rowid)) {
                   isSelected = true;
                 } else {
                   isSelected = false;
@@ -13424,7 +13459,7 @@ export const Table = defineComponent<
               }
             } else {
               // 如果无子项
-              isSelected = selectCheckboxMaps[rowid];
+              isSelected = selectCheckboxMaps.get(rowid);
             }
             const halfSelect = !isSelected && (sLen > 0 || hLen > 0);
 
@@ -13436,12 +13471,12 @@ export const Table = defineComponent<
             }
             if (isSelected) {
               if (!checkField) {
-                selectCheckboxMaps[rowid] = row;
+                selectCheckboxMaps.set(rowid, row);
               }
               treeIndeterminateRowMaps.delete(rowid);
             } else {
-              if (!checkField && selectCheckboxMaps[rowid]) {
-                delete selectCheckboxMaps[rowid];
+              if (!checkField && selectCheckboxMaps.get(rowid)) {
+                selectCheckboxMaps.delete(rowid);
               }
               if (halfSelect) {
                 treeIndeterminateRowMaps.set(rowid, row);
@@ -13487,7 +13522,7 @@ export const Table = defineComponent<
                 const childRowid = handleGetRowId(row);
                 const selected = checkField
                   ? get(row, checkField)
-                  : selectCheckboxMaps[childRowid];
+                  : selectCheckboxMaps.get(childRowid);
                 if (isRowGroupStatus && $asTable.isAggregateRecord(row)) {
                   const childList: any[] = row[mapChildrenField || ''];
                   if (selected) {
@@ -13523,7 +13558,7 @@ export const Table = defineComponent<
                 const childRowid = handleGetRowId(row);
                 const selected = checkField
                   ? get(row, checkField)
-                  : selectCheckboxMaps[childRowid];
+                  : selectCheckboxMaps.get(childRowid);
                 if (selected) {
                   sLen++;
                 } else if (treeIndeterminateRowMaps.has(childRowid)) {
@@ -13545,7 +13580,7 @@ export const Table = defineComponent<
 
         // 如果复选框启用保留记录，当保留数据存在时显示半选
         if (!isSelected && !halfSelect && showReserveStatus) {
-          halfSelect = !isEmpty(checkboxReserveRowMap);
+          halfSelect = checkboxReserveRowMap.size > 0;
         }
 
         reactData.isAllSelected = isSelected;
@@ -13633,10 +13668,10 @@ export const Table = defineComponent<
                   checkMethod({ $table: $asTable, row })
                 ) {
                   if (checked) {
-                    selectCheckboxMaps[rowid] = row;
+                    selectCheckboxMaps.set(rowid, row);
                   } else {
-                    if (selectCheckboxMaps[rowid]) {
-                      delete selectCheckboxMaps[rowid];
+                    if (selectCheckboxMaps.get(rowid)) {
+                      selectCheckboxMaps.delete(rowid);
                     }
                   }
                   handleCheckboxReserveRow(row, checked);
@@ -13658,10 +13693,10 @@ export const Table = defineComponent<
                   checkMethod({ $table: $asTable, row })
                 ) {
                   if (checked) {
-                    selectCheckboxMaps[rowid] = row;
+                    selectCheckboxMaps.set(rowid, row);
                   } else {
-                    if (selectCheckboxMaps[rowid]) {
-                      delete selectCheckboxMaps[rowid];
+                    if (selectCheckboxMaps.get(rowid)) {
+                      selectCheckboxMaps.delete(rowid);
                     }
                   }
                   handleCheckboxReserveRow(row, checked);
@@ -13683,12 +13718,12 @@ export const Table = defineComponent<
             checkMethod({ $table: $asTable, row })
           ) {
             if (checked) {
-              if (!selectCheckboxMaps[rowid]) {
-                selectCheckboxMaps[rowid] = row;
+              if (!selectCheckboxMaps.get(rowid)) {
+                selectCheckboxMaps.set(rowid, row);
               }
             } else {
-              if (selectCheckboxMaps[rowid]) {
-                delete selectCheckboxMaps[rowid];
+              if (selectCheckboxMaps.get(rowid)) {
+                selectCheckboxMaps.delete(rowid);
               }
             }
             handleCheckboxReserveRow(row, checked);
@@ -14215,7 +14250,7 @@ export const Table = defineComponent<
         let checked = false;
         checked = checkField
           ? !get(row, checkField)
-          : !selectCheckboxMaps[getRowid($asTable, row)];
+          : !selectCheckboxMaps.get(getRowid($asTable, row));
         if (evnt) {
           $asTable.triggerCheckRowEvent(evnt, params, checked);
         } else {
@@ -14248,7 +14283,7 @@ export const Table = defineComponent<
           let currSeq = -1;
           let currRow: any = null;
           const currRowid = handleGetRowId(row);
-          const rowRest = fullAllDataRowIdData[currRowid];
+          const rowRest = fullAllDataRowIdData.get(currRowid);
           if (rowRest) {
             currRow = rowRest.row;
             currSeq = rowRest._seq;
@@ -14262,10 +14297,10 @@ export const Table = defineComponent<
             let lastRow: any = null;
             let lastRowid = '';
             // 根据序号取出范围最小/最大的行
-            const selectMaps: Record<string, any> = {};
+            const selectMaps: Map<string, any> = new Map();
             checkboxRecords.forEach((item) => {
               const rowid = handleGetRowId(item);
-              const rowRest = fullAllDataRowIdData[rowid];
+              const rowRest = fullAllDataRowIdData.get(rowid);
               if (rowRest) {
                 if (!firstRow || firstSeq > rowRest._seq) {
                   firstRowid = rowRest.rowid;
@@ -14278,7 +14313,7 @@ export const Table = defineComponent<
                   lastSeq = rowRest._seq;
                 }
               }
-              selectMaps[rowid] = item;
+              selectMaps.set(rowid, item);
             });
             // 如果已选只有一条并选择当前则跳过
             if (
@@ -14306,7 +14341,7 @@ export const Table = defineComponent<
                   rowid: string,
                   isLast: 0 | 1,
                 ): string => {
-                  const rowRest = fullAllDataRowIdData[rowid];
+                  const rowRest = fullAllDataRowIdData.get(rowid);
                   if (rowRest) {
                     const item = rowRest.row;
                     const childList = item[iteratorChildField];
@@ -14324,12 +14359,12 @@ export const Table = defineComponent<
                 };
 
                 const handleGetSelectParentRowid = (rowid: string): string => {
-                  const rowRest = fullAllDataRowIdData[rowid];
+                  const rowRest = fullAllDataRowIdData.get(rowid);
                   if (rowRest) {
                     const parentItem = rowRest.parent;
                     if (parentItem) {
                       const parentRowid = handleGetRowId(parentItem);
-                      if (selectMaps[parentRowid]) {
+                      if (selectMaps.get(parentRowid)) {
                         return handleGetSelectParentRowid(parentRowid);
                       }
                     }
@@ -14342,7 +14377,7 @@ export const Table = defineComponent<
                 ): AsTableDefines.RowCacheItem | null => {
                   const rowid = handleGetRowId(row);
                   if (rowid) {
-                    const rest = fullAllDataRowIdData[rowid];
+                    const rest = fullAllDataRowIdData.get(rowid);
                     if (rest) {
                       return rest.parent ? handleGetRootRow(rest.parent) : rest;
                     }
@@ -14379,7 +14414,7 @@ export const Table = defineComponent<
                 };
                 if (treeConfig) {
                   const matchStartRowRest =
-                    fullAllDataRowIdData[matchStartRowid];
+                    fullAllDataRowIdData.get(matchStartRowid);
                   const firstRootRowRest = matchStartRowRest
                     ? handleGetRootRow(matchStartRowRest.row)
                     : null;
@@ -14635,7 +14670,7 @@ export const Table = defineComponent<
         }
         evnt.stopPropagation();
         const rowid = getRowid($asTable, row);
-        const expanded = !rowGroupExpandedMaps[rowid];
+        const expanded = !rowGroupExpandedMaps.has(rowid);
         const columnIndex = $asTable.getColumnIndex(column);
         const $columnIndex = $asTable.getVMColumnIndex(column);
         $asTable.setRowGroupExpand(row, expanded);
@@ -14897,7 +14932,7 @@ export const Table = defineComponent<
       },
       handleRowDragSwapEvent(
         evnt,
-        isSyncRow,
+        _isSyncRow,
         dragRow,
         prevDragRow,
         prevDragPos,
@@ -14944,7 +14979,7 @@ export const Table = defineComponent<
 
           const dragRowid = getRowid($asTable, dragRow);
           const dragRowRest =
-            fullAllDataRowIdData[dragRowid] ||
+            fullAllDataRowIdData.get(dragRowid) ||
             ({} as AsTableDefines.RowCacheItem);
           const _dragRowIndex = dragRowRest._index;
           let dragRowHeight = 0;
@@ -14967,7 +15002,7 @@ export const Table = defineComponent<
           let nafIndex = -1;
           const oldRest = dragRowRest;
           const newRowid = getRowid($asTable, prevDragRow);
-          const newRest = fullAllDataRowIdData[newRowid];
+          const newRest = fullAllDataRowIdData.get(newRowid);
           const oldAllMaps: Record<string, any> = {};
           let isSelfToChildStatus = false;
 
@@ -15152,11 +15187,12 @@ export const Table = defineComponent<
                   if (animation) {
                     const { tableData } = reactData;
                     const { fullAllDataRowIdData } = internalData;
-                    const dragRowRest = fullAllDataRowIdData[dragRowid]!;
+                    const dragRowRest = fullAllDataRowIdData.get(dragRowid)!;
                     const _newRowIndex = dragRowRest._index;
                     const firstRow = tableData[0];
-                    const firstRowRest =
-                      fullAllDataRowIdData[getRowid($asTable, firstRow)];
+                    const firstRowRest = fullAllDataRowIdData.get(
+                      getRowid($asTable, firstRow),
+                    );
                     let wrapperEl = el;
 
                     // TODO if ($xeGantt && $xeGanttView) {
@@ -15286,7 +15322,7 @@ export const Table = defineComponent<
           const { row: dragRow } = crossTableDragRowInfo;
           if (dragRow) {
             const dragRowid = getRowid($asTable, dragRow);
-            const dragRowRest = fullAllDataRowIdData[dragRowid];
+            const dragRowRest = fullAllDataRowIdData.get(dragRowid);
             let dragRowHeight = 0;
             let rsIndex = -1;
             if (dragRowRest) {
@@ -15493,7 +15529,7 @@ export const Table = defineComponent<
                 const { tableData } = reactData;
                 const { fullAllDataRowIdData } = internalData;
                 const oldRowid = getRowid($asTable, dragRow);
-                const oldRowRest = fullAllDataRowIdData[oldRowid];
+                const oldRowRest = fullAllDataRowIdData.get(oldRowid);
                 let dragRowHeight = 0;
                 let rsIndex = -1;
                 if (oldRowRest) {
@@ -15576,7 +15612,7 @@ export const Table = defineComponent<
         if (treeConfig && prevDragToChild) {
           // 懒加载
           const prevRowid = getRowid($asTable, prevDragRow);
-          const rowRest = fullAllDataRowIdData[prevRowid];
+          const rowRest = fullAllDataRowIdData.get(prevRowid);
           if (!rowRest) {
             handleRowDragEndClearStatus();
             return;
@@ -15690,7 +15726,7 @@ export const Table = defineComponent<
         const isControlKey = hasControlKey(evnt);
         const trEl = evnt.currentTarget as HTMLElement;
         const rowid = trEl.getAttribute('rowid') || '';
-        const rowRest = fullAllDataRowIdData[rowid];
+        const rowRest = fullAllDataRowIdData.get(rowid);
         if (rowRest) {
           evnt.preventDefault();
           const row = rowRest.row;
@@ -15880,7 +15916,7 @@ export const Table = defineComponent<
             dragTargetColumn = dragColumn;
           }
           const dragColRest =
-            fullColumnIdData[dragTargetColumn!.id] ||
+            fullColumnIdData.get(dragTargetColumn!.id) ||
             ({} as AsTableDefines.ColumnCacheItem);
           const _dragColIndex = dragColRest._index;
 
@@ -16027,7 +16063,7 @@ export const Table = defineComponent<
 
               eachTree(
                 collectColumn,
-                (column, index, items, path, parentColumn) => {
+                (column, index, _items, _path, parentColumn) => {
                   if (parentColumn) {
                     return;
                   }
@@ -16102,7 +16138,7 @@ export const Table = defineComponent<
                           !!dragNewColumn && column.id === dragNewColumn.id,
                       );
                       const firstCol = tableColumn[0]!;
-                      const firstColRest = fullColumnIdData[firstCol.id];
+                      const firstColRest = fullColumnIdData.get(firstCol.id);
 
                       if (firstColRest) {
                         const _firstColIndex = firstColRest._index;
@@ -17011,7 +17047,7 @@ export const Table = defineComponent<
           const firstColumn = visibleColumn[scrollXStore.startIndex];
           if (firstColumn) {
             const colRest =
-              fullColumnIdData[firstColumn.id] ||
+              fullColumnIdData.get(firstColumn.id) ||
               ({} as AsTableDefines.ColumnCacheItem);
             xSpaceLeft = colRest.oLeft;
           }
@@ -17130,14 +17166,14 @@ export const Table = defineComponent<
             if (firstRow) {
               let rowid = getRowid($asTable, firstRow);
               let rowRest =
-                fullAllDataRowIdData[rowid] ||
+                fullAllDataRowIdData.get(rowid) ||
                 ({} as AsTableDefines.RowCacheItem);
               ySpaceTop = rowRest.oTop || 0;
 
               const lastRow = afterFullData[afterFullData.length - 1];
               rowid = getRowid($asTable, lastRow);
               rowRest =
-                fullAllDataRowIdData[rowid] ||
+                fullAllDataRowIdData.get(rowid) ||
                 ({} as AsTableDefines.RowCacheItem);
               if (rowRest) {
                 const rHeight = getCellRestHeight(
@@ -17149,7 +17185,7 @@ export const Table = defineComponent<
                 if (rHeight) {
                   sYHeight = (rowRest.oTop || 0) + rHeight;
                   // 是否展开行
-                  if (expandColumn && rowExpandedMaps[rowid]) {
+                  if (expandColumn && rowExpandedMaps.get(rowid)) {
                     sYHeight += rowRest.expandHeight || expandOpts.height || 0;
                   }
                 }
@@ -17353,7 +17389,7 @@ export const Table = defineComponent<
       /**
        * 行 hover 事件
        */
-      triggerHoverEvent(evnt, { row }) {
+      triggerHoverEvent(_evnt, { row }) {
         $asTable.setHoverRow(row);
       },
 
@@ -17681,10 +17717,11 @@ export const Table = defineComponent<
           const { transform, seqMode } = treeOpts;
           const cellStyle: Record<string, string> = {};
           const rowid = handleGetRowId(row);
-          const rowRest = fullAllDataRowIdData[rowid];
+          const rowRest = fullAllDataRowIdData.get(rowid);
           const colid = expandColumn.id;
           const colRest =
-            fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
+            fullColumnIdData.get(colid) ||
+            ({} as AsTableDefines.ColumnCacheItem);
           let rowLevel = 0;
           let seq: number | string = -1;
           let _rowIndex = -1;
@@ -18658,7 +18695,7 @@ export const Table = defineComponent<
       },
     );
     watch(footFlag, () => {
-      internalData.footerFullDataRowData = {};
+      internalData.footerFullDataRowData = new Map();
       $asTable.updateFooter();
     });
 
@@ -18757,9 +18794,9 @@ export const Table = defineComponent<
 
     watch(kfFlag, () => {
       const keepFields = computeKeepFields.value;
-      const kpfMaps: Record<string, number> = {};
+      const kpfMaps: Set<string> = new Set();
       keepFields.forEach((field) => {
-        kpfMaps[field] = 1;
+        kpfMaps.add(field);
       });
       internalData.keepUpdateFieldMaps = kpfMaps;
     });

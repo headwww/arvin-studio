@@ -108,7 +108,7 @@ export function createInternalData(): TableInternalData {
     afterTreeFullData: [],
     afterGroupFullData: [],
     // 列表条件处理后数据集合
-    afterFullRowMaps: {},
+    afterFullRowMaps: new Map(),
     // 树结构完整数据、条件处理后
     tableFullTreeData: [],
     // 行分组全量数据、条件处理后
@@ -123,65 +123,65 @@ export function createInternalData(): TableInternalData {
     visibleColumn: [],
 
     // 全量数据集（包括当前和已删除）
-    fullAllDataRowIdData: {},
+    fullAllDataRowIdData: new Map(),
     // 数据集（仅当前）
-    fullDataRowIdData: {},
+    fullDataRowIdData: new Map(),
     // 数据集（仅可视）
-    visibleDataRowIdData: {},
+    visibleDataRowIdData: new Map(),
 
-    keepUpdateFieldMaps: {},
+    keepUpdateFieldMaps: new Set(),
 
-    headerFullDataColData: {},
-    footerFullDataRowData: {},
+    headerFullDataColData: new Map(),
+    footerFullDataRowData: new Map(),
 
     // 渲染中缓存数据
-    sourceDataRowIdData: {},
-    fullColumnIdData: {},
-    fullColumnFieldData: {},
+    sourceDataRowIdData: new Map(),
+    fullColumnIdData: new Map(),
+    fullColumnFieldData: new Map(),
     fullCellHeightMaps: new Map(),
 
     fullCellStoreMaps: new Map(),
 
     // 合并表头单元格的数据
     mergeHeaderList: [],
-    mergeHeaderMaps: {},
+    mergeHeaderMaps: new Map(),
     // 已合并单元格数据集合
-    mergeHeaderCellMaps: {},
-    mergeHeaderRowMaps: {},
-    mergeHeaderColMaps: {},
+    mergeHeaderCellMaps: new Map(),
+    mergeHeaderRowMaps: new Map(),
+    mergeHeaderColMaps: new Map(),
     // 合并单元格的数据
     mergeBodyList: [],
-    mergeBodyMaps: {},
+    mergeBodyMaps: new Map(),
     // 已合并单元格数据集合
-    mergeBodyCellMaps: {},
-    mergeBodyRowMaps: {},
-    mergeBodyColMaps: {},
+    mergeBodyCellMaps: new Map(),
+    mergeBodyRowMaps: new Map(),
+    mergeBodyColMaps: new Map(),
     // 合并表尾的数据
     mergeFooterList: [],
-    mergeFooterMaps: {},
+    mergeFooterMaps: new Map(),
     // 已合并表尾数据集合
-    mergeFooterCellMaps: {},
-    mergeFooterRowMaps: {},
-    mergeFooterColMaps: {},
+    mergeFooterCellMaps: new Map(),
+    mergeFooterRowMaps: new Map(),
+    mergeFooterColMaps: new Map(),
 
     // 已展开的行集合
-    rowExpandedMaps: {},
+    rowExpandedMaps: new Map(),
     // 懒加载中的展开行的集合
     rowExpandLazyLoadedMaps: new Set(),
     // 已展开的分组行
-    rowGroupExpandedMaps: {},
+    rowGroupExpandedMaps: new Map(),
     // 已展开树节点集合
-    treeExpandedMaps: {},
+    treeExpandedMaps: new Map(),
     // 懒加载中的树节点的集合
     treeExpandLazyLoadedMaps: new Set(),
     // 复选框属性，已选中的行集合
-    selectCheckboxMaps: {},
+    selectCheckboxMaps: new Map(),
     // 已标记的对象集
-    pendingRowMaps: {},
+    pendingRowMaps: new Map(),
     // 已新增的临时行
-    insertRowMaps: {},
+    insertRowMaps: new Map(),
     // 已删除行
-    removeRowMaps: {},
+    removeRowMaps: new Map(),
 
     cvCacheMaps: new Map(),
 
@@ -396,7 +396,7 @@ export function createReactData(): TableReactData {
     mergeBodyFlag: 1,
     mergeFootFlag: 1,
     // 已合并单元格数据集合
-    mergeBodyCellMaps: {},
+    mergeBodyCellMaps: new Map(),
     // 存放可编辑相关信息
     editStore: {
       indexs: {
@@ -1299,7 +1299,8 @@ export function rowToVisible(
           );
         }
         const rowRest =
-          fullAllDataRowIdData[rowid] || ({} as AsTableDefines.RowCacheItem);
+          fullAllDataRowIdData.get(rowid) ||
+          ({} as AsTableDefines.RowCacheItem);
         const rHeight =
           rowRest.resizeHeight ||
           cellOpts.height ||
@@ -1489,8 +1490,8 @@ export function getRootColumn(
     return null;
   }
   let parentColId = column.parentId;
-  while (fullColumnIdData[parentColId]) {
-    const column = fullColumnIdData[parentColId]!.column;
+  while (fullColumnIdData.get(parentColId)) {
+    const column = fullColumnIdData.get(parentColId)!.column;
     parentColId = column.parentId;
     if (!parentColId) {
       return column;

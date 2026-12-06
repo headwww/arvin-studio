@@ -188,7 +188,7 @@ export default defineComponent({
         } = column;
         const colid = column.id;
         const colRest =
-          fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
+          fullColumnIdData.get(colid) || ({} as AsTableDefines.ColumnCacheItem);
         const renderOpts = editRender || cellRender;
         const compConf =
           renderOpts && renderOpts.name
@@ -288,10 +288,9 @@ export default defineComponent({
           mergeHeaderList.length > 0 &&
           (showCustomHeader || isLastRow)
         ) {
-          const spanRest =
-            mergeHeaderCellMaps[
-              `${_rowIndex}:${showCustomHeader ? $columnIndex : _columnIndex}`
-            ];
+          const spanRest = mergeHeaderCellMaps.get(
+            `${_rowIndex}:${showCustomHeader ? $columnIndex : _columnIndex}`,
+          );
           if (spanRest) {
             const { rowspan, colspan } = spanRest;
             if (!rowspan || !colspan) {
@@ -531,7 +530,7 @@ export default defineComponent({
         } = column;
         const colid = column.id;
         const colRest =
-          fullColumnIdData[colid] || ({} as AsTableDefines.ColumnCacheItem);
+          fullColumnIdData.get(colid) || ({} as AsTableDefines.ColumnCacheItem);
         const renderOpts = editRender || cellRender;
         const flSlot = slots
           ? slots.floatingFilter || slots['floating-filter']
@@ -810,13 +809,13 @@ export default defineComponent({
         dragCol &&
         renderColumnList.length > 2
       ) {
-        const dCowRest = fullColumnIdData[dragCol.id];
+        const dCowRest = fullColumnIdData.get(dragCol.id);
         if (dCowRest) {
           const dcIndex = dCowRest._index;
           const firstCol = renderColumnList[0]!;
           const lastCol = renderColumnList[renderColumnList.length - 1]!;
-          const firstColRest = fullColumnIdData[firstCol.id];
-          const lastColRest = fullColumnIdData[lastCol.id];
+          const firstColRest = fullColumnIdData.get(firstCol.id);
+          const lastColRest = fullColumnIdData.get(lastCol.id);
           if (firstColRest && lastColRest) {
             const fcIndex = firstColRest._index;
             const lcIndex = lastColRest._index;
