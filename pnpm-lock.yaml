@@ -671,6 +671,9 @@ importers:
       vue-router:
         specifier: 'catalog:'
         version: 4.6.4(vue@3.5.40(typescript@6.0.3))
+      vxe-gantt:
+        specifier: 4.10.1
+        version: 4.10.1
       vxe-pc-ui:
         specifier: 4.21.13
         version: 4.21.13(vue@3.5.40(typescript@6.0.3))
@@ -5914,6 +5917,9 @@ packages:
       typescript:
         optional: true
 
+  vxe-gantt@4.10.1:
+    resolution: {integrity: sha512-kXeQC9qo1TaAZWcEycvhKKejoQQ6IMZKNQogBh4byt6nwGzB0B1JrVsSd4a2gIpl+PvWPjQ/rFauwoQiqIcxYg==}
+
   vxe-pc-ui@4.21.13:
     resolution: {integrity: sha512-5GsN9cXYyohacQiC45klKA+hs8TAKTwWwzCymDyctWBsKNoyh2Ab1kHzt4WW9dXSOwETK8pLjNM+VOSxROA8Ww==}
 
@@ -11112,6 +11118,8 @@ snapshots:
       '@vue/shared': 3.5.40
     optionalDependencies:
       typescript: 6.0.3
+
+  vxe-gantt@4.10.1: {}
 
   vxe-pc-ui@4.21.13(vue@3.5.40(typescript@6.0.3)):
     dependencies:

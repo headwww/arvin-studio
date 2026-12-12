@@ -16,6 +16,7 @@
     "@arvin-studio/ui": "workspace:*",
     "vue": "catalog:",
     "vue-router": "catalog:",
+    "vxe-gantt": "4.10.1",
     "vxe-pc-ui": "4.21.13",
     "vxe-table": "4.24.8"
   },

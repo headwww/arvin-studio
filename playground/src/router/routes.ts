@@ -97,6 +97,18 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('../views/components/VxeTableView.vue'),
         meta: { title: 'VxeTable' },
       },
+      {
+        path: 'vxegantt',
+        name: 'VxeGantt',
+        component: () => import('../views/components/VxeGanttView.vue'),
+        meta: { title: 'VxeGantt' },
+      },
+      {
+        path: 'gantt',
+        name: 'Gantt',
+        component: () => import('../views/components/GanttView.vue'),
+        meta: { title: 'Gantt' },
+      },
     ],
   },
   {

@@ -3,6 +3,7 @@ import type { InjectionKey, Ref } from 'vue';
 import type { PickerLocale as DatePickerLocale } from '../date-picker';
 import type { TransferLocale as TransferLocaleForEmpty } from '../empty';
 import type { ValidateMessages } from '../form/types.ts';
+import type { GanttLocale } from '../gantt/locale';
 import type { ModalLocale } from '../modal/interface.ts';
 import type { PaginationLocale } from '../pagination';
 import type { PopconfirmLocale } from '../popconfirm/PurePanel';
@@ -48,6 +49,7 @@ export interface Locale {
     defaultValidateMessages: ValidateMessages;
     optional?: string;
   };
+  Gantt?: GanttLocale;
   global?: {
     close?: string;
     placeholder?: string;

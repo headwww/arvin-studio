@@ -7773,7 +7773,7 @@ export type AsTableEmits = [
   'initRendered',
   'dataRendered',
 
-  'update:data', // ← 保留，Vue 的 v-model:data 约定
+  'update:data',
   'keydownStart',
   'keydown',
   'keydownEnd',

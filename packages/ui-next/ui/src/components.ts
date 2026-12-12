@@ -196,6 +196,19 @@ export type {
   RuleRender,
   RuleType,
 } from './form';
+export { default as Gantt } from './gantt';
+export type {
+  AsGanttConstructor,
+  AsGanttEmits,
+  AsGanttEventProps,
+  AsGanttInstance,
+  AsGanttListeners,
+  AsGanttMethods,
+  AsGanttPrivateRef,
+  AsGanttProps,
+  AsGanttSlotParams,
+  AsGanttSlots,
+} from './gantt';
 export { Col, Row } from './grid';
 export type { ColProps, ColSize, RowProps } from './grid';
 export { default as Image, ImagePreviewGroup } from './image';

@@ -2,6 +2,7 @@ import type { App as VueApp } from 'vue';
 
 import { createApp } from 'vue';
 
+import VxeUIGantt from 'vxe-gantt';
 import {
   VxeAlert,
   VxeAnchor,
@@ -99,6 +100,7 @@ import {
 import App from './App.vue';
 import router from './router';
 
+import 'vxe-gantt/lib/style.css';
 // 导入主题变量，也可以重写主题变量
 import 'vxe-table/styles/cssvar.scss';
 import 'vxe-pc-ui/styles/cssvar.scss';
@@ -198,4 +200,9 @@ function lazyVxeTable(app: VueApp) {
   app.use(VxeToolbar);
 }
 
-createApp(App).use(router).use(lazyVxeUI).use(lazyVxeTable).mount('#app');
+createApp(App)
+  .use(router)
+  .use(lazyVxeUI)
+  .use(lazyVxeTable)
+  .use(VxeUIGantt)
+  .mount('#app');

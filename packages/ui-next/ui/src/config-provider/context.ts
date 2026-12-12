@@ -29,6 +29,7 @@ import type { EmptyProps } from '../empty';
 import type { FlexProps } from '../flex';
 import type { FloatButtonGroupProps, FloatButtonProps } from '../float-button';
 import type { FormProps } from '../form/Form';
+import type { AsGanttProps } from '../gantt';
 import type { ImageProps } from '../image/index';
 import type { InputNumberProps } from '../input-number';
 import type { InputProps } from '../input/Input';
@@ -614,6 +615,29 @@ export type TableConfig = ComponentStyleConfig &
     | 'virtualYConfig'
   >;
 
+export type GanttConfig = ComponentStyleConfig &
+  Pick<
+    AsGanttProps,
+    | 'layouts'
+    | 'scrollbarConfig'
+    | 'taskBarConfig'
+    | 'taskBarMilestoneConfig'
+    | 'taskBarMoveConfig'
+    | 'taskBarMoveTooltipConfig'
+    | 'taskBarResizeConfig'
+    | 'taskBarResizeTooltipConfig'
+    | 'taskBarSubviewConfig'
+    | 'taskBarTooltipConfig'
+    | 'taskConfig'
+    | 'taskCriticalPathConfig'
+    | 'taskLinkConfig'
+    | 'taskNowLineConfig'
+    | 'taskSplitConfig'
+    | 'taskViewConfig'
+    | 'taskViewScaleConfig'
+    | 'zoomConfig'
+  >;
+
 export interface ConfigComponentProps {
   alert?: AlertConfig;
   anchor?: AnchorStyleConfig;
@@ -641,6 +665,7 @@ export interface ConfigComponentProps {
   floatButton?: FloatButtonConfig;
   floatButtonGroup?: FloatButtonGroupConfig;
   form?: FormConfig;
+  gantt?: GanttConfig;
   image?: ImageConfig;
   input?: InputConfig;
   inputNumber?: InputNumberConfig;

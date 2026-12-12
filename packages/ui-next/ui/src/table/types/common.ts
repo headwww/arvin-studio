@@ -33,18 +33,7 @@ export interface AsComponentEvent<E = Event> {
   stopPropagation(): void;
 }
 
-/**
- * 组件尺寸类型：特大xlarge，大号large，默认default，中号medium，小号small，最小mini
- */
-export type AsComponentSizeType =
-  | ''
-  | 'default'
-  | 'large'
-  | 'medium'
-  | 'mini'
-  | 'small'
-  | 'xlarge'
-  | null;
+export type AsComponentSizeType = '' | 'large' | 'medium' | 'small' | null;
 
 /**
  * 组件对齐方式
