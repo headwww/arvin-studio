@@ -126,7 +126,7 @@ export default defineComponent({
       _rowIndex: number,
       cols: AsTableDefines.ColumnInfo[],
     ) => {
-      // const $xeGantt = $asTable.xeGantt
+      const $asGantt = $asTable.asGantt;
 
       const { prefixCls, fixedType } = props;
       const {
@@ -252,7 +252,7 @@ export default defineComponent({
           $table: AsTableConstructor & AsTablePrivateMethods;
         } = {
           $table: $asTable,
-          // TODO $gantt: $xeGantt,
+          $gantt: $asGantt,
           rowIndex: _rowIndex,
           _rowIndex,
           $rowIndex: _rowIndex,
@@ -495,7 +495,7 @@ export default defineComponent({
       isOptimizeMode: boolean,
       cols: AsTableDefines.ColumnInfo[],
     ) => {
-      // TODO const $xeGantt = $asTable.xeGantt
+      const $asGantt = $asTable.asGantt;
 
       const { prefixCls, fixedType } = props;
       const {
@@ -598,7 +598,7 @@ export default defineComponent({
           $table: AsTableConstructor & AsTablePrivateMethods;
         } = {
           $table: $asTable,
-          // TODO $gantt: $xeGantt,
+          $gantt: $asGantt,
           column,
           columnIndex,
           $columnIndex,

@@ -258,7 +258,7 @@ const asTable = ref();
       <Button style="margin-bottom: 16px" @click="toggleLanguage">
         切换语言（当前：{{ currentLang === 'zh-CN' ? '中文' : 'English' }}）
       </Button>
-      <Table border :data="tableData">
+      <Table loading border :data="tableData">
         <Column type="seq" />
         <Column field="name" title="Name" />
         <Column field="role" title="Role" />

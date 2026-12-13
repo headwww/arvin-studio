@@ -316,7 +316,7 @@ export default defineComponent({
 
     const renderVN = () => {
       const prefixCls = $asGantt.prefixCls.value;
-      const asTable = internalData.xeTable;
+      const asTable = internalData.asTable;
       const { tableColumn, tableData, viewCellWidth } = reactData;
 
       return (

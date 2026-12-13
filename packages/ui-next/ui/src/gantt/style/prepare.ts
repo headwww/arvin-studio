@@ -14,11 +14,12 @@ export const prepareComponentToken: GetDefaultToken<'Gantt'> = (token) => {
     contentFontSizeLG,
     // 左右分栏
     tableDefaultWidth: '30%',
-    splitBarWidth: 2,
+    splitBarWidth: 3,
     splitBarActionBtnWidth: '1.2em',
     splitBarActionBtnHeight: '2.4em',
     splitBarBackgroundColor: token.colorBorderSecondary!,
-    splitBarHoverBackgroundColor: token.colorBorder!,
+    splitBarHoverBackgroundColor: token.colorPrimary!,
+    currentSplitBarActionBtnOffsetLeft: '0px',
     resizableLineColor: colorPrimary,
     // 任务视图
     defaultCellWidth: '2.6em',
@@ -34,10 +35,12 @@ export const prepareComponentToken: GetDefaultToken<'Gantt'> = (token) => {
     layoutBackgroundColor: token.colorBgContainer!,
     // 行高亮
     rowStripedBackgroundColor: token.colorFillAlter!,
+    rowRadioCheckedBackgroundColor: token.colorPrimaryBg!,
     rowCheckedBackgroundColor: token.colorPrimaryBg!,
     rowCurrentBackgroundColor: token.colorPrimaryBg!,
     rowHoverBackgroundColor: token.colorFillSecondary!,
     rowHoverStripedBackgroundColor: token.colorFillSecondary!,
+    rowHoverRadioCheckedBackgroundColor: token.colorPrimaryBgHover!,
     rowHoverCheckedBackgroundColor: token.colorPrimaryBgHover!,
     rowHoverCurrentBackgroundColor: token.colorPrimaryBgHover!,
     // 校验

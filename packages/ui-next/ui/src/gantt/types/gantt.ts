@@ -184,14 +184,21 @@ export interface GanttReactData<D = any> {
   currLeftSpacing: number;
   currRightSpacing: number;
   footerData: any[];
-
   isActiveCeLe: boolean;
-
   isZMax: boolean;
+  linkList: AsGanttDefines.LinkConfObj[];
+
+  nowTime: number;
+
   // 是否存在横向滚动条
   overflowX: boolean;
   // 是否存在纵向滚动条
   overflowY: boolean;
+  // 横向滚动条的高度
+  scrollbarHeight: number;
+  // 纵向滚动条的宽度
+  scrollbarWidth: number;
+
   showLeftView: boolean;
   showRightView: boolean;
   showSplitAnimat: boolean;
@@ -200,11 +207,26 @@ export interface GanttReactData<D = any> {
   tZindex: number;
 }
 export interface GanttInternalData {
+  _msTout?: any;
   _taTime?: any;
   barTipTimeout?: any;
+  criticalLinkKeyMaps: Map<string, AsGanttPropTypes.Link>;
+  // 关键路径
+  criticalRowList: any[];
+
   criticalRowMaps: Map<string, any>;
   dragBarRow?: any;
   dragLineRow?: any;
+
+  dragLinkToStore: {
+    rowid: null | string;
+    type: 0 | 1;
+  };
+  linkFromConfMaps: Record<string, AsGanttDefines.LinkConfObj[]>;
+  linkToConfMaps: Record<string, AsGanttDefines.LinkConfObj[]>;
+
+  linkUniqueMaps: Record<string, AsGanttDefines.LinkConfObj>;
+  resizeTableWidth: number;
 }
 
 export interface GanttMethods<D = any> {
@@ -453,12 +475,20 @@ export interface AsGanttConstructor<D = any>
   context: SetupContext<AsGanttEmits>;
   getComputeMaps(): AsGanttPrivateComputed;
   getRefMaps(): AsGanttPrivateRef;
+  internalData: GanttInternalData;
   prefixCls: ComputedRef<string>;
   props: AsGanttProps<D>;
+  reactData: GanttReactData;
   renderVN: RenderFunction;
 }
 
 export namespace AsGanttDefines {
+  export interface RowCacheItem<D = any> {
+    oLeftSize: number;
+    oWidthSize: number;
+    row: D;
+    rowid: string;
+  }
   export interface GanttEventParams<D = any> extends AsComponentEventParams {
     $gantt: AsGanttConstructor<D>;
   }
@@ -747,6 +777,19 @@ export namespace AsGanttDefines {
   }
 }
 
+/**
+ * 任务渲染类型
+ */
+export enum AsGanttTaskType {
+  /**
+   * 里程碑类型，该类型节点不需要结束日期
+   */
+  Milestone = 'milestone',
+  /**
+   * 子视图类型，该类型会将子任务渲染到一行，无需开始日期和结束日期
+   */
+  Subview = 'subview',
+}
 /**
  * 依赖线枚举类型
  */

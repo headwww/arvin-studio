@@ -25,6 +25,10 @@ import type {
   GanttPrivateMethods,
   GanttReactData,
 } from './types/gantt';
+import type {
+  AsGanttViewInstance,
+  AsGanttViewPrivateMethods,
+} from './types/gantt-view';
 
 import {
   computed,
@@ -41,7 +45,7 @@ import {
   watch,
 } from 'vue';
 
-import { ArrowLeftOutlined, ArrowRightOutlined } from '@arvin-studio/icons';
+import { LeftOutlined, RightOutlined } from '@arvin-studio/icons';
 import {
   assign,
   camelCase,
@@ -49,9 +53,12 @@ import {
   each,
   eachTree,
   eqNull,
+  findIndexOf,
+  floor,
   get,
   isArray,
   isFunction,
+  isNumber,
   isObject,
   isString,
   keys,
@@ -59,22 +66,37 @@ import {
   merge,
   orderBy,
   toNumber,
+  toStringDate,
   uniqueId,
 } from '@arvin-studio/kit';
 
 import { ArvinStudio, SharedTooltip, Table } from '..';
-import { addClass, getDomNode, hasClass, removeClass } from '../_util/dom';
+import {
+  addClass,
+  getDomNode,
+  getOffsetHeight,
+  getPaddingTopBottomSize,
+  hasClass,
+  removeClass,
+  toCssUnit,
+} from '../_util/dom';
 import useLog from '../_util/logger';
 import { getSlotVNs } from '../_util/vn';
 import { useComponentBaseConfig } from '../config-provider/context';
 import { useSize } from '../config-provider/hooks/useSize';
-import { formatText, getDefaultConfig, isEnableConf } from '../table/util';
+import {
+  formatText,
+  getDefaultConfig,
+  hasEnableConf,
+  isEnableConf,
+} from '../table/util';
 import { getLastZIndex, nextZIndex } from '../tooltip/util';
 import { config } from './config';
 import GanttViewComponent from './gantt-view';
 import useStyle from './style';
 import { tableComponeEmits } from './table-emits';
 import { tableComponentPropKeys } from './table-props';
+import { getRefElem } from './util';
 
 const { hooks, useFns, globalEvents, GLOBAL_EVENT_KEYS, createEvent } =
   ArvinStudio;
@@ -91,39 +113,64 @@ const defaults = {
 
 function createInternalData(): GanttInternalData {
   return {
+    linkFromConfMaps: {},
+    linkToConfMaps: {},
+    linkUniqueMaps: {},
+    resizeTableWidth: 0,
+    // barTipTimeout: null,
+    // dragBarRow: null,
+    // dragLineRow: null,
+    dragLinkToStore: {
+      rowid: null,
+      type: 0,
+    },
+    // 关键路径
+    criticalRowList: [],
     criticalRowMaps: new Map(),
+    criticalLinkKeyMaps: new Map(),
   };
 }
 
 function createReactData(): GanttReactData {
   return {
-    tZindex: 0,
-    taskScaleList: [],
-    footerData: [],
     tableLoading: false,
-    isZMax: false,
-    showLeftView: true,
-    showRightView: true,
     // 是否存在纵向滚动条
     overflowY: false,
     // 是否存在横向滚动条
     overflowX: false,
-    showSplitAnimat: false,
-    // 关键路径
-    criticalLinks: [],
-    criticalRowIds: [],
-    criticalPathFlag: 0,
-    activeBarRowid: null,
-    currLeftSpacing: 0,
-    currRightSpacing: 0,
-    activeLink: null,
-    isActiveCeLe: false,
+    // 纵向滚动条的宽度
+    scrollbarWidth: 0,
+    // 横向滚动条的高度
+    scrollbarHeight: 0,
+    isZMax: false,
+    footerData: [],
+    tZindex: 0,
+    showLeftView: true,
+    showRightView: true,
+    taskScaleList: [],
+
     barTipStore: {
       row: null,
       content: '',
       visible: false,
       params: null,
     },
+
+    activeBarRowid: null,
+    activeLink: null,
+    isActiveCeLe: false,
+    linkList: [],
+
+    showSplitAnimat: false,
+
+    nowTime: 0,
+    currLeftSpacing: 0,
+    currRightSpacing: 0,
+
+    // 关键路径
+    criticalLinks: [],
+    criticalRowIds: [],
+    criticalPathFlag: 0,
   };
 }
 
@@ -371,6 +418,7 @@ export const Gantt = defineComponent<
     const refTable = ref<AsTableConstructor & AsTablePrivateMethods>();
     const refGanttContainerElem = ref<HTMLDivElement>();
     const refClassifyWrapperElem = ref<HTMLDivElement>();
+    const refGanttView = ref<AsGanttViewInstance & AsGanttViewPrivateMethods>();
 
     const refPopupContainerElem = ref<HTMLDivElement>();
     const refTableWrapper = ref<HTMLDivElement>();
@@ -658,9 +706,97 @@ export const Gantt = defineComponent<
       return taskBarOpts.showCriticalPath;
     });
 
-    // TODO
     const computeWrapperStyle = computed(() => {
-      const stys: AsComponentStyleType = {};
+      const { height, maxHeight, taskBarSubviewConfig } = props;
+      const { isZMax, tZindex, overflowY, scrollbarWidth } = reactData;
+      const isVScrollbar = computeIsVScrollbar.value;
+      const taskViewOpts = computeTaskViewOpts.value;
+      const { viewStyle, tableStyle } = taskViewOpts;
+      const taskBarOpts = computeTaskBarOpts.value;
+      const { barStyle } = taskBarOpts;
+      const taskCriticalPathOpts = computeTaskCriticalPathOpts.value;
+      const { lineColor: cpLineColor } = taskCriticalPathOpts;
+      const taskBarSubviewOpts = computeTaskBarSubviewOpts.value;
+      const taskNowLineOpts = computeTaskNowLineOpts.value;
+      const {
+        fontColor: nlfColor,
+        bgColor: nlbgColor,
+        width: nlWidth,
+      } = taskNowLineOpts;
+      const barWidth = computeScrollYWidth.value;
+      const barHeight = computeScrollXHeight.value;
+      const stys: AsComponentStyleType = {
+        [`--${prefixCls.value}-scrollbar-width`]: overflowY
+          ? isVScrollbar
+            ? `var(--As-ui-scrollbar-y-width)`
+            : `${scrollbarWidth}px`
+          : '',
+      };
+      if (cpLineColor) {
+        stys[`--${prefixCls.value}-view-bar-critical-path-line-color`] =
+          cpLineColor;
+      }
+      if (isZMax) {
+        stys.zIndex = tZindex;
+      } else {
+        if (height) {
+          stys.height =
+            height === 'auto' || height === '100%' ? '100%' : toCssUnit(height);
+        }
+        if (maxHeight) {
+          stys.maxHeight =
+            maxHeight === 'auto' || maxHeight === '100%'
+              ? '100%'
+              : toCssUnit(maxHeight);
+        }
+      }
+      if (barWidth || barHeight) {
+        stys[`--As-ui-scrollbar-y-width`] = toCssUnit(barWidth || barHeight);
+        stys[`--As-ui-scrollbar-x-height`] = toCssUnit(barHeight || barWidth);
+      }
+      if (barStyle && !isFunction(barStyle)) {
+        const { bgColor, completedBgColor, overviewBgColor } = barStyle;
+        if (bgColor) {
+          stys[`--${prefixCls.value}-view-task-bar-background-color`] = bgColor;
+        }
+        if (completedBgColor) {
+          stys[
+            `--${prefixCls.value}-view-task-bar-completed-background-color`
+          ] = completedBgColor;
+        }
+        if (
+          overviewBgColor &&
+          hasEnableConf(taskBarSubviewConfig, taskBarSubviewOpts)
+        ) {
+          stys[`--${prefixCls.value}-view-task-bar-overview-background-color`] =
+            overviewBgColor;
+        }
+      }
+      if (nlfColor) {
+        stys[`--${prefixCls.value}-view-task-now-line-color`] = nlfColor;
+      }
+      if (nlbgColor) {
+        stys[`--${prefixCls.value}-view-task-now-line-background-color`] =
+          nlbgColor;
+      }
+      if (nlWidth) {
+        stys[`--${prefixCls.value}-view-task-now-line-width`] =
+          toCssUnit(nlWidth);
+      }
+      if (viewStyle) {
+        const { cellWidth } = viewStyle;
+        if (cellWidth) {
+          stys[`--${prefixCls.value}-view-default-cell-width`] =
+            toCssUnit(cellWidth);
+        }
+      }
+      if (tableStyle) {
+        const { width: defTbWidth } = tableStyle;
+        if (defTbWidth) {
+          stys[`--${prefixCls.value}-view-table-default-width`] =
+            toCssUnit(defTbWidth);
+        }
+      }
       return stys;
     });
 
@@ -808,6 +944,7 @@ export const Gantt = defineComponent<
       context,
       reactData,
       internalData,
+      prefixCls,
       getRefMaps: () => refMaps,
       getComputeMaps: () => computeMaps,
     } as unknown as AsGanttConstructor & AsGanttPrivateMethods;
@@ -851,14 +988,13 @@ export const Gantt = defineComponent<
       });
     };
 
-    // TODO
-    // const initGanttView = () => {
-    //   const $asTable = refTable.value
-    //   const $ganttView = refGanttView.value
-    //   if ($asTable && $ganttView) {
-    //     $asTable.handleConnectGanttView($ganttView)
-    //   }
-    // }
+    const initGanttView = () => {
+      const $asTable = refTable.value;
+      const $ganttView = refGanttView.value;
+      if ($asTable && $ganttView) {
+        $asTable?.handleConnectGanttView($ganttView);
+      }
+    };
 
     // TODO const initPages = (propKey?: 'currentPage' | 'pageSize' | 'total') => {
 
@@ -1065,10 +1201,10 @@ export const Gantt = defineComponent<
         return handleZoom();
       },
       refreshTaskView() {
-        // TODO const $ganttView = refGanttView.value;
-        // if ($ganttView) {
-        //   return $ganttView.refreshData();
-        // }
+        const $ganttView = refGanttView.value;
+        if ($ganttView) {
+          return $ganttView.refreshData();
+        }
         return nextTick();
       },
       hasTableViewVisible() {
@@ -1121,53 +1257,53 @@ export const Gantt = defineComponent<
         return nextTick();
       },
       scrollToDateView(colDate) {
-        // TODO const $ganttView = refGanttView.value;
-        // if ($ganttView) {
-        //   const ganttViewReactData = $ganttView.reactData;
-        //   const ganttViewInternalData = $ganttView.internalData;
-        //   const { viewCellWidth } = ganttViewReactData;
-        //   const { visibleColumn, elemStore } = ganttViewInternalData;
-        //   const currDate = toStringDate(colDate);
-        //   const currTime = currDate.getTime();
-        //   const colIndex = findIndexOf(
-        //     visibleColumn,
-        //     (column) => currTime === column.dateObj.date.getTime(),
-        //   );
-        //   const bodyScrollElem = getRefElem(elemStore['main-body-scroll']);
-        //   if (colIndex > -1 && bodyScrollElem) {
-        //     bodyScrollElem.scrollLeft = floor(colIndex * viewCellWidth);
-        //   }
-        // }
+        const $ganttView = refGanttView.value;
+        if ($ganttView) {
+          const ganttViewReactData = $ganttView.reactData;
+          const ganttViewInternalData = $ganttView.internalData;
+          const { viewCellWidth } = ganttViewReactData;
+          const { visibleColumn, elemStore } = ganttViewInternalData;
+          const currDate = toStringDate(colDate);
+          const currTime = currDate.getTime();
+          const colIndex = findIndexOf(
+            visibleColumn,
+            (column) => currTime === column.dateObj.date.getTime(),
+          );
+          const bodyScrollElem = getRefElem(elemStore['main-body-scroll']);
+          if (colIndex > -1 && bodyScrollElem) {
+            bodyScrollElem.scrollLeft = floor(colIndex * viewCellWidth);
+          }
+        }
         return nextTick();
       },
       scrollToTaskView(rowOrRowid) {
-        // TODO const $asTable = refTable.value;
-        // if ($asTable) {
-        //   const rowid =
-        //     isString(rowOrRowid) || isNumber(rowOrRowid)
-        //       ? rowOrRowid
-        //       : $asTable.getRowid(rowOrRowid);
-        //   return $asTable.scrollToRow(rowOrRowid).then(() => {
-        //     const $ganttView = refGanttView.value;
-        //     if ($ganttView) {
-        //       const ganttViewReactData = $ganttView.reactData;
-        //       const ganttViewInternalData = $ganttView.internalData;
-        //       const { viewCellWidth } = ganttViewReactData;
-        //       const { chartMaps, elemStore } = ganttViewInternalData;
-        //       const chartRest = rowid ? chartMaps[rowid] : null;
-        //       if (chartRest) {
-        //         const bodyScrollElem = getRefElem(
-        //           elemStore['main-body-scroll'],
-        //         );
-        //         if (bodyScrollElem) {
-        //           bodyScrollElem.scrollLeft = floor(
-        //             chartRest.oLeftSize * viewCellWidth,
-        //           );
-        //         }
-        //       }
-        //     }
-        //   });
-        // }
+        const $asTable = refTable.value;
+        if ($asTable) {
+          const rowid =
+            isString(rowOrRowid) || isNumber(rowOrRowid)
+              ? rowOrRowid
+              : $asTable.getRowid(rowOrRowid);
+          return $asTable.scrollToRow(rowOrRowid).then(() => {
+            const $ganttView = refGanttView.value;
+            if ($ganttView) {
+              const ganttViewReactData = $ganttView.reactData;
+              const ganttViewInternalData = $ganttView.internalData;
+              const { viewCellWidth } = ganttViewReactData;
+              const { chartMaps, elemStore } = ganttViewInternalData;
+              const chartRest = rowid ? chartMaps[rowid] : null;
+              if (chartRest) {
+                const bodyScrollElem = getRefElem(
+                  elemStore['main-body-scroll'],
+                );
+                if (bodyScrollElem) {
+                  bodyScrollElem.scrollLeft = floor(
+                    chartRest.oLeftSize * viewCellWidth,
+                  );
+                }
+              }
+            }
+          });
+        }
         return nextTick();
       },
       getCriticalPath() {
@@ -1199,28 +1335,26 @@ export const Gantt = defineComponent<
        * 获取需要排除的高度
        */
       getExcludeHeight() {
-        // TODO const { height } = props;
-        // const { isZMax } = reactData;
-        // const el = refElem.value;
-        // if (el) {
-        //   const topWrapper = refTopWrapper.value;
-        //   const bottomWrapper = refBottomWrapper.value;
-        //   const pagerWrapper = refPagerWrapper.value;
-        //   const parentEl = el.parentElement;
-        //   let parentPaddingSize = 0;
-        //   if (parentEl && (height === '100%' || height === 'auto')) {
-        //     parentPaddingSize = isZMax ? 0 : getPaddingTopBottomSize(parentEl);
-        //   }
-        //   return (
-        //     parentPaddingSize +
-        //     getPaddingTopBottomSize(el) +
-        //     getOffsetHeight(formWrapper) +
-        //     getOffsetHeight(toolbarWrapper) +
-        //     getOffsetHeight(topWrapper) +
-        //     getOffsetHeight(bottomWrapper) +
-        //     getOffsetHeight(pagerWrapper)
-        //   );
-        // }
+        const { height } = props;
+        const { isZMax } = reactData;
+        const el = refElem.value;
+        if (el) {
+          const topWrapper = refTopWrapper.value;
+          const bottomWrapper = refBottomWrapper.value;
+          // TODO const pagerWrapper = refPagerWrapper.value;
+          const parentEl = el.parentElement;
+          let parentPaddingSize = 0;
+          if (parentEl && (height === '100%' || height === 'auto')) {
+            parentPaddingSize = isZMax ? 0 : getPaddingTopBottomSize(parentEl);
+          }
+          return (
+            parentPaddingSize +
+            getPaddingTopBottomSize(el) +
+            getOffsetHeight(topWrapper) +
+            getOffsetHeight(bottomWrapper)
+            // + getOffsetHeight(pagerWrapper)
+          );
+        }
         return 0;
       },
       getParentElem() {
@@ -1578,8 +1712,10 @@ export const Gantt = defineComponent<
     const renderTaskView = () => {
       return (
         <div class={`${prefixCls.value}--view-wrapper`} ref={refGanttWrapper}>
-          {/* TODO ref: refGanttView */}
-          <GanttViewComponent></GanttViewComponent>
+          <GanttViewComponent
+            prefixCls={prefixCls.value}
+            ref={refGanttView}
+          ></GanttViewComponent>
         </div>
       );
     };
@@ -1623,11 +1759,7 @@ export const Gantt = defineComponent<
                   ]}
                   onClick={handleSplitLeftViewEvent}
                 >
-                  {showLeftView ? (
-                    <ArrowLeftOutlined />
-                  ) : (
-                    <ArrowRightOutlined />
-                  )}
+                  {showLeftView ? <LeftOutlined /> : <RightOutlined />}
                 </div>
               ) : (
                 createCommentVNode()
@@ -1640,11 +1772,7 @@ export const Gantt = defineComponent<
                   ]}
                   onClick={handleSplitRightViewEvent}
                 >
-                  {showRightView ? (
-                    <ArrowRightOutlined />
-                  ) : (
-                    <ArrowLeftOutlined />
-                  )}
+                  {showRightView ? <RightOutlined /> : <LeftOutlined />}
                 </div>
               ) : (
                 createCommentVNode()
@@ -1886,11 +2014,11 @@ export const Gantt = defineComponent<
       $asGantt.refreshTaskView();
     });
 
-    // TODO watch(computeTaskLinkStyle, () => {
-    //   if ($asGantt.handleUpTaskLinkData) {
-    //     $asGantt.handleUpTaskLinkData();
-    //   }
-    // });
+    watch(computeTaskLinkStyle, () => {
+      if ($asGantt.handleUpTaskLinkData) {
+        $asGantt.handleUpTaskLinkData();
+      }
+    });
 
     hooks.forEach((options) => {
       const { setupGantt } = options;
@@ -1902,9 +2030,9 @@ export const Gantt = defineComponent<
       }
     });
 
-    // TODO if ($asGantt.handleTaskLoadLinks && props.links) {
-    //   $asGantt.handleTaskLoadLinks(props.links);
-    // }
+    if ($asGantt.handleTaskLoadLinks && props.links) {
+      $asGantt.handleTaskLoadLinks(props.links);
+    }
 
     handleTaskScaleConfig();
     // TODO initPages();
@@ -1926,20 +2054,20 @@ export const Gantt = defineComponent<
           ]);
         }
       }
-      // TODO if (!$asGantt.handleUpTaskLinkData) {
-      //   if (props.links) {
-      //     log.warn('notProp', ['links']);
-      //   }
-      //   if (props.taskLinkConfig) {
-      //     log.warn('notProp', ['task-link-config']);
-      //   }
-      // }
+      if (!$asGantt.handleUpTaskLinkData) {
+        if (props.links) {
+          log.warn('notProp', ['links']);
+        }
+        if (props.taskLinkConfig) {
+          log.warn('notProp', ['task-link-config']);
+        }
+      }
       nextTick(() => {
         const { columns } = props;
         if (props.treeConfig && props.links) {
-          const $xeTable = refTable.value;
-          if ($xeTable) {
-            const { computeTreeOpts } = $xeTable.getComputeMaps();
+          const $asTable = refTable.value;
+          if ($asTable) {
+            const { computeTreeOpts } = $asTable.getComputeMaps();
             const treeOpts = computeTreeOpts.value;
             if (!treeOpts.transform) {
               log.error('notSupportProp', [
@@ -1959,7 +2087,7 @@ export const Gantt = defineComponent<
           $asGantt.loadColumn(columns);
         }
       });
-      // TODO initGanttView();
+      initGanttView();
       globalEvents.on($asGantt, 'keydown', handleGlobalKeydownEvent);
     });
 

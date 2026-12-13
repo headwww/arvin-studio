@@ -45,8 +45,6 @@ export class ColumnInfo {
   ) {
     const log = useLog('Table');
     const tableProps = $asTable.props;
-    const $asGantt = $asTable.asGantt;
-    const $asGGWrapper = $asGantt;
 
     const {
       type,
@@ -271,17 +269,6 @@ export class ColumnInfo {
         }),
         colId,
       );
-    }
-    if ($asGGWrapper) {
-      const { computeProxyOpts } = $asGGWrapper.getComputeMaps();
-      const proxyOpts = computeProxyOpts.value;
-      if (proxyOpts.beforeColumn) {
-        proxyOpts.beforeColumn({
-          $table: $asTable,
-          $gantt: $asGantt,
-          column: this as unknown as AsTableDefines.ColumnInfo,
-        });
-      }
     }
   }
 

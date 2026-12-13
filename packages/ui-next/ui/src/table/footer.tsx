@@ -96,7 +96,7 @@ export default defineComponent({
       $rowIndex: number,
       _rowIndex: number,
     ) => {
-      // TODOconst $xeGantt = $xeTable.xeGantt
+      const $asGantt = $asTable.asGantt;
 
       const { fixedType, prefixCls, size } = props;
       const {
@@ -208,7 +208,7 @@ export default defineComponent({
           $table: AsTableConstructor<any> & AsTablePrivateMethods;
         } = {
           $table: $asTable,
-          // TODO $gantt: $xeGantt,
+          $gantt: $asGantt,
           row,
           rowIndex: _rowIndex,
           _rowIndex,

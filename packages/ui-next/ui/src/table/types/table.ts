@@ -17,6 +17,12 @@ import type {
 
 import type { ComponentBaseProps } from '../../config-provider/context';
 import type { SizeType } from '../../config-provider/size-context';
+import type { AsGanttConstructor, AsGanttPrivateMethods } from '../../gantt';
+import type {
+  AsGanttViewConstructor,
+  AsGanttViewInstance,
+  AsGanttViewPrivateMethods,
+} from '../../gantt/types/gantt-view';
 import type { AsScrollbarPropTypes } from '../../scrollbar';
 import type {
   AsSharedTooltipInstance,
@@ -44,8 +50,7 @@ export type AsTableInstance<D = any> = ComponentPublicInstance<
 >;
 
 export interface AsTableConstructor<D = any> extends AsTableMethods {
-  // TODO 类型
-  asGantt: any;
+  asGantt: AsTableDefines.InjectGanttType | null | undefined;
   context: SetupContext<AsTableEmits>;
   getComputeMaps(): TablePrivateComputed;
   getRefMaps(): TablePrivateRef;
@@ -262,6 +267,7 @@ export interface TableInternalData<
   D = any,
 > extends AsUseInitVScrollbarInternalData {
   _currFilterParams?: any;
+
   // 当前右键菜单参数
   _currMenuParams?: any;
   _keyCtx?: any;
@@ -273,11 +279,13 @@ export interface TableInternalData<
   afterFullRowMaps: Map<string, D>;
   afterGroupFullData: D[];
   afterTreeFullData: D[];
+  // 甘特图
+  asGanttView?: AsGanttViewConstructor & AsGanttViewPrivateMethods;
   // 复选框属性，已选中保留的行
   checkboxReserveRowMap: Map<string, D>;
-
   // 收集的列配置（带分组）
   collectColumn: AsTableDefines.ColumnInfo<D>[];
+
   currentCol: AsTableDefines.ColumnInfo | null;
   // 当前行
   currentRow: D | null;
@@ -296,12 +304,12 @@ export interface TableInternalData<
   elemStore: {
     [key: string]: null | Ref<ComponentPublicInstance> | Ref<HTMLElement>;
   }; // 内部属性
-
   footerFullDataRowData: Map<number, AsTableDefines.FooterRowCacheItem>;
+
   // 全量数据集（包括当前和已删除）
   fullAllDataRowIdData: Map<string, AsTableDefines.RowCacheItem<D>>;
-
   fullCellHeightMaps: Map<number | string, Record<string, number>>;
+
   fullCellStoreMaps: Map<
     number | string,
     Record<
@@ -312,8 +320,8 @@ export interface TableInternalData<
       }
     >
   >;
-
   fullColumnFieldData: Map<string, AsTableDefines.ColumnCacheItem<D>>;
+
   fullColumnIdData: Map<string, AsTableDefines.ColumnCacheItem<D>>;
   // 数据集（仅当前）
   fullDataRowIdData: Map<string, AsTableDefines.RowCacheItem<D>>;
@@ -331,13 +339,14 @@ export interface TableInternalData<
   insertRowMaps: Map<string, D | null>;
   // 滚动属性
   intoRunScroll?: boolean;
-
   inVirtualScroll?: boolean;
+
   inWheelScroll?: boolean;
   isActivated: boolean;
   isCurrDeepKey: boolean;
-
   isResizeCellHeight?: boolean;
+
+  isSyncGanttScrollTop?: boolean;
 
   keepUpdateFieldMaps: Set<string>;
   keyCtxTimeout?: number | undefined;
@@ -1868,6 +1877,7 @@ export interface TablePrivateMethods<D = any> {
    * @private
    */
   findRowIndexOf(list: any[], row: any): number;
+
   /**
    * @private
    */
@@ -1989,6 +1999,13 @@ export interface TablePrivateMethods<D = any> {
    * @private
    */
   handleColumnSortEvent(evnt: Event, column: AsTableDefines.ColumnInfo): void;
+  /**
+   * 内部方法
+   * @private
+   */
+  handleConnectGanttView(
+    $ganttView: AsGanttViewConstructor | AsGanttViewInstance,
+  ): Promise<void>;
   /**
    * 内部方法
    * @private
@@ -2566,7 +2583,7 @@ export namespace AsTablePropTypes {
 
   export type ID<D = any> =
     | ((params: {
-        // TODO $gantt: null | undefined | AsGanttConstructor;
+        $gantt: AsGanttConstructor | null | undefined;
         $table: AsTableConstructor<D>;
       }) => null | number | string)
     | string;
@@ -2582,7 +2599,7 @@ export namespace AsTablePropTypes {
   export type FooterData = Record<string, any>[];
 
   export type FooterMethod<D = any> = (params: {
-    // TODO $gantt: null | undefined | AsGanttConstructor<D>;
+    $gantt: AsGanttConstructor | null | undefined;
     $table: AsTableConstructor<D>;
     columns: AsTableDefines.ColumnInfo[];
     data: D[];
@@ -3947,7 +3964,7 @@ export namespace AsTablePropTypes {
      */
     columnFilterMethod?(params: {
       $columnIndex: number;
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $table: AsTableConstructor;
       column: AsTableDefines.ColumnInfo;
     }): boolean;
@@ -3963,7 +3980,7 @@ export namespace AsTablePropTypes {
      * 数据过滤方法
      */
     dataFilterMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $rowIndex: number;
       $table: AsTableConstructor;
       row: any;
@@ -3985,7 +4002,7 @@ export namespace AsTablePropTypes {
      */
     filename?:
       | ((params: {
-          // TODO $gantt: AsGanttConstructor | null | undefined;
+          $gantt: AsGanttConstructor | null | undefined;
           $table: AsTableConstructor;
           options: ExportOpts;
         }) => string)
@@ -3994,7 +4011,7 @@ export namespace AsTablePropTypes {
      * 表尾过滤方法
      */
     footerFilterMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $rowIndex: number;
       $table: AsTableConstructor;
       items: any[];
@@ -4109,7 +4126,7 @@ export namespace AsTablePropTypes {
      */
     sheetName?:
       | ((params: {
-          // TODO $gantt: AsGanttConstructor | null | undefined;
+          $gantt: AsGanttConstructor | null | undefined;
           $table: AsTableConstructor;
           options: ExportOpts;
         }) => string)
@@ -4237,7 +4254,7 @@ export namespace AsTablePropTypes {
      * 导出之后的方法
      */
     afterExportMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $table: AsTableConstructor;
       options: ExportHandleOptions;
       status: boolean;
@@ -4246,7 +4263,7 @@ export namespace AsTablePropTypes {
      * 导出之前的方法，可以返回false阻止导出行为
      */
     beforeExportMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $table: AsTableConstructor;
       options: ExportHandleOptions;
     }): boolean;
@@ -4254,7 +4271,7 @@ export namespace AsTablePropTypes {
      * 自定义导出方法
      */
     exportMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $table: AsTableConstructor;
       options: ExportHandleOptions;
     }): Promise<any>;
@@ -4315,7 +4332,7 @@ export namespace AsTablePropTypes {
      * 打印之后的方法
      */
     afterPrintMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $table: AsTableConstructor;
       html: string;
       options: PrintHandleOptions;
@@ -4324,7 +4341,7 @@ export namespace AsTablePropTypes {
      * 打印之前的方法，可以通过返回自false阻止打印
      */
     beforePrintMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $table: AsTableConstructor;
       html: string;
 
@@ -4338,7 +4355,7 @@ export namespace AsTablePropTypes {
      * 自定义打印方法，可以通过返回自定义打印的内容
      */
     printMethod?(params: {
-      // TODO $gantt: AsGanttConstructor | null | undefined;
+      $gantt: AsGanttConstructor | null | undefined;
       $table: AsTableConstructor;
       html: string;
 
@@ -4365,7 +4382,7 @@ export namespace AsTablePropTypes {
      * 自定义编辑之后逻辑
      */
     afterEditMethod?(params: {
-      // TODO $gantt: AsGanttConstructor<DT> | null | undefined;
+      $gantt: AsGanttConstructor<DT> | null | undefined;
       $table: AsTableConstructor<DT> & AsTablePrivateMethods;
       column: AsTableDefines.ColumnInfo;
       columnIndex: number;
@@ -4388,10 +4405,10 @@ export namespace AsTablePropTypes {
      * 自定义编辑之前逻辑，该方法的返回值用来决定该单元格是否允许编辑，支持异步，不支持按键编辑功能
      */
     beforeEditAsyncMethod?(params: {
+      $gantt: AsGanttConstructor<DT> | null | undefined;
       $table: AsTableConstructor<DT> & AsTablePrivateMethods;
       column: AsTableDefines.ColumnInfo;
       columnIndex: number;
-      // TODO $gantt: AsGanttConstructor<DT> | null | undefined;
       row: DT;
       rowIndex: number;
     }): boolean | Promise<boolean>;
@@ -4400,7 +4417,7 @@ export namespace AsTablePropTypes {
      * 自定义编辑之前逻辑，该方法的返回值用来决定该单元格是否允许编辑
      */
     beforeEditMethod?(params: {
-      // TODO $gantt: AsGanttConstructor<DT> | null | undefined;
+      $gantt: AsGanttConstructor<DT> | null | undefined;
       $table: AsTableConstructor<DT> & AsTablePrivateMethods;
       column: AsTableDefines.ColumnInfo;
       columnIndex: number;
@@ -6155,6 +6172,9 @@ export interface AsTableProps<D = any>
 }
 
 export namespace AsTableDefines {
+  export type InjectGanttType<D = any> = AsGanttConstructor &
+    AsGanttPrivateMethods;
+
   interface TableEventParams<D = any> extends AsComponentEventParams {
     $table: AsTableConstructor<D>;
   }
@@ -7053,7 +7073,7 @@ export namespace AsTableDefines {
 
   export interface CellFloatingFilterParams<D = any> {
     $columnIndex: number;
-    // TODO $gantt: AsGanttConstructor | null | undefined;
+    $gantt: AsGanttConstructor | null | undefined;
     $table: AsTableConstructor<D>;
     _columnIndex: number;
     column: ColumnInfo;
@@ -7068,7 +7088,7 @@ export namespace AsTableDefines {
 
   export interface CellRenderBodyParams<D = any> {
     $columnIndex: number;
-    // TODO $gantt: null | undefined | AsGanttConstructor;
+    $gantt: AsGanttConstructor | null | undefined;
     $rowIndex: number;
     $table: AsTableConstructor<D>;
     _columnIndex: number;
@@ -7090,7 +7110,7 @@ export namespace AsTableDefines {
 
   export interface CellRenderFooterParams<D = any> {
     $columnIndex: number;
-    // TODO $gantt: AsGanttConstructor | null | undefined;
+    $gantt: AsGanttConstructor | null | undefined;
     $rowIndex: number;
     $table: AsTableConstructor<D>;
     _columnIndex: number;
@@ -7122,7 +7142,7 @@ export namespace AsTableDefines {
 
   export interface CellRenderHeaderParams<D = any> {
     $columnIndex: number;
-    // TODO $gantt: null | undefined | AsGanttConstructor;
+    $gantt: AsGanttConstructor | null | undefined;
     $rowIndex: number;
     $table: AsTableConstructor<D>;
     _columnIndex: number;
@@ -7651,20 +7671,20 @@ export namespace AsTableDefines {
 
 export namespace AsTableSlotTypes {
   export interface HeaderTooltipSlotParams<D = any> {
-    // TODO $gantt: null | undefined | AsGanttConstructor;
+    $gantt: AsGanttConstructor | null | undefined;
     $table: AsTableConstructor<D>;
     column: AsTableDefines.ColumnInfo;
     tooltipContent: string;
   }
   export interface TooltipSlotParams<D = any> {
-    // TODO $gantt: null | undefined | AsGanttConstructor;
+    $gantt: AsGanttConstructor | null | undefined;
     $table: AsTableConstructor<D>;
     column: AsTableDefines.ColumnInfo;
     row: D;
     tooltipContent: string;
   }
   export interface FooterTooltipSlotParams<D = any> {
-    // TODO $gantt: null | undefined | AsGanttConstructor;
+    $gantt: AsGanttConstructor | null | undefined;
     $table: AsTableConstructor<D>;
     column: AsTableDefines.ColumnInfo;
     row: D;

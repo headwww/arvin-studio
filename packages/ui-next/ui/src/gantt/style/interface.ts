@@ -13,6 +13,8 @@ export interface ComponentToken {
   contentFontSizeLG: number;
   /** 小号表格内容字体大小 */
   contentFontSizeSM: number;
+  /** 分割条按钮左侧偏移 */
+  currentSplitBarActionBtnOffsetLeft: string;
   /** 任务视图单元格默认宽度 */
   defaultCellWidth: string;
   /** 表尾底色 */
@@ -29,12 +31,16 @@ export interface ComponentToken {
   primaryColor: string;
   /** 拖拽分隔线颜色 */
   resizableLineColor: string;
+  /** 单选行底色 */
+  rowRadioCheckedBackgroundColor: string;
   /** 单选/多选行底色 */
   rowCheckedBackgroundColor: string;
   /** 当前行底色 */
   rowCurrentBackgroundColor: string;
   /** 悬停行底色 */
   rowHoverBackgroundColor: string;
+  /** 悬停单选行底色 */
+  rowHoverRadioCheckedBackgroundColor: string;
   /** 悬停单选/多选行底色 */
   rowHoverCheckedBackgroundColor: string;
   /** 悬停当前行底色 */

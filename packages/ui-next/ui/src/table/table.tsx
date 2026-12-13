@@ -338,6 +338,12 @@ export const Table = defineComponent<
       (AsTableConstructor & AsTablePrivateMethods) | null
     >('$asTable', null);
 
+    const $asGantt = inject<AsTableDefines.InjectGanttType | null>(
+      '$asGantt',
+      null,
+    );
+    const $asGGWrapper = $asGantt;
+
     const computeSize = useSize(computed(() => props.size ?? 'medium'));
     const { computeIsVScrollbar } = useFns.useVScrollbar(props);
 
@@ -404,8 +410,7 @@ export const Table = defineComponent<
       const { id } = props;
       if (id) {
         if (isFunction(id)) {
-          // TODO return `${id({ $table: $asTable, $gantt: $xeGantt }) || ''}`
-          return `${id({ $table: $asTable }) || ''}`;
+          return `${id({ $table: $asTable, $gantt: $asGantt }) || ''}`;
         }
         return `${id}`;
       }
@@ -638,14 +643,16 @@ export const Table = defineComponent<
       let headCellHeight = toNumber(
         getCalcHeight(headerCellOpts.height || cellOpts.height),
       );
-      // TODO if ($xeGantt) {
-      //         const { computeTaskViewScales } = $xeGantt.getComputeMaps()
-      //         const taskViewScales = computeTaskViewScales.value
-      //         if (taskViewScales && taskViewScales.length > 2) {
-      //           const ganttMinHeadCellHeight = defaultRowHeight / 2 * taskViewScales.length
-      //           headCellHeight = Math.max(ganttMinHeadCellHeight, headCellHeight)
-      //         }
-      //       }
+      const defaultRowHeight = computeDefaultRowHeight.value;
+      if ($asGantt) {
+        const { computeTaskViewScales } = $asGantt.getComputeMaps();
+        const taskViewScales = computeTaskViewScales.value;
+        if (taskViewScales && taskViewScales.length > 2) {
+          const ganttMinHeadCellHeight =
+            (defaultRowHeight / 2) * taskViewScales.length;
+          headCellHeight = Math.max(ganttMinHeadCellHeight, headCellHeight);
+        }
+      }
       headerCellOpts.height = headCellHeight;
       return headerCellOpts;
     });
@@ -2387,8 +2394,7 @@ export const Table = defineComponent<
         (isCustomFixed && fixedData) ||
         (isCustomAggGroup && aggGroupData) ||
         (isCustomAggFunc && aggFuncData) ||
-        // TODO (isCustomPager && pagerData && $xeGGWrapper)
-        (isCustomPager && pagerData)
+        (isCustomPager && pagerData && $asGGWrapper)
       ) {
         const sortColMaps: Record<
           string,
@@ -3829,7 +3835,7 @@ export const Table = defineComponent<
         tHeaderHeight,
         tFooterHeight,
       } = internalData;
-      // TODO const $xeGanttView = internalData.xeGanttView;
+      const $asGanttView = internalData.asGanttView;
       const el = refElem.value;
       if (!el || (internalData.tBodyHeight && !el.clientHeight)) {
         return;
@@ -3859,10 +3865,7 @@ export const Table = defineComponent<
       let xScrollbarVisible = overflowX ? 'visible' : 'hidden';
       const hideXScroll =
         scrollXVisible === false || scrollXVisible === 'hidden';
-      if (
-        scrollXVisible === 'visible'
-        // TODO || $xeGanttView
-      ) {
+      if (scrollXVisible === 'visible' || $asGanttView) {
         osbHeight = scrollbarHeight;
         xScrollbarVisible = 'visible';
       } else if (hideXScroll) {
@@ -3874,12 +3877,11 @@ export const Table = defineComponent<
       const hideYScroll =
         scrollYVisible === false || scrollYVisible === 'hidden';
       if (
-        hideYScroll
-        // TODO ||
-        // ($xeGantt &&
-        //   $xeGanttView &&
-        //   $xeGantt.reactData.showRightView &&
-        //   !scrollbarYToLeft)
+        hideYScroll ||
+        ($asGantt &&
+          $asGanttView &&
+          $asGantt.reactData.showRightView &&
+          !scrollbarYToLeft)
       ) {
         osbWidth = 0;
         yScrollbarVisible = 'hidden';
@@ -4184,9 +4186,9 @@ export const Table = defineComponent<
       ) {
         $asTable.addCellSelectedClass();
       }
-      // TODO if ($xeGanttView && $xeGanttView.handleUpdateStyle) {
-      //   $xeGanttView.handleUpdateStyle();
-      // }
+      if ($asGanttView && $asGanttView.handleUpdateStyle) {
+        $asGanttView.handleUpdateStyle();
+      }
       return nextTick();
     };
 
@@ -5065,7 +5067,7 @@ export const Table = defineComponent<
         (options ? options.minRunDelay : defaultMinRunDelay) ||
         defaultMinRunDelay;
       return new Promise<void>((resolve) => {
-        // TODO const $xeGanttView = internalData.xeGanttView;
+        const $asGanttView = internalData.asGanttView;
         const { customStore, tableData, tableColumn } = reactData;
         const { rceTimeout, rceRunTime } = internalData;
         const resizeOpts = computeResizeOpts.value;
@@ -5114,16 +5116,16 @@ export const Table = defineComponent<
         } else {
           resolve(handleRecalculateStyle(reFull, reWidth, reHeight));
         }
-        // TODO if ($xeGanttView && $xeGanttView.handleLazyRecalculate) {
-        //   $xeGanttView.handleLazyRecalculate();
-        // }
+        if ($asGanttView && $asGanttView.handleLazyRecalculate) {
+          $asGanttView.handleLazyRecalculate();
+        }
         internalData.rceTimeout = setTimeout(() => {
           internalData.rceDelay = 0;
           internalData.rceTimeout = undefined;
           handleRecalculateStyle(reFull, reWidth, reHeight);
-          // TODO if ($xeGanttView && $xeGanttView.handleLazyRecalculate) {
-          //   $xeGanttView.handleLazyRecalculate();
-          // }
+          if ($asGanttView && $asGanttView.handleLazyRecalculate) {
+            $asGanttView.handleLazyRecalculate();
+          }
         }, reDelay);
       });
     };
@@ -5643,7 +5645,7 @@ export const Table = defineComponent<
         })
         .then(() => {
           computeScrollLoad();
-          // TODO syncGanttScrollYStatus();
+          syncGanttScrollYStatus();
         })
         .then(() => {
           const virtualYOpts = computeVirtualYOpts.value;
@@ -5724,7 +5726,7 @@ export const Table = defineComponent<
                 reactData.isRowLoading = false;
                 handleRecalculateStyle(false, false, false);
                 updateTreeLineStyle();
-                // TODO syncGanttScrollYStatus();
+                syncGanttScrollYStatus();
 
                 // 如果是自动行高，特殊情况需调用 recalculate 手动刷新
                 if (!props.showOverflow) {
@@ -6137,6 +6139,12 @@ export const Table = defineComponent<
       return scrollXLoad;
     };
 
+    const syncGanttScrollYStatus = () => {
+      const $asGanttView = internalData.asGanttView;
+      if ($asGanttView && $asGanttView.handleUpdateSYStatus) {
+        $asGanttView.handleUpdateSYStatus(reactData.scrollYLoad);
+      }
+    };
     /**
      * 判定"要不要开纵向虚拟滚动"，把结果写进 reactData.scrollYLoad，并返回该布尔值
      * @param fullData
@@ -6162,7 +6170,7 @@ export const Table = defineComponent<
         scrollYLoad = false;
       }
       reactData.scrollYLoad = scrollYLoad;
-      // TODO syncGanttScrollYStatus();
+      syncGanttScrollYStatus();
       return scrollYLoad;
     };
 
@@ -6533,11 +6541,11 @@ export const Table = defineComponent<
       reactData.lazScrollLoading = false;
       internalData.scrollRenderType = '';
 
-      // TODO const $xeGanttView = internalData.xeGanttView;
-      // if ($xeGanttView) {
-      //   const ganttInternalData = $xeGanttView.internalData;
-      //   ganttInternalData.isSyncTableScrollTop = false;
-      // }
+      const $asGanttView = internalData.asGanttView;
+      if ($asGanttView) {
+        const ganttInternalData = $asGanttView.internalData;
+        ganttInternalData.isSyncTableScrollTop = false;
+      }
 
       let xRest = null;
       let yRest = null;
@@ -6619,6 +6627,19 @@ export const Table = defineComponent<
       return multiple;
     };
 
+    const syncGanttScrollTop = (scrollTop: number) => {
+      const { isSyncGanttScrollTop } = internalData;
+      if (isSyncGanttScrollTop) {
+        return;
+      }
+      const $asGanttView = internalData.asGanttView;
+      if ($asGanttView) {
+        const ganttInternalData = $asGanttView.internalData;
+        ganttInternalData.isSyncTableScrollTop = true;
+        $asGanttView.handleSyncScrollTop({ scrollTop });
+      }
+    };
+
     const dispatchEvent = (
       type: ValueOf<AsTableEmits>,
       params: Record<string, any>,
@@ -6630,7 +6651,7 @@ export const Table = defineComponent<
           evnt,
           {
             $table: $asTable,
-            // TODO  $gantt: $xeGantt
+            $gantt: $asGantt,
           },
           params,
         ),
@@ -8970,11 +8991,10 @@ export const Table = defineComponent<
        * @param {Row} row 行对象
        */
       setCurrentRow(row) {
-        // const $xeGanttView = internalData.xeGanttView;
+        const $asGanttView = internalData.asGanttView;
         const rowOpts = computeRowOpts.value;
         const el = refElem.value;
         $asTable.clearCurrentRow();
-        // $asTable.clearCurrentColumn()
         internalData.currentRow = row;
         if (rowOpts.isCurrent && el) {
           arrayEach(
@@ -8984,9 +9004,9 @@ export const Table = defineComponent<
             (elem) => addClass(elem, 'row--current'),
           );
         }
-        // TODO if ($xeGanttView && $xeGanttView.handleUpdateCurrentRow) {
-        //   $xeGanttView.handleUpdateCurrentRow(row);
-        // }
+        if ($asGanttView && $asGanttView.handleUpdateCurrentRow) {
+          $asGanttView.handleUpdateCurrentRow(row);
+        }
         return nextTick();
       },
       isCheckedByRadioRow(row) {
@@ -9030,7 +9050,7 @@ export const Table = defineComponent<
        * 用于当前行，手动清空当前高亮的状态
        */
       clearCurrentRow() {
-        // const $xeGanttView = internalData.xeGanttView;
+        const $asGanttView = internalData.asGanttView;
         const el = refElem.value;
         internalData.currentRow = null;
         internalData.hoverRow = null;
@@ -9039,9 +9059,9 @@ export const Table = defineComponent<
             removeClass(elem, 'row--current'),
           );
         }
-        // TODO if ($xeGanttView && $xeGanttView.handleUpdateCurrentRow) {
-        //   $xeGanttView.handleUpdateCurrentRow();
-        // }
+        if ($asGanttView && $asGanttView.handleUpdateCurrentRow) {
+          $asGanttView.handleUpdateCurrentRow();
+        }
         return nextTick();
       },
       /**
@@ -10263,7 +10283,7 @@ export const Table = defineComponent<
                   columns: visibleColumn,
                   data: afterFullData,
                   $table: $asTable,
-                  // TODO  $gantt: $xeGantt,
+                  $gantt: $asGantt,
                 })
               : [];
         }
@@ -10575,9 +10595,6 @@ export const Table = defineComponent<
 
         const storeData: AsTableDefines.CustomStoreData = {
           pagerData: undefined,
-          // TODO isCustomPager && $xeGGWrapper && $xeGGWrapper.getCustomPagerData
-          //   ? $xeGGWrapper.getCustomPagerData()
-          //   : undefined,
           alignData: undefined,
           headerAlignData: undefined,
           footerAlignData: undefined,
@@ -10906,11 +10923,10 @@ export const Table = defineComponent<
       } else if (
         hasEnableConf(mouseConfig, mouseOpts) &&
         !getEventTargetNode(evnt, el).flag &&
-        // TODO !(
-        //   $xeGGWrapper &&
-        //   getEventTargetNode(evnt, $xeGGWrapper.getRefMaps().refElem.value).flag
-        // )
-        //  &&
+        !(
+          $asGGWrapper &&
+          getEventTargetNode(evnt, $asGGWrapper.getRefMaps().refElem.value).flag
+        ) &&
         !(
           tableMenu &&
           getEventTargetNode(evnt, tableMenu.getRefMaps().refElem.value).flag
@@ -10957,16 +10973,16 @@ export const Table = defineComponent<
           ).flag
         )
       ) {
-        // TODO const isActivated = getEventTargetNode(
-        //   evnt,
-        //   $xeGGWrapper ? $xeGGWrapper.getRefMaps().refElem.value : el,
-        // ).flag;
-        // // 如果存在校验，点击了表格之外则清除
-        // if (!isActivated && editRules && validOpts.autoClear) {
-        //   reactData.validErrorMaps = {};
-        // }
-        // // 最后激活的表格
-        // internalData.isActivated = isActivated;
+        const isActivated = getEventTargetNode(
+          evnt,
+          $asGGWrapper ? $asGGWrapper.getRefMaps().refElem.value : el,
+        ).flag;
+        // 如果存在校验，点击了表格之外则清除
+        if (!isActivated && editRules && validOpts.autoClear) {
+          reactData.validErrorMaps = {};
+        }
+        // 最后激活的表格
+        internalData.isActivated = isActivated;
       }
     };
 
@@ -11524,7 +11540,7 @@ export const Table = defineComponent<
                 column: selectColumn as AsTableDefines.ColumnInfo,
                 columnIndex: $asTable.getColumnIndex(selectColumn),
                 $table: $asTable,
-                // TODO $gantt: $xeGantt,
+                $gantt: $asGantt,
               };
 
               const handleEdit = () => {
@@ -11580,7 +11596,7 @@ export const Table = defineComponent<
                   $columnIndex: $asTable.getVMColumnIndex(selectColumn),
                   _columnIndex: $asTable.getVTColumnIndex(selectColumn),
                   $table: $asTable,
-                  // TODO $gantt: $xeGantt,
+                  $gantt: $asGantt,
                 };
 
                 const handleEdit = () => {
@@ -11633,7 +11649,7 @@ export const Table = defineComponent<
                 rowIndex: $asTable.getRowIndex(parentRow),
                 $rowIndex: $asTable.getVMRowIndex(parentRow),
                 $table: $asTable,
-                // TODO $gantt: $xeGantt,
+                $gantt: $asGantt,
               };
               $asTable
                 .setTreeExpand(parentRow, false)
@@ -11693,7 +11709,7 @@ export const Table = defineComponent<
                 $columnIndex: $asTable.getVMColumnIndex(selectColumn),
                 _columnIndex: $asTable.getVTColumnIndex(selectColumn),
                 $table: $asTable,
-                // TODO $gantt: $xeGantt,
+                $gantt: $asGantt,
               };
 
               const handleEdit = () => {
@@ -11958,13 +11974,13 @@ export const Table = defineComponent<
       dragPos: string,
     ) => {
       let wrapperEl = refElem.value;
-      // TODO if ($xeGantt && trEl) {
-      //   const { refGanttContainerElem } = $xeGantt.getRefMaps();
-      //   const ganttContainerElem = refGanttContainerElem.value;
-      //   if (ganttContainerElem) {
-      //     wrapperEl = ganttContainerElem;
-      //   }
-      // }
+      if ($asGantt && trEl) {
+        const { refGanttContainerElem } = $asGantt.getRefMaps();
+        const ganttContainerElem = refGanttContainerElem.value;
+        if (ganttContainerElem) {
+          wrapperEl = ganttContainerElem;
+        }
+      }
       if (!wrapperEl) {
         return;
       }
@@ -12071,14 +12087,17 @@ export const Table = defineComponent<
     const clearRowDragData = () => {
       let wrapperEl = refElem.value;
       const dtClss = [`.${prefixCls.value}-body--row`];
-      // TODO if ($xeGantt) {
-      //   const { refGanttContainerElem } = $xeGantt.getRefMaps();
-      //   const ganttContainerElem = refGanttContainerElem.value;
-      //   if (ganttContainerElem) {
-      //     wrapperEl = ganttContainerElem;
-      //   }
-      //   dtClss.push('.As-gantt-view--body-row', '.As-gantt-view--chart-row');
-      // }
+      if ($asGantt) {
+        const { refGanttContainerElem } = $asGantt.getRefMaps();
+        const ganttContainerElem = refGanttContainerElem.value;
+        if (ganttContainerElem) {
+          wrapperEl = ganttContainerElem;
+        }
+        dtClss.push(
+          `.${prefixCls.value}-view--body-row`,
+          `.${prefixCls.value}-view--chart-row`,
+        );
+      }
       hideDropTip();
       clearRowDropOrigin();
       clearRowAnimate(wrapperEl, dtClss);
@@ -12345,9 +12364,9 @@ export const Table = defineComponent<
         | string,
       params: T,
     ): AsComponentSlotType[] => {
-      // TODO if ($xeGGWrapper) {
-      //   return $xeGGWrapper.callSlot(slotFunc, params);
-      // }
+      if ($asGGWrapper) {
+        return $asGGWrapper.callSlot(slotFunc, params);
+      }
       if (slotFunc && isFunction(slotFunc)) {
         return getSlotVNs(slotFunc(params));
       }
@@ -12375,9 +12394,12 @@ export const Table = defineComponent<
         if (!parentEl) {
           return null;
         }
-        // TODO if ($xeGantt && hasClass(parentEl, `${prefixCls.value}--table-wrapper`)) {
-        //   return $xeGantt.getParentElem()
-        // }
+        if (
+          $asGantt &&
+          hasClass(parentEl, `${prefixCls.value}--table-wrapper`)
+        ) {
+          return $asGantt.getParentElem();
+        }
         // 如果是虚拟滚动条
         if (parentEl && hasClass(parentEl, `${prefixCls.value}--view-inner`)) {
           return parentEl.parentElement;
@@ -12388,24 +12410,37 @@ export const Table = defineComponent<
       getParentHeight() {
         const { height } = props;
         const el = refElem.value;
-        if (el) {
-          const parentElem = el.parentNode as HTMLElement;
-          let parentPaddingSize = 0;
-          let parentWrapperHeight = 0;
-          if (parentElem) {
-            // TODO if ($xeGantt && hasClass(parentElem, `${prefixCls.value}--table-wrapper`)) {
-            //   parentWrapperHeight = $xeGantt.getParentHeight()
-            // }
-            parentWrapperHeight = parentElem.clientHeight;
+        if (!el) {
+          return 0;
+        }
+        let parentEl = el.parentElement;
+        let parentPaddingSize = 0;
+        let parentWrapperHeight = 0;
+        if (!parentEl) {
+          return 0;
+        }
+        if (
+          $asGantt &&
+          hasClass(parentEl, `${prefixCls.value}--table-wrapper`)
+        ) {
+          parentWrapperHeight = $asGantt.getParentHeight();
+        } else {
+          // 如果是虚拟滚动条
+          if (
+            parentEl &&
+            hasClass(parentEl, `${prefixCls.value}--view-inner`)
+          ) {
+            parentEl = parentEl.parentElement;
+          }
+          if (parentEl) {
+            parentWrapperHeight = parentEl.clientHeight;
             parentPaddingSize =
               height === '100%' || height === 'auto'
-                ? getPaddingTopBottomSize(parentElem)
+                ? getPaddingTopBottomSize(parentEl)
                 : 0;
-            // }
           }
-          return Math.floor(parentWrapperHeight - parentPaddingSize);
         }
-        return 0;
+        return Math.floor(parentWrapperHeight - parentPaddingSize);
       },
 
       /**
@@ -12414,8 +12449,7 @@ export const Table = defineComponent<
        * 如果存在表尾合计滚动条，则需要排除滚动条高度
        */
       getExcludeHeight() {
-        // TODO return $xeGGWrapper ? $xeGGWrapper.getExcludeHeight() : 0
-        return 0;
+        return $asGGWrapper ? $asGGWrapper.getExcludeHeight() : 0;
       },
 
       /**
@@ -12480,7 +12514,7 @@ export const Table = defineComponent<
       handleTableData(force?: boolean) {
         const { scrollYLoad } = reactData;
         const { scrollYStore, fullDataRowIdData } = internalData;
-        // TODO const $xeGanttView = internalData.xeGanttView
+        const $asGanttView = internalData.asGanttView;
         let fullList: any[] = internalData.afterFullData;
         // 是否进行数据处理
         if (force) {
@@ -12510,9 +12544,9 @@ export const Table = defineComponent<
           visibleDataRowIdMaps.set(rowid, row);
         });
         internalData.visibleDataRowIdData = visibleDataRowIdMaps;
-        // TODO if ($xeGanttView && $xeGanttView.updateViewData) {
-        //   $xeGanttView.updateViewData(force)
-        // }
+        if ($asGanttView && $asGanttView.updateViewData) {
+          $asGanttView.updateViewData(force);
+        }
         return nextTick();
       },
       /**
@@ -13016,13 +13050,13 @@ export const Table = defineComponent<
         const resizableOpts = computeResizableOpts.value;
         const cellOpts = computeCellOpts.value;
         let tableEl = refElem.value;
-        // TODO if ($xeGantt) {
-        //   const { refGanttContainerElem } = $xeGantt.getRefMaps()
-        //   const ganttContainerElem = refGanttContainerElem.value
-        //   if (ganttContainerElem) {
-        //     tableEl = ganttContainerElem
-        //   }
-        // }
+        if ($asGantt) {
+          const { refGanttContainerElem } = $asGantt.getRefMaps();
+          const ganttContainerElem = refGanttContainerElem.value;
+          if (ganttContainerElem) {
+            tableEl = ganttContainerElem;
+          }
+        }
         const resizeBarElem = refRowResizeBar.value;
         if (!resizeBarElem) {
           return;
@@ -13309,7 +13343,7 @@ export const Table = defineComponent<
             Object.assign(
               {
                 $table: $asTable,
-                // TODO  gantt: $xeGantt,
+                gantt: $asGantt,
                 $event: evnt,
               },
               args,
@@ -13965,10 +13999,10 @@ export const Table = defineComponent<
         ) {
           $asTable.triggerSortEvent(evnt, column, getNextSortOrder(column)!);
         }
-        // TODO if ($xeGantt) {
-        //   const ganttReactData = $asTable.reactData;
-        //   ganttReactData.activeBarRowid = null;
-        // }
+        if ($asGantt) {
+          const ganttReactData = $asGantt.reactData;
+          ganttReactData.activeBarRowid = null;
+        }
         dispatchEvent(
           'headerCellClick',
           Object.assign(
@@ -14180,10 +14214,10 @@ export const Table = defineComponent<
             $asTable.handleClearEdit(evnt);
           }
         }
-        // TODO if ($xeGantt) {
-        //   const ganttReactData = $xeGantt.reactData;
-        //   ganttReactData.activeBarRowid = null;
-        // }
+        if ($asGantt) {
+          const ganttReactData = $asGantt.reactData;
+          ganttReactData.activeBarRowid = null;
+        }
         dispatchEvent('cellClick', params, evnt);
       },
 
@@ -14227,10 +14261,10 @@ export const Table = defineComponent<
       triggerFooterCellClickEvent(evnt, params) {
         const cell = evnt.currentTarget as HTMLDivElement;
         params = Object.assign({ cell }, params);
-        // TODO if ($xeGantt) {
-        //   const ganttReactData = $xeGantt.reactData
-        //   ganttReactData.activeBarRowid = null
-        // }
+        if ($asGantt) {
+          const ganttReactData = $asGantt.reactData;
+          ganttReactData.activeBarRowid = null;
+        }
         $asTable.dispatchEvent('footerCellClick', params, evnt);
       },
       triggerFooterCellDblclickEvent(evnt, params) {
@@ -14942,7 +14976,7 @@ export const Table = defineComponent<
         const rowDragOpts = computeRowDragOpts.value;
         const { afterFullData, tableFullData, fullAllDataRowIdData } =
           internalData;
-        // TODO const $xeGanttView = internalData.xeGanttView;
+        const $asGanttView = internalData.asGanttView;
         const {
           animation,
           isPeerDrag,
@@ -15195,13 +15229,13 @@ export const Table = defineComponent<
                     );
                     let wrapperEl = el;
 
-                    // TODO if ($xeGantt && $xeGanttView) {
-                    //   const { refGanttContainerElem } = $xeGantt.getRefMaps();
-                    //   const ganttContainerElem = refGanttContainerElem.value;
-                    //   if (ganttContainerElem) {
-                    //     wrapperEl = ganttContainerElem;
-                    //   }
-                    // }
+                    if ($asGantt && $asGanttView) {
+                      const { refGanttContainerElem } = $asGantt.getRefMaps();
+                      const ganttContainerElem = refGanttContainerElem.value;
+                      if (ganttContainerElem) {
+                        wrapperEl = ganttContainerElem;
+                      }
+                    }
                     if (firstRowRest) {
                       const _firstRowIndex = firstRowRest._index;
                       const _lastRowIndex = _firstRowIndex + tableData.length;
@@ -15241,12 +15275,12 @@ export const Table = defineComponent<
                           dtClss.push(
                             `.${prefixCls.value}-body--row[rowid="${rowid}"]`,
                           );
-                          // TODO if ($xeGantt) {
-                          //   dtClss.push(
-                          //     `.As-gantt-view--body-row[rowid="${rowid}"]`,
-                          //     `.As-gantt-view--chart-row[rowid="${rowid}"]`,
-                          //   );
-                          // }
+                          if ($asGantt) {
+                            dtClss.push(
+                              `.${prefixCls.value}-view--body-row[rowid="${rowid}"]`,
+                              `.${prefixCls.value}-view--chart-row[rowid="${rowid}"]`,
+                            );
+                          }
                         });
                         const dtTrList =
                           wrapperEl.querySelectorAll<HTMLElement>(
@@ -15262,12 +15296,12 @@ export const Table = defineComponent<
                     const drClss = [
                       `.${prefixCls.value}-body--row[rowid="${dragRowid}"]`,
                     ];
-                    // TODO if ($xeGantt) {
-                    //   drClss.push(
-                    //     `.As-gantt-view--body-row[rowid="${dragRowid}"]`,
-                    //     `.As-gantt-view--chart-row[rowid="${dragRowid}"]`,
-                    //   );
-                    // }
+                    if ($asGantt) {
+                      drClss.push(
+                        `.${prefixCls.value}-view--body-row[rowid="${dragRowid}"]`,
+                        `.${prefixCls.value}-view--chart-row[rowid="${dragRowid}"]`,
+                      );
+                    }
                     const newDtTrList = wrapperEl.querySelectorAll<HTMLElement>(
                       drClss.join(','),
                     );
@@ -15348,26 +15382,26 @@ export const Table = defineComponent<
                 return;
               }
 
-              // TODO const $xeGanttView = internalData.xeGanttView;
+              const $asGanttView = internalData.asGanttView;
               let wrapperEl = el;
-              // if ($xeGantt && $xeGanttView) {
-              //   const { refGanttContainerElem } = $xeGantt.getRefMaps();
-              //   const ganttContainerElem = refGanttContainerElem.value;
-              //   if (ganttContainerElem) {
-              //     wrapperEl = ganttContainerElem;
-              //   }
-              // }
+              if ($asGantt && $asGanttView) {
+                const { refGanttContainerElem } = $asGantt.getRefMaps();
+                const ganttContainerElem = refGanttContainerElem.value;
+                if (ganttContainerElem) {
+                  wrapperEl = ganttContainerElem;
+                }
+              }
 
               const dtClss: string[] = [];
               dragRangeList.forEach((row) => {
                 const rowid = getRowid($asTable, row);
                 dtClss.push(`.${prefixCls.value}-body--row[rowid="${rowid}"]`);
-                // TODO if ($xeGantt) {
-                //   dtClss.push(
-                //     `.${prefixCls.value}-gantt-view--body-row[rowid="${rowid}"]`,
-                //     `.${prefixCls.value}-gantt-view--chart-row[rowid="${rowid}"]`,
-                //   );
-                // }
+                if ($asGantt) {
+                  dtClss.push(
+                    `.${prefixCls.value}-gantt-view--body-row[rowid="${rowid}"]`,
+                    `.${prefixCls.value}-gantt-view--chart-row[rowid="${rowid}"]`,
+                  );
+                }
               });
               const dtTrList = wrapperEl.querySelectorAll<HTMLElement>(
                 dtClss.join(','),
@@ -15545,15 +15579,15 @@ export const Table = defineComponent<
                 const dragRangeList =
                   rsIndex > -1 ? tableData.slice(rsIndex) : [];
                 if (animation && dragRowHeight && dragRangeList.length > 0) {
-                  // TODO const $xeGanttView = internalData.xeGanttView;
+                  const $asGanttView = internalData.asGanttView;
                   let wrapperEl = el;
-                  // if ($xeGantt && $xeGanttView) {
-                  //   const { refGanttContainerElem } = $xeGantt.getRefMaps();
-                  //   const ganttContainerElem = refGanttContainerElem.value;
-                  //   if (ganttContainerElem) {
-                  //     wrapperEl = ganttContainerElem;
-                  //   }
-                  // }
+                  if ($asGantt && $asGanttView) {
+                    const { refGanttContainerElem } = $asGantt.getRefMaps();
+                    const ganttContainerElem = refGanttContainerElem.value;
+                    if (ganttContainerElem) {
+                      wrapperEl = ganttContainerElem;
+                    }
+                  }
 
                   const dtClss: string[] = [];
                   dragRangeList.forEach((row) => {
@@ -15561,12 +15595,12 @@ export const Table = defineComponent<
                     dtClss.push(
                       `.${prefixCls.value}-body--row[rowid="${rowid}"]`,
                     );
-                    // TODO if ($xeGantt) {
-                    //   dtClss.push(
-                    //     `.${prefixCls.value}-gantt-view--body-row[rowid="${rowid}"]`,
-                    //     `.${prefixCls.value}-gantt-view--chart-row[rowid="${rowid}"]`,
-                    //   );
-                    // }
+                    if ($asGantt) {
+                      dtClss.push(
+                        `.${prefixCls.value}-gantt-view--body-row[rowid="${rowid}"]`,
+                        `.${prefixCls.value}-gantt-view--chart-row[rowid="${rowid}"]`,
+                      );
+                    }
                   });
                   const dtTrList = wrapperEl.querySelectorAll<HTMLElement>(
                     dtClss.join(','),
@@ -16593,7 +16627,7 @@ export const Table = defineComponent<
           }
           setScrollTop(yHandleEl, scrollTop);
           setScrollTop(rowExpandEl, scrollTop);
-          // TODO syncGanttScrollTop(scrollTop);
+          syncGanttScrollTop(scrollTop);
           if (scrollYLoad) {
             $asTable.triggerScrollYEvent(evnt);
           }
@@ -16875,7 +16909,7 @@ export const Table = defineComponent<
             setScrollTop(leftScrollElem, currTopNum);
             setScrollTop(rightScrollElem, currTopNum);
             setScrollTop(rowExpandEl, currTopNum);
-            // TODO syncGanttScrollTop(currTopNum);
+            syncGanttScrollTop(currTopNum);
             if (scrollYLoad) {
               $asTable.triggerScrollYEvent(evnt);
             }
@@ -16972,7 +17006,7 @@ export const Table = defineComponent<
         setScrollTop(leftScrollElem, scrollTop);
         setScrollTop(rightScrollElem, scrollTop);
         setScrollTop(rowExpandEl, scrollTop);
-        // TODO syncGanttScrollTop(scrollTop);
+        syncGanttScrollTop(scrollTop);
         if (scrollYLoad) {
           $asTable.triggerScrollYEvent(evnt);
         }
@@ -17032,7 +17066,7 @@ export const Table = defineComponent<
         const { scrollXLoad, overflowX, scrollXWidth } = reactData;
         const { visibleColumn, scrollXStore, elemStore, fullColumnIdData } =
           internalData;
-        // TODO const $xeGanttView = internalData.xeGanttView
+        const $asGanttView = internalData.asGanttView;
         const mouseOpts = computeMouseOpts.value;
         const tableBody = refTableBody.value;
         const tableBodyElem = tableBody
@@ -17115,9 +17149,9 @@ export const Table = defineComponent<
           if (isScrollXBig && mouseOpts.area) {
             log.error('notProp', ['mouse-config.area']);
           }
-          // TODO if ($xeGanttView && $xeGanttView.handleUpdateSXSpace) {
-          //   $xeGanttView.handleUpdateSXSpace()
-          // }
+          if ($asGanttView && $asGanttView.handleUpdateSXSpace) {
+            $asGanttView.handleUpdateSXSpace();
+          }
           return nextTick().then(() => {
             updateStyle();
           });
@@ -17140,6 +17174,8 @@ export const Table = defineComponent<
           fullAllDataRowIdData,
           rowExpandedMaps,
         } = internalData;
+        const $asGanttView = internalData.asGanttView;
+
         const { startIndex } = scrollYStore;
         const mouseOpts = computeMouseOpts.value;
         const expandOpts = computeExpandOpts.value;
@@ -17261,9 +17297,9 @@ export const Table = defineComponent<
         if (isScrollYBig && mouseOpts.area) {
           log.error('notProp', ['mouse-config.area']);
         }
-        // TODO if ($xeGanttView && $xeGanttView.handleUpdateSYSpace) {
-        //   $xeGanttView.handleUpdateSYSpace();
-        // }
+        if ($asGanttView && $asGanttView.handleUpdateSYSpace) {
+          $asGanttView.handleUpdateSYSpace();
+        }
         return nextTick().then(() => {
           return updateStyle();
         });
@@ -17394,7 +17430,7 @@ export const Table = defineComponent<
       },
 
       setHoverRow(row) {
-        // TODO const $xeGanttView = internalData.xeGanttView;
+        const $asGanttView = internalData.asGanttView;
         $asTable.clearHoverRow();
         const rowid = getRowid($asTable, row);
         const el = refElem.value;
@@ -17407,13 +17443,13 @@ export const Table = defineComponent<
           );
         }
         internalData.hoverRow = row;
-        // TODO if ($xeGanttView && $xeGanttView.handleUpdateHoverRow) {
-        //   $xeGanttView.handleUpdateHoverRow(row);
-        // }
+        if ($asGanttView && $asGanttView.handleUpdateHoverRow) {
+          $asGanttView.handleUpdateHoverRow(row);
+        }
       },
 
       clearHoverRow() {
-        // TODO const $xeGanttView = internalData.xeGanttView;
+        const $asGanttView = internalData.asGanttView;
         const el = refElem.value;
         if (el) {
           arrayEach(
@@ -17422,9 +17458,9 @@ export const Table = defineComponent<
           );
         }
         internalData.hoverRow = null;
-        // TODO if ($xeGanttView && $xeGanttView.handleUpdateHoverRow) {
-        //   $xeGanttView.handleUpdateHoverRow()
-        // }
+        if ($asGanttView && $asGanttView.handleUpdateHoverRow) {
+          $asGanttView.handleUpdateHoverRow();
+        }
       },
       findRowIndexOf(list, row) {
         return row
@@ -17441,13 +17477,13 @@ export const Table = defineComponent<
         }
         return false;
       },
-      // TODO handleConnectGanttView($ganttView) {
-      //   if ($ganttView && $ganttView.connectUpdate) {
-      //     $ganttView.connectUpdate({ $table: $asTable })
-      //     internalData.xeGanttView = $ganttView as any
-      //   }
-      //   return nextTick()
-      // }
+      handleConnectGanttView($ganttView) {
+        if ($ganttView && $ganttView.connectUpdate) {
+          $ganttView.connectUpdate({ $table: $asTable });
+          internalData.asGanttView = $ganttView as any;
+        }
+        return nextTick();
+      },
     };
 
     const bindScrollbarResize = () => {
@@ -17565,7 +17601,7 @@ export const Table = defineComponent<
       const emptySlot = slots.empty;
       const emptyParams = {
         $table: $asTable,
-        // TODO gantt: $asGantt
+        gantt: $asGantt,
       };
       if (emptySlot) {
         return emptySlot(emptyParams);
@@ -17758,7 +17794,7 @@ export const Table = defineComponent<
           }
           const expandParams: AsTableDefines.CellRenderDataParams = {
             $table: $asTable,
-            // TODO  $gantt: $xeGantt,
+            $gantt: $asGantt,
             seq,
             column: expandColumn,
             columnIndex,
@@ -17990,7 +18026,7 @@ export const Table = defineComponent<
     };
 
     function renderVirtualBody() {
-      // TODO const $xeGanttView = internalData.xeGanttView
+      const $asGanttView = internalData.asGanttView;
 
       const { xThumbWidth, yThumbHeight } = reactData;
       const isVScrollbar = computeIsVScrollbar.value;
@@ -18044,26 +18080,29 @@ export const Table = defineComponent<
                   />
                 </div>
               )}
-              {
-                // TODO !(hideYScroll || ($xeGantt && $xeGanttView && $xeGantt.reactData.showRightView && !scrollbarYToLeft))
-                !hideYScroll && (
+              {!(
+                hideYScroll ||
+                ($asGantt &&
+                  $asGanttView &&
+                  $asGantt.reactData.showRightView &&
+                  !scrollbarYToLeft)
+              ) && (
+                <div
+                  class={`${prefixCls.value}-scrollbar--track-y`}
+                  onClick={clickTrackYEvent}
+                  ref={refTrackYElem}
+                >
                   <div
-                    class={`${prefixCls.value}-scrollbar--track-y`}
-                    onClick={clickTrackYEvent}
-                    ref={refTrackYElem}
-                  >
-                    <div
-                      class={`${prefixCls.value}-scrollbar--thumb-y`}
-                      onLostpointercapture={cleatPointerThumbEvent}
-                      onPointercancel={cleatPointerThumbEvent}
-                      onPointerdown={pointerdownThumbYEvent}
-                      onPointermove={pointermoveThumbYEvent}
-                      onPointerup={cleatPointerThumbEvent}
-                      ref={refThumbYElem}
-                    />
-                  </div>
-                )
-              }
+                    class={`${prefixCls.value}-scrollbar--thumb-y`}
+                    onLostpointercapture={cleatPointerThumbEvent}
+                    onPointercancel={cleatPointerThumbEvent}
+                    onPointerdown={pointerdownThumbYEvent}
+                    onPointermove={pointermoveThumbYEvent}
+                    onPointerup={cleatPointerThumbEvent}
+                    ref={refThumbYElem}
+                  />
+                </div>
+              )}
             </div>
           }
         </div>
@@ -18251,10 +18290,10 @@ export const Table = defineComponent<
               )}
             </div>
           }
-          {/** TODO 行高线 disabled={!($xeGantt && teleportToWrapperElem)}*/}
+          {/**  行高线 */}
           <div key="ttw">
             <Teleport
-              disabled={!teleportToWrapperElem}
+              disabled={!($asGantt && teleportToWrapperElem)}
               to={teleportToWrapperElem}
             >
               <div ref={refTeleportWrapper}>
@@ -18279,7 +18318,7 @@ export const Table = defineComponent<
                     {callSlot(loadingSlot, {
                       $table: $asTable,
                       loading: currLoading,
-                      // TODO $gantt: $xeGantt,
+                      $gantt: $asGantt,
                     })}
                   </div>
                 ) : currLoading ? (
@@ -18399,7 +18438,7 @@ export const Table = defineComponent<
                                   column,
                                   tooltipContent,
                                   $table: $asTable,
-                                  // TODO $gantt: $xeGantt,
+                                  $gantt: $asGantt,
                                 } as any)}
                               </div>
                             );
@@ -18412,7 +18451,7 @@ export const Table = defineComponent<
                                   column,
                                   tooltipContent,
                                   $table: $asTable,
-                                  // TODO  $gantt: $xeGantt,
+                                  $gantt: $asGantt,
                                 })}
                               </div>
                             );
@@ -18425,7 +18464,7 @@ export const Table = defineComponent<
                                   column,
                                   tooltipContent,
                                   $table: $asTable,
-                                  // TODO $gantt: $xeGantt,
+                                  $gantt: $asGantt,
                                 })}
                               </div>
                             );
@@ -18880,20 +18919,20 @@ export const Table = defineComponent<
       const filterOpts = computeFilterOpts.value;
       const { groupFields } = aggregateOpts;
 
-      // TODO if ($xeGantt) {
-      //   const { refClassifyWrapperElem } = $xeGantt.getRefMaps()
-      //   const classifyWrapperEl = refClassifyWrapperElem.value
-      //   if (classifyWrapperEl) {
-      //     internalData.teleportToWrapperElem = classifyWrapperEl
-      //   }
-      // }
-      // if ($xeGGWrapper) {
-      //   const { refPopupContainerElem } = $xeGGWrapper.getRefMaps()
-      //   const popupContainerEl = refPopupContainerElem.value
-      //   if (popupContainerEl) {
-      //     internalData.popupToWrapperElem = popupContainerEl
-      //   }
-      // }
+      if ($asGantt) {
+        const { refClassifyWrapperElem } = $asGantt.getRefMaps();
+        const classifyWrapperEl = refClassifyWrapperElem.value;
+        if (classifyWrapperEl) {
+          internalData.teleportToWrapperElem = classifyWrapperEl;
+        }
+      }
+      if ($asGGWrapper) {
+        const { refPopupContainerElem } = $asGGWrapper.getRefMaps();
+        const popupContainerEl = refPopupContainerElem.value;
+        if (popupContainerEl) {
+          internalData.popupToWrapperElem = popupContainerEl;
+        }
+      }
 
       if (columnOpts.drag || rowOpts.drag || customOpts.allowSort) {
         initTpImg();

@@ -163,7 +163,7 @@ export default defineComponent<BodyProps>(
       $columnIndex: number,
       columns: AsTableDefines.ColumnInfo[],
     ) => {
-      // TODO const $xeGantt = $asTable.xeGantt
+      const $asGantt = $asTable.asGantt;
 
       const {
         showOverflow: allShowOverflow,
@@ -323,7 +323,7 @@ export default defineComponent<BodyProps>(
         $table: AsTableConstructor<any> & AsTablePrivateMethods;
       } = {
         $table: $asTable,
-        // TODO $gantt: $xeGantt,
+        $gantt: $asGantt,
         isEdit: false,
         seq,
         rowid,
@@ -771,7 +771,7 @@ export default defineComponent<BodyProps>(
       tableData: any[],
       tableColumn: AsTableDefines.ColumnInfo[],
     ) => {
-      // TODO const $xeGantt = $asTable.xeGantt
+      const $asGantt = $asTable.asGantt;
 
       const { stripe, rowClassName, rowStyle, editConfig, treeConfig } =
         tableProps;
@@ -1004,7 +1004,7 @@ export default defineComponent<BodyProps>(
             }
             const expandParams: AsTableDefines.CellRenderDataParams = {
               $table: $asTable,
-              // TODO $gantt: $xeGantt,
+              $gantt: $asGantt,
               prefixCls,
               seq,
               column: expandColumn as AsTableDefines.ColumnInfo,
