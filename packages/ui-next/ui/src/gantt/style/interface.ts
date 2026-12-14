@@ -21,32 +21,30 @@ export interface ComponentToken {
   footerBackgroundColor: string;
   /** 表头底色 */
   headerBackgroundColor: string;
-  /** 输入框边框色 */
-  inputBorderColor: string;
   /** 组件底色 */
   layoutBackgroundColor: string;
-  /** 加载遮罩底色 */
+  /** 加载遮罩底色（与 Table 一致：容器底色 60%） */
   loadingBackgroundColor: string;
   /** 主色 */
   primaryColor: string;
   /** 拖拽分隔线颜色 */
   resizableLineColor: string;
-  /** 单选行底色 */
-  rowRadioCheckedBackgroundColor: string;
   /** 单选/多选行底色 */
   rowCheckedBackgroundColor: string;
   /** 当前行底色 */
   rowCurrentBackgroundColor: string;
   /** 悬停行底色 */
   rowHoverBackgroundColor: string;
-  /** 悬停单选行底色 */
-  rowHoverRadioCheckedBackgroundColor: string;
   /** 悬停单选/多选行底色 */
   rowHoverCheckedBackgroundColor: string;
   /** 悬停当前行底色 */
   rowHoverCurrentBackgroundColor: string;
+  /** 悬停单选行底色 */
+  rowHoverRadioCheckedBackgroundColor: string;
   /** 悬停斑马行底色 */
   rowHoverStripedBackgroundColor: string;
+  /** 单选行底色 */
+  rowRadioCheckedBackgroundColor: string;
   /** 斑马行底色 */
   rowStripedBackgroundColor: string;
   /** 虚拟滚动条高度 */
