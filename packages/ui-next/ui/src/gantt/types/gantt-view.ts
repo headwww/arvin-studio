@@ -19,6 +19,8 @@ import type { AsGanttDefines } from './gantt';
 
 export interface AsGanttViewConstructor
   extends AsComponentBaseOptions, AsGanttViewMethods {
+  getComputeMaps(): GanttViewPrivateComputed;
+  getRefMaps(): GanttViewPrivateRef;
   internalData: GanttViewInternalData;
   reactData: GanttViewReactData;
   renderVN: RenderFunction;

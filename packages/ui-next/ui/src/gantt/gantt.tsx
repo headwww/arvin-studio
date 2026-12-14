@@ -156,6 +156,10 @@ function createReactData(): GanttReactData {
       params: null,
     },
 
+    dragLinkFromStore: {
+      rowid: null,
+      type: 0,
+    },
     activeBarRowid: null,
     activeLink: null,
     isActiveCeLe: false,

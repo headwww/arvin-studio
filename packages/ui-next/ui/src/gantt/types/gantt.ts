@@ -183,6 +183,10 @@ export interface GanttReactData<D = any> {
   criticalRowIds: string[];
   currLeftSpacing: number;
   currRightSpacing: number;
+  dragLinkFromStore: {
+    rowid: null | string;
+    type: 0 | 1;
+  };
   footerData: any[];
   isActiveCeLe: boolean;
   isZMax: boolean;
