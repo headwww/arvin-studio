@@ -8,4 +8,30 @@ import { Table } from './table';
   app.component(Colgroup.name, Colgroup);
 };
 export { Colgroup, Column };
+export type { TableLocale } from './locale';
+export type {
+  AsColumnDefines,
+  AsColumnEmits,
+  AsColumnProps,
+  AsColumnPropTypes,
+  AsColumnSlotTypes,
+  AsColumnSlots,
+} from './types/column';
+export type {
+  AsTableConstructor,
+  AsTableDefines,
+  AsTableEmits,
+  AsTableEventProps,
+  AsTableEvents,
+  AsTableInstance,
+  AsTableListeners,
+  AsTableMethods,
+  AsTablePrivateComputed,
+  AsTablePrivateMethods,
+  AsTablePrivateRef,
+  AsTableProps,
+  AsTablePropTypes,
+  AsTableSlotTypes,
+  AsTableSlots,
+} from './types/table';
 export default Table;

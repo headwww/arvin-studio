@@ -6,5 +6,6 @@ import Gantt from './gantt';
   app.component(Gantt.name, Gantt);
 };
 
+export type { GanttLocale } from './locale';
 export * from './types/gantt';
 export default Gantt;

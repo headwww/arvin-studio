@@ -196,18 +196,28 @@ export type {
   RuleRender,
   RuleType,
 } from './form';
-export { default as Gantt } from './gantt';
+export {
+  AsGanttDependencyType,
+  AsGanttTaskType,
+  default as Gantt,
+} from './gantt';
 export type {
   AsGanttConstructor,
+  AsGanttDefines,
   AsGanttEmits,
   AsGanttEventProps,
   AsGanttInstance,
   AsGanttListeners,
   AsGanttMethods,
+  AsGanttPrivateComputed,
+  AsGanttPrivateMethods,
   AsGanttPrivateRef,
   AsGanttProps,
+  AsGanttPropTypes,
   AsGanttSlotParams,
   AsGanttSlots,
+  AsGanttSlotTypes,
+  GanttLocale,
 } from './gantt';
 export { Col, Row } from './grid';
 export type { ColProps, ColSize, RowProps } from './grid';
@@ -405,6 +415,30 @@ export type {
   SwitchSlots,
 } from './switch';
 export { Colgroup, Column, default as Table } from './table';
+export type {
+  AsColumnDefines,
+  AsColumnEmits,
+  AsColumnProps,
+  AsColumnPropTypes,
+  AsColumnSlots,
+  AsColumnSlotTypes,
+  AsTableConstructor,
+  AsTableDefines,
+  AsTableEmits,
+  AsTableEventProps,
+  AsTableEvents,
+  AsTableInstance,
+  AsTableListeners,
+  AsTableMethods,
+  AsTablePrivateComputed,
+  AsTablePrivateMethods,
+  AsTablePrivateRef,
+  AsTableProps,
+  AsTablePropTypes,
+  AsTableSlots,
+  AsTableSlotTypes,
+  TableLocale,
+} from './table';
 export { TabPane, default as Tabs } from './tabs';
 export type {
   TabPaneProps,
