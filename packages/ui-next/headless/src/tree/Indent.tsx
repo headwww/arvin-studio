@@ -29,7 +29,7 @@ const Indent = defineComponent<IndentProps>(
       }
 
       return (
-        <span aria-hidden="true" class={`${props.prefixCls}-indent`}>
+        <span aria-hidden="false" class={`${props.prefixCls}-indent`}>
           {list}
         </span>
       );

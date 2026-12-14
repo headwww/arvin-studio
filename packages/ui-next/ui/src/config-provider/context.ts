@@ -619,6 +619,7 @@ export type GanttConfig = ComponentStyleConfig &
   Pick<
     AsGanttProps,
     | 'layouts'
+    | 'pagerConfig'
     | 'scrollbarConfig'
     | 'taskBarConfig'
     | 'taskBarMilestoneConfig'

@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { AsGanttDefines, AsGanttProps } from '@arvin-studio/ui';
+
 import { reactive } from 'vue';
 
 import { AsGanttTaskType, Gantt } from '@arvin-studio/ui';
@@ -26,7 +28,16 @@ interface MultiRowVO extends RowVO {
   type?: string;
 }
 
-const ganttOptions = reactive<any>({
+const pagerConfig = reactive<NonNullable<AsGanttProps['pagerConfig']>>({
+  showQuickJumper: true,
+  current: 1,
+  pageSize: 10,
+  total: 0,
+  showPrevNextJumpers: true,
+  align: 'end',
+});
+
+const ganttOptions = reactive<AsGanttProps>({
   border: true,
   height: 800,
   columnConfig: {
@@ -85,6 +96,7 @@ const ganttOptions = reactive<any>({
       border: 'inner',
     },
   },
+  pagerConfig,
   columns: [
     { field: 'newTitle', title: '任务名称', minWidth: 160, treeNode: true },
     { field: 'planStartDate', title: '计划开始日期', width: 140 },
@@ -139,6 +151,25 @@ const handleMultiTask = (list: RowVO[]) => {
     }
   });
   return multiRest;
+};
+
+let allList: MultiRowVO[] = [];
+
+// 前端分页：按当前页和每页条数截取数据
+const loadPage = () => {
+  const current = pagerConfig.current ?? 1;
+  const pageSize = pagerConfig.pageSize ?? 10;
+  const start = (current - 1) * pageSize;
+  ganttOptions.data = allList.slice(start, start + pageSize);
+};
+
+const handlePageChange = ({
+  current,
+  pageSize,
+}: AsGanttDefines.PageChangeEventParams) => {
+  pagerConfig.current = current;
+  pagerConfig.pageSize = pageSize;
+  loadPage();
 };
 
 const loadList = () => {
@@ -835,8 +866,9 @@ const loadList = () => {
       actualProgress: 80,
     },
   ];
-  const multiRest = handleMultiTask(list);
-  ganttOptions.data = multiRest;
+  allList = handleMultiTask(list);
+  pagerConfig.total = allList.length;
+  loadPage();
 };
 
 loadList();
@@ -844,6 +876,6 @@ loadList();
 
 <template>
   <div>
-    <Gantt v-bind="ganttOptions" />
+    <Gantt v-bind="ganttOptions" @page-change="handlePageChange" />
   </div>
 </template>

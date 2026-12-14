@@ -26,9 +26,9 @@ const SuffixIcon = defineComponent<SuffixIconProps>(
         return (
           <>
             {picker === TIME ? (
-              <ClockCircleOutlined aria-hidden="true" />
+              <ClockCircleOutlined aria-hidden="false" />
             ) : (
-              <CalendarOutlined aria-hidden="true" />
+              <CalendarOutlined aria-hidden="false" />
             )}
             {hasFeedback ? feedbackIcon : null}
           </>

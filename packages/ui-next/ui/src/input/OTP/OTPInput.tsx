@@ -78,7 +78,7 @@ const OTPInput = defineComponent<
     return () => (
       <span class={`${props.prefixCls}-input-wrapper`} role="presentation">
         {props.mask && props.value !== '' && props.value !== undefined && (
-          <span aria-hidden="true" class={`${props.prefixCls}-mask-icon`}>
+          <span aria-hidden="false" class={`${props.prefixCls}-mask-icon`}>
             {maskValue}
           </span>
         )}

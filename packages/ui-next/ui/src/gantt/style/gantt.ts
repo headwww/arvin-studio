@@ -553,6 +553,9 @@ export function genBodyStyle(token: GanttToken): CSSInterpolation {
         },
       },
     },
+    [`${componentCls}--pager-wrapper`]: {
+      paddingTop: '3px',
+    },
   };
 
   const layoutStyle = {

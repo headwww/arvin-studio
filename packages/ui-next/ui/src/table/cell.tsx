@@ -828,8 +828,7 @@ export const Cell = {
     const { rowGroupExpandedFlag } = tableReactData;
     const { rowGroupExpandedMaps } = tableInternalData;
     const aggregateOpts = computeAggregateOpts.value;
-    const { mode, padding, indent, showIcon, iconOpen, iconClose } =
-      aggregateOpts;
+    const { mode, padding, showIcon, iconOpen, iconClose } = aggregateOpts;
     const rowid = getRowid($table, row);
     const isExpand = !!rowGroupExpandedFlag && rowGroupExpandedMaps.has(rowid);
     return (
@@ -841,7 +840,7 @@ export const Cell = {
           },
         ]}
         style={
-          mode !== 'column' && padding && indent
+          mode !== 'column' && padding
             ? {
                 paddingLeft: `calc(${level} * var(--${prefixCls}-row-group-tree-node-indent))`,
               }
@@ -891,7 +890,6 @@ export const Cell = {
     const treeOpts = computeTreeOpts.value;
     const {
       padding,
-      indent,
       lazy,
       trigger,
       visibleMethod,
@@ -933,7 +931,7 @@ export const Cell = {
           },
         ]}
         style={
-          padding && indent
+          padding
             ? {
                 paddingLeft: `calc(${level} * var(--${prefixCls}-current-tree-node-indent))`,
               }

@@ -352,7 +352,7 @@ const Image = defineComponent<ImageProps>(
             />
 
             {status.value === 'loading' && (
-              <div aria-hidden="true" class={`${prefixCls.value}-placeholder`}>
+              <div aria-hidden="false" class={`${prefixCls.value}-placeholder`}>
                 {placeholderNode}
               </div>
             )}

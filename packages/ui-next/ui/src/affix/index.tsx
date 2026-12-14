@@ -336,7 +336,7 @@ export const Affix = defineComponent<InternalAffixProps, AffixEmits, string>(
       return (
         <div {...attrs} ref={placeholderNodeRef}>
           {affixStyle.value && (
-            <div aria-hidden="true" style={placeholderStyle.value} />
+            <div aria-hidden="false" style={placeholderStyle.value} />
           )}
           <div class={mergedCls} ref={fixedNodeRef} style={affixStyle.value}>
             {childNode}

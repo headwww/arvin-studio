@@ -60,7 +60,7 @@ const Pager = defineComponent<PagerProps>((props) => {
     const pager = itemRender?.(
       page,
       'page',
-      <a aria-hidden="true" rel="nofollow" tabindex={-1}>
+      <a aria-hidden="false" rel="nofollow" tabindex={-1}>
         {page}
       </a>,
     );

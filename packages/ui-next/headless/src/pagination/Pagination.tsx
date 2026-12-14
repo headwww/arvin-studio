@@ -155,7 +155,7 @@ const Pagination = defineComponent<PaginationProps>(
           ? h(icon, { ...props })
           : icon || (
               <button
-                aria-hidden="true"
+                aria-hidden="false"
                 class={`${prefixCls}-item-link`}
                 tabindex={-1}
                 title={title}

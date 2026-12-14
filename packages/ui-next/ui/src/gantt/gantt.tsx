@@ -70,7 +70,7 @@ import {
   uniqueId,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio, SharedTooltip, Table } from '..';
+import { ArvinStudio, Pagination, SharedTooltip, Table } from '..';
 import {
   addClass,
   getDomNode,
@@ -133,6 +133,11 @@ function createInternalData(): GanttInternalData {
 
 function createReactData(): GanttReactData {
   return {
+    tablePage: {
+      total: 0,
+      pageSize: 10,
+      current: 1,
+    },
     tableLoading: false,
     // 是否存在纵向滚动条
     overflowY: false,
@@ -387,6 +392,7 @@ export const Gantt = defineComponent<
       taskBarSubviewConfig: cTaskBarSubviewConfig,
       taskLinkConfig: cTaskLinkConfig,
       zoomConfig: cZoomConfig,
+      pagerConfig: cPagerConfig,
     } = useComponentBaseConfig('gantt', props, [
       'layouts',
       'taskViewConfig',
@@ -406,6 +412,7 @@ export const Gantt = defineComponent<
       'taskBarSubviewConfig',
       'taskLinkConfig',
       'zoomConfig',
+      'pagerConfig',
     ]);
 
     const [hashId, cssVarCls] = useStyle(prefixCls);
@@ -429,6 +436,7 @@ export const Gantt = defineComponent<
     const refTopWrapper = ref<HTMLDivElement>();
     const refBottomWrapper = ref<HTMLDivElement>();
     const refGanttWrapper = ref<HTMLDivElement>();
+    const refPagerWrapper = ref<HTMLDivElement>();
 
     const refTooltip = ref<AsSharedTooltipInstance>();
 
@@ -450,6 +458,15 @@ export const Gantt = defineComponent<
     const ganttExtendTableMethods = extendTableMethods(
       tableComponentMethodKeys,
     ) as AsTableMethods;
+
+    const computePagerOpts = computed(() => {
+      return Object.assign(
+        {},
+        config.gantt.pagerConfig,
+        cPagerConfig.value,
+        props.pagerConfig,
+      );
+    });
 
     const computeZoomOpts = computed(() => {
       return Object.assign({}, cZoomConfig.value, props.zoomConfig);
@@ -876,6 +893,26 @@ export const Gantt = defineComponent<
       };
     });
 
+    const computeCustomCurrentPageFlag = computed(() => {
+      const pagerOpts = computePagerOpts.value;
+      return pagerOpts.current;
+    });
+
+    const computeCustomPageSizeFlag = computed(() => {
+      const pagerOpts = computePagerOpts.value;
+      return pagerOpts.pageSize;
+    });
+
+    const computeCustomTotalFlag = computed(() => {
+      const pagerOpts = computePagerOpts.value;
+      return pagerOpts.total;
+    });
+
+    // TODO const computePageCount = computed(() => {
+    //   const { tablePage } = reactData;
+    //   return Math.max(Math.ceil(tablePage.total / tablePage.pageSize), 1);
+    // });
+
     const computeIsLoading = computed(() => {
       const { loading } = props;
       const { tableLoading } = reactData;
@@ -1000,7 +1037,44 @@ export const Gantt = defineComponent<
       }
     };
 
-    // TODO const initPages = (propKey?: 'currentPage' | 'pageSize' | 'total') => {
+    const initPages = (propKey?: 'current' | 'pageSize' | 'total') => {
+      const { tablePage } = reactData;
+      const { pagerConfig } = props;
+      const pagerOpts = computePagerOpts.value;
+      if (pagerConfig && isEnableConf(pagerOpts)) {
+        if (propKey) {
+          if (pagerOpts[propKey]) {
+            tablePage[propKey] = toNumber(pagerOpts[propKey]);
+          }
+        } else {
+          const { current, pageSize, total } = pagerOpts;
+          if (current) {
+            tablePage.current = current;
+          }
+          if (pageSize) {
+            tablePage.pageSize = pageSize;
+          }
+          if (total) {
+            tablePage.total = total;
+          }
+        }
+      }
+    };
+
+    const pageChangeEvent = (page: number, pageSize: number) => {
+      const { tablePage } = reactData;
+      tablePage.current = page;
+      tablePage.pageSize = pageSize;
+      $asGantt.dispatchEvent(
+        'pageChange',
+        {
+          $gantt: $asGantt,
+          current: page,
+          pageSize,
+        },
+        null,
+      );
+    };
 
     const handleZoom = (isMax?: boolean) => {
       const { isZMax } = reactData;
@@ -1345,7 +1419,7 @@ export const Gantt = defineComponent<
         if (el) {
           const topWrapper = refTopWrapper.value;
           const bottomWrapper = refBottomWrapper.value;
-          // TODO const pagerWrapper = refPagerWrapper.value;
+          const pagerWrapper = refPagerWrapper.value;
           const parentEl = el.parentElement;
           let parentPaddingSize = 0;
           if (parentEl && (height === '100%' || height === 'auto')) {
@@ -1355,8 +1429,8 @@ export const Gantt = defineComponent<
             parentPaddingSize +
             getPaddingTopBottomSize(el) +
             getOffsetHeight(topWrapper) +
-            getOffsetHeight(bottomWrapper)
-            // + getOffsetHeight(pagerWrapper)
+            getOffsetHeight(bottomWrapper) +
+            getOffsetHeight(pagerWrapper)
           );
         }
         return 0;
@@ -1712,7 +1786,22 @@ export const Gantt = defineComponent<
     };
 
     const renderPager = () => {
-      return <div></div>;
+      const pagerSlot = slots.pager;
+      const pagerOpts = computePagerOpts.value;
+
+      return (
+        <div
+          class={`${prefixCls.value}--pager-wrapper`}
+          key="pager"
+          ref={refPagerWrapper}
+        >
+          {pagerSlot ? (
+            pagerSlot({ $gantt: $asGantt } as any)
+          ) : (
+            <Pagination {...pagerOpts} onChange={pageChangeEvent}></Pagination>
+          )}
+        </div>
+      );
     };
 
     const renderTaskView = () => {
@@ -2012,6 +2101,18 @@ export const Gantt = defineComponent<
       nextTick(() => $asGantt.loadColumn(props.columns || []));
     });
 
+    watch(computeCustomCurrentPageFlag, () => {
+      initPages('current');
+    });
+
+    watch(computeCustomPageSizeFlag, () => {
+      initPages('pageSize');
+    });
+
+    watch(computeCustomTotalFlag, () => {
+      initPages('total');
+    });
+
     const reViewFlag = ref(0);
     watch(computeTaskViewScales, () => {
       handleTaskScaleConfig();
@@ -2045,7 +2146,7 @@ export const Gantt = defineComponent<
     }
 
     handleTaskScaleConfig();
-    // TODO initPages();
+    initPages();
 
     onMounted(() => {
       const taskBarSubviewOpts = computeTaskBarSubviewOpts.value;

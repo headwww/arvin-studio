@@ -127,7 +127,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
     treeNodeLineColor,
     treeNodeBtnWidth,
     treeNodeLineWidth,
-    treeNodeIndent,
+    currentTreeNodeIndent,
     headerFontColor,
     headerBackgroundColor,
     scrollbarWidth,

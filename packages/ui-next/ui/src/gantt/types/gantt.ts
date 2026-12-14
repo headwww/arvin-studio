@@ -8,6 +8,7 @@ import type {
 
 import type { AsComponentIsVScrollbar } from '@arvin-studio/core';
 
+import type { PaginationProps } from '../../pagination';
 import type {
   AsComponentAlignType,
   AsComponentBaseOptions,
@@ -41,6 +42,7 @@ export type AsGanttInstance<D = any> = ComponentPublicInstance<
 
 export type AsGanttEmits = [
   ...AsTableEmits,
+  'pageChange',
   'zoom',
   'taskCellClick',
   'taskCellDblclick',
@@ -61,9 +63,95 @@ export type AsGanttEmits = [
   'taskLinkRemove',
 ];
 
-export interface AsGanttEventProps<D = any> extends AsTableEventProps<D> {}
+export interface AsGanttEventProps<D = any> extends AsTableEventProps<D> {
+  onPageChange?: AsGanttEvents.PageChange<D>;
+  onTaskBarClick?: AsGanttEvents.TaskBarClick<D>;
+  onTaskBarDblclick?: AsGanttEvents.TaskBarDblclick<D>;
+  onTaskCellClick?: AsGanttEvents.TaskCellClick<D>;
+  onTaskCellDblclick?: AsGanttEvents.TaskCellDblclick<D>;
+  onTaskLinkClick?: AsGanttEvents.TaskLinkRemove<D>;
+  onTaskLinkDblclick?: AsGanttEvents.TaskLinkDblclick<D>;
+  onTaskLinkRemove?: AsGanttEvents.TaskLinkRemove<D>;
+  onTaskMoveDrag?: AsGanttEvents.TaskMoveDrag<D>;
+  onTaskMoveEnd?: AsGanttEvents.TaskMoveEnd<D>;
+  onTaskMoveStart?: AsGanttEvents.TaskMoveStart<D>;
+  onTaskResizeDrag?: AsGanttEvents.TaskResizeDrag<D>;
+  onTaskResizeEnd?: AsGanttEvents.TaskResizeEnd<D>;
+  onTaskResizeStart?: AsGanttEvents.TaskResizeStart<D>;
+  onTaskViewCellClick?: AsGanttEvents.TaskViewCellClick<D>;
+  onTaskViewCellDblclick?: AsGanttEvents.TaskViewCellDblclick<D>;
+}
 
-export interface AsGanttListeners<D = any> extends AsTableListeners<D> {}
+export interface AsGanttListeners<D = any> extends AsTableListeners<D> {
+  pageChange?: AsGanttEvents.PageChange<D>;
+  taskBarClick?: AsGanttEvents.TaskBarClick<D>;
+  taskBarDblclick?: AsGanttEvents.TaskBarDblclick<D>;
+  taskCellClick?: AsGanttEvents.TaskCellClick<D>;
+  taskCellDblclick?: AsGanttEvents.TaskCellDblclick<D>;
+  taskLinkClick?: AsGanttEvents.TaskLinkClick<D>;
+  taskLinkDblclick?: AsGanttEvents.TaskLinkDblclick<D>;
+  taskLinkRemove?: AsGanttEvents.TaskLinkRemove<D>;
+  taskMoveDrag?: AsGanttEvents.TaskMoveDrag<D>;
+  taskMoveEnd?: AsGanttEvents.TaskMoveEnd<D>;
+  taskMoveStart?: AsGanttEvents.TaskMoveStart<D>;
+  taskResizeDrag?: AsGanttEvents.TaskResizeDrag<D>;
+  taskResizeEnd?: AsGanttEvents.TaskResizeEnd<D>;
+  taskResizeStart?: AsGanttEvents.TaskResizeStart<D>;
+  taskViewCellClick?: AsGanttEvents.TaskViewCellClick<D>;
+  taskViewCellDblclick?: AsGanttEvents.TaskViewCellDblclick<D>;
+}
+
+export namespace AsGanttEvents {
+  export type PageChange<D = any> = (
+    params: AsGanttDefines.PageChangeEventParams<D>,
+  ) => void;
+
+  export type TaskCellClick<D = any> = (
+    params: AsGanttDefines.TaskCellClickEventParams<D>,
+  ) => void;
+  export type TaskCellDblclick<D = any> = (
+    params: AsGanttDefines.TaskCellDblclickEventParams<D>,
+  ) => void;
+  export type TaskBarClick<D = any> = (
+    params: AsGanttDefines.TaskBarClickEventParams<D>,
+  ) => void;
+  export type TaskBarDblclick<D = any> = (
+    params: AsGanttDefines.TaskBarDblclickEventParams<D>,
+  ) => void;
+  export type TaskViewCellClick<D = any> = (
+    params: AsGanttDefines.TaskViewCellClickEventParams<D>,
+  ) => void;
+  export type TaskViewCellDblclick<D = any> = (
+    params: AsGanttDefines.TaskViewCellDblclickEventParams<D>,
+  ) => void;
+  export type TaskMoveStart<D = any> = (
+    params: AsGanttDefines.TaskMoveStartEventParams<D>,
+  ) => void;
+  export type TaskMoveDrag<D = any> = (
+    params: AsGanttDefines.TaskMoveDragEventParams<D>,
+  ) => void;
+  export type TaskMoveEnd<D = any> = (
+    params: AsGanttDefines.TaskMoveEndEventParams<D>,
+  ) => void;
+  export type TaskResizeStart<D = any> = (
+    params: AsGanttDefines.TaskResizeStartEventParams<D>,
+  ) => void;
+  export type TaskResizeDrag<D = any> = (
+    params: AsGanttDefines.TaskResizeDragEventParams<D>,
+  ) => void;
+  export type TaskResizeEnd<D = any> = (
+    params: AsGanttDefines.TaskResizeEndEventParams<D>,
+  ) => void;
+  export type TaskLinkClick<D = any> = (
+    params: AsGanttDefines.TaskLinkClickEventParams<D>,
+  ) => void;
+  export type TaskLinkDblclick<D = any> = (
+    params: AsGanttDefines.TaskLinkDblclickEventParams<D>,
+  ) => void;
+  export type TaskLinkRemove<D = any> = (
+    params: AsGanttDefines.TaskLinkRemoveEventParams<D>,
+  ) => void;
+}
 
 export interface AsGanttSlotParams<D = any> {
   $gantt: AsGanttConstructor<D>;
@@ -76,9 +164,10 @@ export interface AsGanttSlots<D = any> {
       | AsGanttSlotTypes.ColumnDragIconSlotParams<D>
       | AsGanttSlotTypes.RowDragIconSlotParams<D>,
   ): any;
-  'row-drag-icon'?(params: AsGanttSlotTypes.RowDragIconSlotParams<D>): any;
 
+  'row-drag-icon'?(params: AsGanttSlotTypes.RowDragIconSlotParams<D>): any;
   'task-bar'?(params: AsGanttSlotTypes.TaskBarSlotParams<D>): any;
+
   'task-bar-overview'?(
     params: AsGanttSlotTypes.TaskBarOverviewSlotParams<D>,
   ): any;
@@ -96,10 +185,10 @@ export interface AsGanttSlots<D = any> {
       | AsGanttSlotTypes.RowDragIconSlotParams<D>,
   ): any;
   empty?(params: AsGanttSlotTypes.EmptySlotParams<D>): any;
-
   'footer-tooltip'?: (
     params: AsTableSlotTypes.FooterTooltipSlotParams<D>,
   ) => any;
+
   footerTooltip?: (params: AsTableSlotTypes.FooterTooltipSlotParams<D>) => any;
   'header-tooltip'?: (
     params: AsTableSlotTypes.HeaderTooltipSlotParams<D>,
@@ -113,6 +202,10 @@ export interface AsGanttSlots<D = any> {
    * 自定义加载中模板
    */
   loading?(params: AsGanttSlotTypes.LoadingSlotParams<D>): any;
+  /**
+   * 自定义分页模板
+   */
+  pager?(params: AsGanttSlotTypes.PagerSlotParams<D>): any;
   /**
    * 自定义表格边侧模板
    */
@@ -136,6 +229,7 @@ export interface AsGanttProps<D = any> extends AsTableProps<D> {
    * 依赖线
    */
   links?: AsGanttPropTypes.Links<D>;
+  pagerConfig?: AsGanttPropTypes.PagerConfig;
   taskBarConfig?: AsGanttPropTypes.TaskBarConfig<D>;
   taskBarMilestoneConfig?: AsGanttPropTypes.TaskBarMilestoneConfig<D>;
   taskBarMoveConfig?: AsGanttPropTypes.TaskBarMoveConfig<D>;
@@ -191,22 +285,27 @@ export interface GanttReactData<D = any> {
   isActiveCeLe: boolean;
   isZMax: boolean;
   linkList: AsGanttDefines.LinkConfObj[];
-
   nowTime: number;
 
   // 是否存在横向滚动条
   overflowX: boolean;
+
   // 是否存在纵向滚动条
   overflowY: boolean;
   // 横向滚动条的高度
   scrollbarHeight: number;
   // 纵向滚动条的宽度
   scrollbarWidth: number;
-
   showLeftView: boolean;
+
   showRightView: boolean;
   showSplitAnimat: boolean;
   tableLoading: boolean;
+  tablePage: {
+    current: number;
+    pageSize: number;
+    total: number;
+  };
   taskScaleList: AsGanttDefines.ColumnScaleObj[];
   tZindex: number;
 }
@@ -487,6 +586,98 @@ export interface AsGanttConstructor<D = any>
 }
 
 export namespace AsGanttDefines {
+  export interface PageChangeEventParams<D = any> {
+    $gantt: AsGanttConstructor<D> | null | undefined;
+    $table: AsTableConstructor<D>;
+    current: number;
+    pageSize: number;
+  }
+
+  export interface TaskMoveStartEventParams<
+    D = any,
+  > extends GanttEventParams<D> {
+    $gantt: AsGanttConstructor<D>;
+    endDate: Date;
+    row: D;
+    startDate: Date;
+  }
+  export interface TaskMoveDragEventParams<
+    D = any,
+  > extends TaskMoveStartEventParams<D> {
+    linkInfo: AsGanttDefines.LinkInfoObj<D>;
+    offsetSize: number;
+    targetEndDate: Date;
+    targetStartDate: Date;
+  }
+  export interface TaskMoveEndEventParams<
+    D = any,
+  > extends TaskMoveStartEventParams<D> {
+    linkInfo: AsGanttDefines.LinkInfoObj<D>;
+    offsetSize: number;
+    targetEndDate: Date;
+    targetStartDate: Date;
+  }
+  export interface TaskResizeStartEventParams<
+    D = any,
+  > extends GanttEventParams<D> {
+    $gantt: AsGanttConstructor<D>;
+    endDate: Date;
+    resizeType: 'end' | 'start';
+    row: D;
+    startDate: Date;
+  }
+  export interface TaskResizeDragEventParams<
+    D = any,
+  > extends TaskResizeStartEventParams<D> {
+    linkInfo: AsGanttDefines.LinkInfoObj<D>;
+    offsetSize: number;
+    targetEndDate: Date;
+    targetStartDate: Date;
+  }
+  export interface TaskResizeEndEventParams<
+    D = any,
+  > extends TaskResizeStartEventParams<D> {
+    linkInfo: AsGanttDefines.LinkInfoObj<D>;
+    offsetSize: number;
+    targetEndDate: Date;
+    targetStartDate: Date;
+  }
+
+  export interface TaskLinkClickEventParams<
+    D = any,
+  > extends GanttEventParams<D> {
+    fromRow: D;
+    linkItem: AsGanttDefines.LinkConfObj;
+    toRow: D;
+  }
+  export interface TaskLinkDblclickEventParams<
+    D = any,
+  > extends TaskLinkClickEventParams<D> {}
+  export interface TaskLinkRemoveEventParams<
+    D = any,
+  > extends TaskLinkClickEventParams<D> {}
+
+  export interface TaskViewCellClickEventParams<
+    D = any,
+  > extends GanttEventParams<D> {
+    column: ViewColumn<D>;
+    row: D;
+  }
+  export interface TaskViewCellDblclickEventParams<
+    D = any,
+  > extends TaskViewCellClickEventParams<D> {}
+
+  export interface TaskCellClickEventParams<D = any>
+    extends GanttEventParams, TaskCellClickParams<D> {}
+  export interface TaskCellDblclickEventParams<
+    D = any,
+  > extends TaskCellClickEventParams<D> {}
+  export interface TaskBarClickEventParams<D = any>
+    extends GanttEventParams, TaskBarClickParams<D> {}
+  export interface TaskBarDblclickEventParams<
+    D = any,
+  > extends TaskBarClickEventParams<D> {}
+
   export interface RowCacheItem<D = any> {
     oLeftSize: number;
     oWidthSize: number;
@@ -817,6 +1008,11 @@ export enum AsGanttDependencyType {
 }
 
 export namespace AsGanttPropTypes {
+  export interface PagerConfig extends PaginationProps {
+    enabled?: boolean;
+  }
+  export interface PagerOpts extends PagerConfig {}
+
   export interface ZoomConfig {
     escRestore?: boolean;
   }
@@ -1620,6 +1816,7 @@ export namespace AsGanttPropTypes {
 }
 
 export namespace AsGanttSlotTypes {
+  export interface PagerSlotParams<D = any> extends BaseSlotParams<D> {}
   export interface BottomSlotParams<D = any> extends BaseSlotParams<D> {}
   export interface BaseSlotParams<D = any> {
     $gantt: AsGanttConstructor<D> | null | undefined;

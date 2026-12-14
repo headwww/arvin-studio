@@ -94,7 +94,7 @@ const BorderBeam = defineComponent<
       const beamNode: VueNode = hostDom.value ? (
         <Teleport to={hostDom.value}>
           <div
-            aria-hidden="true"
+            aria-hidden="false"
             class={clsx(
               prefixCls.value,
               contextClassName?.value,
