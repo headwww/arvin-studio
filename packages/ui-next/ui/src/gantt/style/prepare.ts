@@ -36,7 +36,7 @@ export const prepareComponentToken: GetDefaultToken<'Gantt'> = (token) => {
     contentFontSizeLG,
     // 左右分栏
     tableDefaultWidth: '30%',
-    splitBarWidth: 3,
+    splitBarWidth: 2,
     splitBarActionBtnWidth: '1.2em',
     splitBarActionBtnHeight: '2.4em',
     // 分割条是 Table 与任务视图的接缝，颜色跟 Table 边框走
