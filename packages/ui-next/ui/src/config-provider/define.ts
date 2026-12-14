@@ -26,6 +26,7 @@ import type {
   FloatButtonConfig,
   FloatButtonGroupConfig,
   FormConfig,
+  GanttConfig,
   ImageConfig,
   InputConfig,
   InputNumberConfig,
@@ -107,6 +108,7 @@ export interface ConfigProviderProps {
   floatButton?: FloatButtonConfig;
   floatButtonGroup?: FloatButtonGroupConfig;
   form?: FormConfig;
+  gantt?: GanttConfig;
   getPopupContainer?: (triggerNode?: HTMLElement) => HTMLElement;
   getTargetContainer?: () => HTMLElement | Window;
   iconPrefixCls?: string;
