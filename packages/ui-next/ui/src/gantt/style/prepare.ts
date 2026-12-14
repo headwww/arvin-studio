@@ -50,6 +50,14 @@ export const prepareComponentToken: GetDefaultToken<'Gantt'> = (token) => {
     viewCellHeight: Math.ceil(
       (token.fontSize ?? 14) * (token.lineHeight ?? 1.5),
     ),
+    // 任务条：vxe 取「主色浅调 / 主色 / 禁用色 / 错误色加深」，这里全部走别名 token
+    viewChartBarHeight: '1.6em',
+    viewTaskBarBorderRadius: 'calc(1.6em / 2)',
+    viewTaskBarBackgroundColor: token.colorPrimaryBorder,
+    viewTaskBarCompletedBackgroundColor: tableToken.primaryColor,
+    viewTaskBarOverviewBackgroundColor: token.colorTextDisabled,
+    viewBarCriticalPathLineColor: token.colorErrorActive,
+    viewTaskLineWidth: 2,
     // 滚动条与 Table 一致，左右两侧滚动条高度/宽度才对得齐
     scrollbarWidth: tableToken.scrollbarWidth,
     scrollbarHeight: tableToken.scrollbarHeight,

@@ -63,8 +63,22 @@ export interface ComponentToken {
   splitBarWidth: number;
   /** 左侧表格区域默认宽度 */
   tableDefaultWidth: string;
+  /** 关键路径任务条描边色 */
+  viewBarCriticalPathLineColor: string;
   /** 任务视图单元格默认高度 */
   viewCellHeight: number;
+  /** 任务视图图表条高度 */
+  viewChartBarHeight: string;
+  /** 任务条底色 */
+  viewTaskBarBackgroundColor: string;
+  /** 任务条圆角 */
+  viewTaskBarBorderRadius: string;
+  /** 任务条已完成部分底色 */
+  viewTaskBarCompletedBackgroundColor: string;
+  /** 任务条总览底色 */
+  viewTaskBarOverviewBackgroundColor: string;
+  /** 任务条描边宽度 */
+  viewTaskLineWidth: number;
 }
 
 export interface GanttToken extends FullToken<'Gantt'> {}
