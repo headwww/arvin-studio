@@ -11,6 +11,9 @@ export const prepareComponentToken: GetDefaultToken<'Table'> = (token) => {
   const currentCellPaddingSM = 5;
   const currentCellPadding = 7;
   const currentCellPaddingLG = 9;
+  // 树节点层级缩进：medium 档 22px，未显式设置时回落 24px
+  const treeNodeIndentDefault = 24;
+  const treeNodeIndent = 22;
 
   const {
     colorBgContainer,
@@ -205,7 +208,9 @@ export const prepareComponentToken: GetDefaultToken<'Table'> = (token) => {
 
     // 树节点
     treeNodeBtnWidth: '1em',
-    treeNodeIndent: 22,
+    treeNodeIndent: treeNodeIndent,
+    // vxe 的链路：current-tree-node-indent = tree-node-indent || 24px
+    currentTreeNodeIndent: treeNodeIndent ?? treeNodeIndentDefault,
     treeNodeIndentSM: 20,
     treeNodeIndentLG: 26,
     treeNodeLineColor: treeNodeLineColorValue,

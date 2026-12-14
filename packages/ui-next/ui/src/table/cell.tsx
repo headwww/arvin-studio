@@ -924,7 +924,6 @@ export const Cell = {
         $table.triggerTreeExpandEvent(evnt, params);
       };
     }
-
     return (
       <div
         class={[

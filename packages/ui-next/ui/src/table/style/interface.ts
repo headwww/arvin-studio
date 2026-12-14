@@ -69,6 +69,9 @@ export interface ComponentToken {
   contentFontSizeSM: number;
   /** 当前档位行高 */
   currentRowLineHeight: number;
+  /** 树节点实际缩进（对应 --vxe-ui-table-current-tree-node-indent，
+   * 优先取 treeNodeIndent，未设置时回落 treeNodeIndentDefault 24px） */
+  currentTreeNodeIndent: number;
   /** 禁用文字色） */
   disabledColor: string;
   /** 拖拽经过时的高亮背景色 */

@@ -1711,7 +1711,9 @@ export const Gantt = defineComponent<
       return createCommentVNode();
     };
 
-    // TODO const renderPager = () => {
+    const renderPager = () => {
+      return <div></div>;
+    };
 
     const renderTaskView = () => {
       return (
@@ -1855,6 +1857,10 @@ export const Gantt = defineComponent<
                 </>
               </div>,
             );
+            break;
+          }
+          case 'Pager': {
+            childVNs.push(renderPager());
             break;
           }
           case 'Top': {

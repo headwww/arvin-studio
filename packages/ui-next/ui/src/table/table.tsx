@@ -1182,7 +1182,6 @@ export const Table = defineComponent<
 
     const computeTableStyle = computed(() => {
       const [varName] = genCssVar(rootPrefixCls.value, 'table');
-
       const barWidth = computeScrollYWidth.value;
       const barHeight = computeScrollXHeight.value;
 

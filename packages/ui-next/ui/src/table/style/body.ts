@@ -430,9 +430,8 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
     },
 
     [`${componentCls}`]: {
-      // 树节点连接线用到的 CSS 变量，tree.ts 以内联 var() 读取
+      // 树节点连接线用到的 CSS 变量，以内联 var() 读取
       [varName('tree-node-btn-width')]: treeNodeBtnWidth,
-      [varName('current-tree-node-indent')]: `${treeNodeIndent}`,
       [varName('current-row-height')]: `${rowHeight}`,
 
       // 列宽计算中：按内容撑开、不换行
@@ -565,7 +564,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       [`${componentCls}--scroll-x-handle`]: {
         overflowY: 'hidden',
         overflowX: 'scroll',
-        height: varRef('view-scrollbar-height', `${scrollbarHeight}`),
+        height: scrollbarHeight,
       },
 
       [`${componentCls}--scroll-y-handle, ${componentCls}--scroll-y-wrapper`]: {
@@ -578,7 +577,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       [`${componentCls}--scroll-y-handle`]: {
         overflowY: 'scroll',
         overflowX: 'hidden',
-        width: varRef('view-scrollbar-width', `${scrollbarWidth}`),
+        width: scrollbarWidth,
         height: '100%',
       },
 
@@ -1992,7 +1991,7 @@ export function genBodyStyle(token: TableToken): CSSInterpolation {
       [`${componentCls}-row-group-cell,
         ${componentCls}-tree-cell`]: {
         display: 'block',
-        paddingLeft: varRef('current-tree-node-indent'),
+        paddingLeft: currentTreeNodeIndent,
       },
 
       [`${componentCls}-cell--tree-btn,

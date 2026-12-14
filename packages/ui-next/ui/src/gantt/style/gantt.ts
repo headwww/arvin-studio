@@ -310,7 +310,7 @@ export function genBodyStyle(token: GanttToken): CSSInterpolation {
       },
 
       [`${componentCls}-view--footer-wrapper`]: {
-        marginTop: calc(-borderWidth),
+        marginTop: calc(borderWidth).mul(-1).equal(),
         backgroundColor: footerBackgroundColor,
       },
 
