@@ -109,6 +109,12 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('../views/components/GanttView.vue'),
         meta: { title: 'Gantt' },
       },
+      {
+        path: 'gantt-advanced',
+        name: 'GanttAdvanced',
+        component: () => import('../views/components/GanttAdvancedView.vue'),
+        meta: { title: 'Gantt 高级交互' },
+      },
     ],
   },
   {
