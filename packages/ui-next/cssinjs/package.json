@@ -42,5 +42,11 @@
   "devDependencies": {
     "@types/stylis": "catalog:",
     "vue": "catalog:"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

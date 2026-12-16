@@ -87,5 +87,11 @@
     "vite-plugin-tsx-resolve-types": "^1.0.1",
     "vue": "catalog:",
     "vitest": "^4.1.9"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

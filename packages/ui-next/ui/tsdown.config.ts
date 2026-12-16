@@ -19,9 +19,10 @@ export default defineConfig({
     '!src/**/*.d.ts',
     '!src/**/__tests__/**',
     '!src/**/*.test.*',
-    '!src/index.with-locales.ts',
   ],
   unbundle: true,
+  // index.with-locales.ts 使用 import.meta.glob 收集语言包，需要开启插件支持
+  globImport: true,
   format: 'es',
   target: 'es2022',
   outExtensions() {

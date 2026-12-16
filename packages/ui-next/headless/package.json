@@ -36,6 +36,9 @@
   "peerDependencies": {
     "vue": "catalog:"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@arvin-studio/kit": "workspace:*",
     "date-fns": "^4.4.0",

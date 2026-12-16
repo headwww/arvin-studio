@@ -1,10 +1,16 @@
 {
   "name": "ArvinStudio",
   "version": "1.0.0",
+  "private": true,
   "description": "",
   "main": "index.js",
   "scripts": {
+    "build": "pnpm --filter @arvin-studio/icons-svg run generate && pnpm -r --filter \"./packages/**\" run build",
+    "changeset": "changeset",
+    "publish:packages": "changeset publish",
     "test": "echo \"Error: no test specified\" && exit 1",
+    "verify": "pnpm run build && pnpm --filter @arvin-studio/ui run verify",
+    "version:packages": "changeset version",
     "stub:infra": "pnpm -r --filter \"./infra/**\" run stub"
   },
   "keywords": [],
@@ -12,19 +18,23 @@
   "license": "ISC",
   "packageManager": "pnpm@10.33.4",
   "devDependencies": {
+    "@arethetypeswrong/cli": "catalog:",
     "@arvin-studio/commitlint-config": "workspace:*",
     "@arvin-studio/eslint-config": "workspace:*",
     "@arvin-studio/oxfmt-config": "workspace:*",
     "@arvin-studio/oxlint-config": "workspace:*",
     "@arvin-studio/stylelint-config": "workspace:*",
     "@arvin-studio/tsconfig": "workspace:*",
+    "@changesets/cli": "catalog:",
     "@types/node": "catalog:",
     "is-ci": "catalog:",
     "lefthook": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
+    "publint": "catalog:",
     "tsdown": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

@@ -2,8 +2,8 @@ import type { CSSProperties, SlotsType } from 'vue';
 
 import type {
   BasePickerPanelProps,
-  GenerateConfig,
-  Locale,
+  PickerGenerateConfig,
+  PickerLocale,
 } from '@arvin-studio/headless';
 
 import type { AnyObject, VueNode } from '../_util';
@@ -160,7 +160,7 @@ export interface CalendarEmitsProps<DateType = AnyObject> {
 function isSameYear<T extends AnyObject>(
   date1: T,
   date2: T,
-  config: GenerateConfig<T>,
+  config: PickerGenerateConfig<T>,
 ) {
   const { getYear } = config;
   return date1 && date2 && getYear(date1) === getYear(date2);
@@ -169,7 +169,7 @@ function isSameYear<T extends AnyObject>(
 function isSameMonth<T extends AnyObject>(
   date1: T,
   date2: T,
-  config: GenerateConfig<T>,
+  config: PickerGenerateConfig<T>,
 ) {
   const { getMonth } = config;
   return (
@@ -180,14 +180,14 @@ function isSameMonth<T extends AnyObject>(
 function isSameDate<T extends AnyObject>(
   date1: T,
   date2: T,
-  config: GenerateConfig<T>,
+  config: PickerGenerateConfig<T>,
 ) {
   const { getDate } = config;
   return isSameMonth(date1, date2, config) && getDate(date1) === getDate(date2);
 }
 
 function generateCalendar<DateType extends AnyObject>(
-  generateConfig: GenerateConfig<DateType>,
+  generateConfig: PickerGenerateConfig<DateType>,
 ) {
   const Calendar = defineComponent<
     CalendarProps<DateType>,
@@ -531,7 +531,7 @@ function generateCalendar<DateType extends AnyObject>(
                 className={header}
                 fullscreen={props.fullscreen !== false}
                 generateConfig={generateConfig}
-                locale={locale.value?.lang as Locale}
+                locale={locale.value?.lang as PickerLocale}
                 mode={mergedMode.value}
                 onChange={onInternalSelect}
                 onModeChange={triggerModeChange}
