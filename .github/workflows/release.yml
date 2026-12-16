@@ -155,7 +155,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check OIDC environment
+        shell: bash
+        run: |
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_URL" && echo "GitHub OIDC request URL: present"
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" && echo "GitHub OIDC request token: present"
+          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then echo "NODE_AUTH_TOKEN: set"; else echo "NODE_AUTH_TOKEN: not set"; fi
+
       - name: Publish packages
         uses: changesets/action/publish@v2
+        env:
+          NPM_CONFIG_LOGLEVEL: verbose
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
