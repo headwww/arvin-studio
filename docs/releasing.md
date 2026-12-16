@@ -8,8 +8,8 @@
 
 - GitHub Actions 的 **CI** 已配置好，推送 PR 或 `main` 后会构建并检查打包产物。
 - **Release** 工作流也已配置好，仓库变量 `RELEASE_AUTOMATION_ENABLED` 已设为 `true`。
-- npm 上 7 个发布包的 `1.0.0` 均已上架。
-- 首次启用自动发布前，请在 npm 网页确认 7 个包的 Trusted Publisher 均已按[第 2 节](#2-配置-npm-trusted-publisher)配置完成。
+- npm 上 7 个发布包的 `1.0.0` 均已上架；仓库中的版本已升到 `1.0.2`，等待 `NPM_TOKEN` 认证生效后发布。
+- 自动发布当前使用仓库 Actions secret **`NPM_TOKEN`**：`publish` job 将 secret 注入为 `NODE_AUTH_TOKEN`，并由 `actions/setup-node` 的 `registry-url` 写入 npm 认证配置。Trusted Publisher 不再是当前流程的前置条件。
 
 ## 发布范围
 
@@ -56,63 +56,37 @@
 仅在推送 `main` 或手动触发，并且 `RELEASE_AUTOMATION_ENABLED == 'true'` 时执行：
 
 - **有未消费的 changeset**：`changesets/action/version@v2` 执行 `pnpm version:packages`，打开或更新 **Version Packages** PR（通常来自 `changeset-release/main` 分支）。合并该 PR 前请检查版本、CHANGELOG 和锁文件。
-- **没有 changeset，但版本还未发布到 npm**：先执行 `pnpm build` 打包，再由 `changesets/action/publish@v2` 使用 npm OIDC 发布。发布 job 是唯一拥有 `id-token: write` 权限的 job，不需要 `NPM_TOKEN` secret。
+- **没有 changeset，但版本还未发布到 npm**：先执行 `pnpm build` 打包，再由 `changesets/action/publish@v2` 使用仓库 secret `NPM_TOKEN` 发布。`publish` job 通过 `NODE_AUTH_TOKEN` 读取该 secret，并由 `actions/setup-node` 的 `registry-url` 配置 npm 认证。
 - 发布成功后，Changesets action 的默认行为会推送 git tag 并创建 GitHub Release。
 
 打开 Version Packages PR 需要 GitHub 仓库允许 Actions 创建和批准 PR。本仓库的 **Allow GitHub Actions to create and approve pull requests** 已经开启。由 `GITHUB_TOKEN` 创建的 PR 通常不会自动触发 `pull_request` CI；如有需要，可以在 Actions 中手动运行 CI。
 
 ## 一次性启用自动发布
 
-以下操作只需要做一次。已经完成的勾选项无需重复。
+以下操作只需要做一次：
 
-- [x] 7 个发布包的 `package.json` 已配置完整的 `repository`（URL 和 directory）；npm Trusted Publishing 会校验这个字段。
+- [x] 发布 7 个包的 `1.0.0`。手动补发的首版不会自动创建 git tag；这不影响后续 Changesets 自动发布。
+- [x] 7 个发布包的 `package.json` 已配置完整的 `repository`（URL 和 directory），这是 npm 对公开包元数据的要求。
 - [x] 仓库已允许 GitHub Actions 创建和批准 PR。
-- [x] Release 工作流已经加入仓库。
-- [x] 发布 7 个包的 `1.0.0`。
-- [ ] 为 7 个包配置 Trusted Publisher。
-- [x] 将 `RELEASE_AUTOMATION_ENABLED` 改为 `true`。
+- [x] Release 工作流已经加入仓库，并将 `RELEASE_AUTOMATION_ENABLED` 设为 `true`。
+- [x] 已在仓库 **Settings → Secrets and variables → Actions → Secrets** 中添加 `NPM_TOKEN`。
+- [ ] 由维护者确认 `NPM_TOKEN` 的权限与有效期，并完成一次自动发布验证。
 
-### 1. 首版 1.0.0 发布记录（已完成）
+### npm 认证：NPM_TOKEN
 
-2026-12-16 已把 `@arvin-studio/ui@1.0.0` 和 `@arvin-studio/icons@1.0.0` 发布到 npm，现在 7 个发布包的 `1.0.0` 都在 npm 上。不要重复发布 `1.0.0`。手动补发的首版不会自动创建 git tag；这不影响后续 Changesets 自动发布从 `1.0.1` 开始。
+`.github/workflows/release.yml` 的 `publish` job 现在：
 
-### 2. 配置 npm Trusted Publisher
+1. 在 `actions/setup-node` 中设置 `registry-url: https://registry.npmjs.org`；
+2. 在 job 环境变量里将 `${{ secrets.NPM_TOKEN }}` 注入为 `NODE_AUTH_TOKEN`；
+3. 由 `changesets/action/publish@v2` 调用 pnpm 发布 7 个包。
 
-Trusted Publisher 只能添加给已存在的 npm 包；现在 7 个包均已上架。对下面 7 个包分别操作一次：
+`publish` job 不再需要 `id-token: write`，也不再依赖 Trusted Publisher。`NPM_TOKEN` 必须能代表有权限的 npm 账号发布 `@arvin-studio/*` 这 7 个包。如果该 npm 账号启用了发布时的 2FA，Token 还需要具备对应的免 2FA 发布权限；请按 npm 当前政策创建和轮换 Token。
 
-`@arvin-studio/core`、`@arvin-studio/kit`、`@arvin-studio/cssinjs`、`@arvin-studio/headless`、`@arvin-studio/ui`、`@arvin-studio/icons`、`@arvin-studio/icons-svg`
+**不要把 Token 写进代码、`.npmrc`、提交记录或 Issue**。如果 Token 已暴露，立即到 npm 的 **Access Tokens** 页面撤销并重新生成，然后到 GitHub 更新 `NPM_TOKEN` secret，不需要修改工作流。
 
-打开每个包的 npm 页面 → **Settings** → **Trusted Publisher**，添加 GitHub Actions：
+### 启用 Release 工作流
 
-| 字段 | 填写内容 |
-| --- | --- |
-| Publishing provider | GitHub Actions |
-| Organization or user | `headwww` |
-| Repository | `arvin-studio` |
-| Workflow filename | `release.yml` |
-| Environment | 留空 |
-| 发布权限（如果页面有此选项） | 只允许 `npm publish` |
-
-注意：
-
-- 工作流文件名只能写文件名 `release.yml`，不是完整路径。
-- 工作流没有设置 GitHub Environment，因此 Environment 必须留空；以后如果给 publish job 加了 `environment: production`，要同时到 7 个包的 npm 设置里改成 `production`。
-- 仓库 URL 必须精确匹配。若 npm 返回 E422 或权限错误，先检查该包 `package.json` 的 `repository.url` 是否是 `git+https://github.com/headwww/arvin-studio.git`。
-- 2026 年新发布的 npm CLI 提供了 `npm trust` 命令，但它要求账号启用 2FA，且不支持带 Bypass 2FA 的 Granular Token；上面的网页操作最通用。CI 的 publish job 会先执行 `npm install --global npm@latest`，以满足 Trusted Publishing 对 npm CLI ≥ 11.5.1、Node.js ≥ 22.14 的要求。
-
-### 3. 启用 Release 工作流
-
-在 GitHub 仓库页面进入：
-
-**Settings → Secrets and variables → Actions → Variables → `RELEASE_AUTOMATION_ENABLED` → 改为 `true`**
-
-如果本机装了 GitHub CLI，也可以执行：
-
-```bash
-gh variable set RELEASE_AUTOMATION_ENABLED --repo headwww/arvin-studio --body true
-```
-
-启用后可以到 **Actions → Release → Run workflow** 手动跑一次，或推一个提交到 `main`。**不要**在仓库里添加 `NPM_TOKEN` 或任何 npm secret：发布使用 OIDC Trusted Publishing，工作流只需要 `id-token: write` 权限。
+仓库变量 `RELEASE_AUTOMATION_ENABLED` 为 `true`（当前已设置）时，推送到 `main` 会自动运行 Release；也可以在 **Actions → Release → Run workflow** 手动触发。
 
 ## 日常自动发版流程
 
@@ -147,7 +121,7 @@ Version PR 合并后，`main` 上不再有待消费的 changeset，但新版本�
 
 1. 选择 `publish` 模式；
 2. 重新构建 7 个包并打包成 tarball；
-3. 由 publish job 通过 OIDC 发布到 npm；
+3. 由 publish job 通过仓库 secret `NPM_TOKEN` 发布到 npm；
 4. 推送版本 tag，并创建 GitHub Release。
 
 发布完成后可以检查：
@@ -161,7 +135,7 @@ done
 git ls-remote --tags origin | grep "$VERSION"
 ```
 
-7 个包都应输出同一个版本号，git tag 和 GitHub Release 也应存在。如果工作流因 npm 配置不正确而失败，修复相应包的 Trusted Publisher 后，在 **Actions → Release** 中重新运行失败的 workflow 即可。
+7 个包都应输出同一个版本号，git tag 和 GitHub Release 也应存在。如果工作流因 npm 认证失败，检查并更新仓库 secret `NPM_TOKEN` 后，在 **Actions → Release** 中重新运行失败的 workflow 即可。
 
 ## 本地 npm 认证
 
@@ -264,8 +238,8 @@ pnpm exec changeset publish --from-pack-dir /tmp/arvin-pack
 | --- | --- |
 | 推送到 `main` 后 Release 所有 job 都 skipped | `RELEASE_AUTOMATION_ENABLED` 还不是 `true`，或触发的不是 `main`。这是首次配置完成前的预期行为。 |
 | Version job 无法创建 PR | 仓库没有开启 **Allow GitHub Actions to create and approve pull requests**。该设置在本仓库已经开启。 |
-| npm 报 `E403 ... Two-factor authentication or granular access token with bypass 2fa enabled is required` | 本地手动发布时未启用 2FA，或 Token 没有 Bypass 2FA 权限。按“本地 npm 认证”处理。CI 使用 Trusted Publishing，不需要此类 Token。 |
-| npm 报 `E401` / `E403` / `E422`（Trusted Publishing） | 检查该包的 Trusted Publisher 是否已经配置，workflow 文件名必须是 `release.yml`，组织/仓库为 `headwww`/`arvin-studio`，Environment 留空，包 `package.json` 的 `repository.url` 完全匹配。 |
+| npm 报 `E403 ... Two-factor authentication or granular access token with bypass 2fa enabled is required` | 本地手动发布时未启用 2FA，或 Token 没有 Bypass 2FA 权限。按“本地 npm 认证”处理。CI 使用仓库 secret `NPM_TOKEN`，其权限要求相同。 |
+| npm 报 `E401` / `E403` / `ENEEDAUTH`（CI） | 检查仓库 secret `NPM_TOKEN` 是否存在、是否过期、对应 npm 账号是否有 `@arvin-studio` 发布权限，以及开启 2FA 时 Token 是否有免 2FA 发布权限。更新 secret 后重新运行 Release；不要把 Token 输出到日志。 |
 | `EOTP: This operation requires a one-time password` | 本地发布缺少动态验证码。用 `pnpm exec changeset publish --otp=<当前验证码>`，或改用 Bypass 2FA Token。 |
 | `pnpm install --frozen-lockfile` 在版本更新后失败 | 不要在升级版本后手工改 `package.json` 而不更新锁文件。使用 `pnpm version:packages`（已包含锁文件更新），然后重新提交。 |
 | `403 ... You cannot publish over the previously published versions` | 该版本已经发布过。先用 `npm view` 确认；不要通过手工改版本号绕过，重新走 changeset。 |
