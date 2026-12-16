@@ -7,17 +7,9 @@
 ## 当前状态（2026-12-16）
 
 - GitHub Actions 的 **CI** 已配置好，推送 PR 或 `main` 后会构建并检查打包产物。
-- **Release** 工作流也已配置好，但目前被仓库变量 `RELEASE_AUTOMATION_ENABLED=false` 关闭，避免在 npm 尚未完全配置时误发布。
-- npm 上已有 5 个包的 `1.0.0`：`@arvin-studio/core`、`kit`、`cssinjs`、`headless`、`icons-svg`。
-- `@arvin-studio/ui` 和 `@arvin-studio/icons` 的 `1.0.0` **还没有发布**。
-
-要彻底启用自动发布，还差下面三件一次性操作：
-
-1. [手动补发尚未上架的 `ui` 和 `icons`](#1-补发尚未上架的-2-个包)`1.0.0`；
-2. [为 7 个包分别配置 npm Trusted Publisher](#2-配置-npm-trusted-publisher)；
-3. [把仓库变量 `RELEASE_AUTOMATION_ENABLED` 设为 `true`](#3-启用-release-工作流)。
-
-在这三项完成之前，CI 可以正常工作，Release 工作流会直接跳过发布。
+- **Release** 工作流也已配置好，仓库变量 `RELEASE_AUTOMATION_ENABLED` 已设为 `true`。
+- npm 上 7 个发布包的 `1.0.0` 均已上架。
+- 首次启用自动发布前，请在 npm 网页确认 7 个包的 Trusted Publisher 均已按[第 2 节](#2-配置-npm-trusted-publisher)配置完成。
 
 ## 发布范围
 
@@ -76,40 +68,17 @@
 - [x] 7 个发布包的 `package.json` 已配置完整的 `repository`（URL 和 directory）；npm Trusted Publishing 会校验这个字段。
 - [x] 仓库已允许 GitHub Actions 创建和批准 PR。
 - [x] Release 工作流已经加入仓库。
-- [ ] 补发 `@arvin-studio/ui@1.0.0` 和 `@arvin-studio/icons@1.0.0`。
+- [x] 发布 7 个包的 `1.0.0`。
 - [ ] 为 7 个包配置 Trusted Publisher。
-- [ ] 将 `RELEASE_AUTOMATION_ENABLED` 改为 `true`。
+- [x] 将 `RELEASE_AUTOMATION_ENABLED` 改为 `true`。
 
-### 1. 补发尚未上架的 2 个包
+### 1. 首版 1.0.0 发布记录（已完成）
 
-npm 上已经有 5 个包的 `1.0.0`，请不要重发它们。先按[本地 npm 认证](#本地-npm-认证)配置身份，再在干净的 `main` 上执行：
-
-```bash
-git switch main
-git pull --ff-only
-
-pnpm install --frozen-lockfile
-pnpm verify
-
-# 使用认证器时，把 123456 换成当前动态验证码
-pnpm --filter @arvin-studio/ui publish --access public --otp=123456
-pnpm --filter @arvin-studio/icons publish --access public --otp=123456
-```
-
-如果使用带 Bypass 2FA 的 Token，可以去掉 `--otp=123456`。`icons` 的发布生命周期会自行触发构建；上面的 `pnpm verify` 已经完整构建过一轮。
-
-检查是否成功：
-
-```bash
-npm view @arvin-studio/ui@1.0.0 version
-npm view @arvin-studio/icons@1.0.0 version
-```
-
-两条命令都应输出 `1.0.0`。手动补发的首版不会自动创建 git tag；这不影响后续 Changesets 自动发布。
+2026-12-16 已把 `@arvin-studio/ui@1.0.0` 和 `@arvin-studio/icons@1.0.0` 发布到 npm，现在 7 个发布包的 `1.0.0` 都在 npm 上。不要重复发布 `1.0.0`。手动补发的首版不会自动创建 git tag；这不影响后续 Changesets 自动发布从 `1.0.1` 开始。
 
 ### 2. 配置 npm Trusted Publisher
 
-**必须在两家包都上架之后**再配置，因为 Trusted Publisher 只能添加给已存在的 npm 包。对下面 7 个包分别操作一次：
+Trusted Publisher 只能添加给已存在的 npm 包；现在 7 个包均已上架。对下面 7 个包分别操作一次：
 
 `@arvin-studio/core`、`@arvin-studio/kit`、`@arvin-studio/cssinjs`、`@arvin-studio/headless`、`@arvin-studio/ui`、`@arvin-studio/icons`、`@arvin-studio/icons-svg`
 
@@ -129,7 +98,7 @@ npm view @arvin-studio/icons@1.0.0 version
 - 工作流文件名只能写文件名 `release.yml`，不是完整路径。
 - 工作流没有设置 GitHub Environment，因此 Environment 必须留空；以后如果给 publish job 加了 `environment: production`，要同时到 7 个包的 npm 设置里改成 `production`。
 - 仓库 URL 必须精确匹配。若 npm 返回 E422 或权限错误，先检查该包 `package.json` 的 `repository.url` 是否是 `git+https://github.com/headwww/arvin-studio.git`。
-- 2026 年新发布的 npm CLI 还提供了 `npm trust` 命令，但上面的网页操作最通用。CI 的 publish job 会先执行 `npm install --global npm@latest`，以满足 Trusted Publishing 对 npm CLI ≥ 11.5.1、Node.js ≥ 22.14 的要求。
+- 2026 年新发布的 npm CLI 提供了 `npm trust` 命令，但它要求账号启用 2FA，且不支持带 Bypass 2FA 的 Granular Token；上面的网页操作最通用。CI 的 publish job 会先执行 `npm install --global npm@latest`，以满足 Trusted Publishing 对 npm CLI ≥ 11.5.1、Node.js ≥ 22.14 的要求。
 
 ### 3. 启用 Release 工作流
 
