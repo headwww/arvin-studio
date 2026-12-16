@@ -1,5 +1,17 @@
 # @arvin-studio/ui
 
+## 1.0.2
+
+### Patch Changes
+
+- 06b5dd5: 测试一下CI/CD流程
+- Updated dependencies [06b5dd5]
+  - @arvin-studio/core@1.0.2
+  - @arvin-studio/cssinjs@1.0.2
+  - @arvin-studio/headless@1.0.2
+  - @arvin-studio/icons@1.0.2
+  - @arvin-studio/kit@1.0.2
+
 ## 1.0.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @arvin-studio/kit
 
+## 1.0.2
+
+### Patch Changes
+
+- 06b5dd5: 测试一下CI/CD流程
+
 ## 1.0.1
 
 ### Patch Changes
