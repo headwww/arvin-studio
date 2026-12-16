@@ -8,7 +8,7 @@
 
 - GitHub Actions 的 **CI** 已配置好，推送 PR 或 `main` 后会构建并检查打包产物。
 - **Release** 工作流也已配置好，仓库变量 `RELEASE_AUTOMATION_ENABLED` 已设为 `true`。
-- npm 上 7 个发布包的 `1.0.0` 均已上架；仓库中的版本已升到 `1.0.2`，等待 `NPM_TOKEN` 认证生效后发布。
+- npm 上 7 个发布包的最新版本为 `1.0.2`。2026-12-16 已通过 Release 工作流的 `NPM_TOKEN` 认证完成首次自动发布，并生成 7 个 git tag 和 GitHub Release。
 - 自动发布当前使用仓库 Actions secret **`NPM_TOKEN`**：`publish` job 将 secret 注入为 `NODE_AUTH_TOKEN`，并由 `actions/setup-node` 的 `registry-url` 写入 npm 认证配置。Trusted Publisher 不再是当前流程的前置条件。
 
 ## 发布范围
@@ -70,7 +70,7 @@
 - [x] 仓库已允许 GitHub Actions 创建和批准 PR。
 - [x] Release 工作流已经加入仓库，并将 `RELEASE_AUTOMATION_ENABLED` 设为 `true`。
 - [x] 已在仓库 **Settings → Secrets and variables → Actions → Secrets** 中添加 `NPM_TOKEN`。
-- [ ] 由维护者确认 `NPM_TOKEN` 的权限与有效期，并完成一次自动发布验证。
+- [x] 已通过 `1.0.2` 自动发布验证 `NPM_TOKEN` 可用；请按 Token 有效期及时轮换。
 
 ### npm 认证：NPM_TOKEN
 
