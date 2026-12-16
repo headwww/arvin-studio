@@ -1,0 +1,7 @@
+# @arvin-studio/kit
+
+## 1.0.1
+
+### Patch Changes
+
+- 9338837: 验证 Changesets 自动发布流程。
