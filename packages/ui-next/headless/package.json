@@ -1,6 +1,11 @@
 {
   "name": "@arvin-studio/headless",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/headwww/arvin-studio.git",
+    "directory": "packages/ui-next/headless"
+  },
   "description": "",
   "type": "module",
   "main": "./dist/index.js",

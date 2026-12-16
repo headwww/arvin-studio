@@ -1,6 +1,11 @@
 {
   "name": "@arvin-studio/icons-svg",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/headwww/arvin-studio.git",
+    "directory": "packages/icons/icons-svg"
+  },
   "description": "",
   "main": "lib/index.js",
   "module": "es/index.js",

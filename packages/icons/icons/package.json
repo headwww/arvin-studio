@@ -5,7 +5,8 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/asv-next/icons.git"
+    "url": "git+https://github.com/headwww/arvin-studio.git",
+    "directory": "packages/icons/icons"
   },
   "sideEffects": [
     "./dist/as-icons.js",

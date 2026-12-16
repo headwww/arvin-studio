@@ -1,6 +1,11 @@
 {
   "name": "@arvin-studio/core",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/headwww/arvin-studio.git",
+    "directory": "packages/core"
+  },
   "description": "",
   "type": "module",
   "main": "./dist/index.js",

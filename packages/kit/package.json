@@ -1,6 +1,11 @@
 {
   "name": "@arvin-studio/kit",
   "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/headwww/arvin-studio.git",
+    "directory": "packages/kit"
+  },
   "description": "ArvinStudio 工具函数库",
   "type": "module",
   "main": "./lib/index.js",

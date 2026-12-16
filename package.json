@@ -10,7 +10,7 @@
     "publish:packages": "changeset publish",
     "test": "echo \"Error: no test specified\" && exit 1",
     "verify": "pnpm run build && pnpm --filter @arvin-studio/ui run verify",
-    "version:packages": "changeset version",
+    "version:packages": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile",
     "stub:infra": "pnpm -r --filter \"./infra/**\" run stub"
   },
   "keywords": [],
