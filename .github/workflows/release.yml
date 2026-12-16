@@ -162,6 +162,40 @@ jobs:
           test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" && echo "GitHub OIDC request token: present"
           if [ -n "${NODE_AUTH_TOKEN:-}" ]; then echo "NODE_AUTH_TOKEN: set"; else echo "NODE_AUTH_TOKEN: not set"; fi
 
+      - name: Diagnose npm trusted publisher exchange
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const packages = [
+            '@arvin-studio/core',
+            '@arvin-studio/kit',
+            '@arvin-studio/cssinjs',
+            '@arvin-studio/headless',
+            '@arvin-studio/ui',
+            '@arvin-studio/icons',
+            '@arvin-studio/icons-svg',
+          ];
+          const request = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          request.searchParams.append('audience', 'npm:registry.npmjs.org');
+          const tokenResponse = await fetch(request, {
+            headers: { Authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` },
+          });
+          const { value: idToken } = await tokenResponse.json();
+          console.log(`GitHub OIDC token request: ${tokenResponse.status}${idToken ? ' (token received)' : ''}`);
+          for (const name of packages) {
+            const response = await fetch(
+              `https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/${name.replace('/', '%2f')}`,
+              { method: 'POST', headers: { Authorization: `Bearer ${idToken}` } },
+            );
+            const body = await response.text();
+            if (response.ok) {
+              console.log(`${name}: ${response.status} (token exchange accepted)`);
+            } else {
+              console.log(`${name}: ${response.status} ${body.slice(0, 500)}`);
+            }
+          }
+          NODE
+
       - name: Publish packages
         uses: changesets/action/publish@v2
         env:
