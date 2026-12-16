@@ -1,0 +1,13 @@
+# @arvin-studio/ui
+
+## 1.0.1
+
+### Patch Changes
+
+- 9338837: 验证 Changesets 自动发布流程。
+- Updated dependencies [9338837]
+  - @arvin-studio/core@1.0.1
+  - @arvin-studio/kit@1.0.1
+  - @arvin-studio/cssinjs@1.0.1
+  - @arvin-studio/headless@1.0.1
+  - @arvin-studio/icons@1.0.1
