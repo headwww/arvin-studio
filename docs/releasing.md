@@ -1,13 +1,13 @@
 # 发布与 CI/CD 指南
 
-本文档说明如何用 Changesets 管理 `@arvin-studio` 公开包的版本，以及如何通过 GitHub Actions 完成 CI、Version PR 和 npm 发布。
+本文档说明如何用 Changesets 管理 `@arvin-studio` 公开包的版本，以及如何通过 GitHub Actions 完成 CI 和全自动 npm 发布。
 
 项目使用 Changesets 3.2.0 与 pnpm 10.33.4，Changesets 配置位于 [.changeset/config.json](../.changeset/config.json)，CI/CD 配置位于 [.github/workflows](../.github/workflows)。
 
-## 当前状态（2026-12-16）
+## 当前状态（2026-12-24）
 
 - GitHub Actions 的 **CI** 已配置好，推送 PR 或 `main` 后会构建并检查打包产物。
-- **Release** 工作流也已配置好，仓库变量 `RELEASE_AUTOMATION_ENABLED` 已设为 `true`。
+- **Release** 工作流也已配置好，仓库变量 `RELEASE_AUTOMATION_ENABLED` 已设为 `true`。从 2026-12-24 起，流程全自动消费 changeset、提交版本并发布，**不再创建或等待 Version Packages PR，也不需要在 GitHub 上审批或合并版本 PR**。
 - npm 上 7 个发布包的最新版本为 `1.0.2`。2026-12-16 已通过 Release 工作流的 `NPM_TOKEN` 认证完成首次自动发布，并生成 7 个 git tag 和 GitHub Release。
 - 自动发布当前使用仓库 Actions secret **`NPM_TOKEN`**：`publish` job 将 secret 注入为 `NODE_AUTH_TOKEN`，并由 `actions/setup-node` 的 `registry-url` 写入 npm 认证配置。Trusted Publisher 不再是当前流程的前置条件。
 
@@ -15,15 +15,15 @@
 
 以下 7 个包属于同一个固定版本组，**任意一个包需要发版时，整组会统一到同一个版本**：
 
-| 包名 | 目录 |
-| --- | --- |
-| `@arvin-studio/core` | `packages/core` |
-| `@arvin-studio/kit` | `packages/kit` |
-| `@arvin-studio/cssinjs` | `packages/ui-next/cssinjs` |
-| `@arvin-studio/headless` | `packages/ui-next/headless` |
-| `@arvin-studio/ui` | `packages/ui-next/ui` |
-| `@arvin-studio/icons` | `packages/icons/icons` |
-| `@arvin-studio/icons-svg` | `packages/icons/icons-svg` |
+| 包名                      | 目录                        |
+| ------------------------- | --------------------------- |
+| `@arvin-studio/core`      | `packages/core`             |
+| `@arvin-studio/kit`       | `packages/kit`              |
+| `@arvin-studio/cssinjs`   | `packages/ui-next/cssinjs`  |
+| `@arvin-studio/headless`  | `packages/ui-next/headless` |
+| `@arvin-studio/ui`        | `packages/ui-next/ui`       |
+| `@arvin-studio/icons`     | `packages/icons/icons`      |
+| `@arvin-studio/icons-svg` | `packages/icons/icons-svg`  |
 
 根包、`playground` 和 `infra/**` 都是私有包，不参与版本升级，也不会发布到 npm。
 
@@ -55,11 +55,11 @@
 
 仅在推送 `main` 或手动触发，并且 `RELEASE_AUTOMATION_ENABLED == 'true'` 时执行：
 
-- **有未消费的 changeset**：`changesets/action/version@v2` 执行 `pnpm version:packages`，打开或更新 **Version Packages** PR（通常来自 `changeset-release/main` 分支）。合并该 PR 前请检查版本、CHANGELOG 和锁文件。
-- **没有 changeset，但版本还未发布到 npm**：先执行 `pnpm build` 打包，再由 `changesets/action/publish@v2` 使用仓库 secret `NPM_TOKEN` 发布。`publish` job 通过 `NODE_AUTH_TOKEN` 读取该 secret，并由 `actions/setup-node` 的 `registry-url` 配置 npm 认证。
-- 发布成功后，Changesets action 的默认行为会推送 git tag 并创建 GitHub Release。
+- **有未消费的 changeset**：第一个 run 只负责运行 `pnpm version:packages`，更新 7 个包的版本、`CHANGELOG.md`、内部依赖和 `pnpm-lock.yaml`；`pnpm verify` 通过后以 `github-actions[bot]` 身份提交并推送 `Version Packages` 到 `main`。它不会在这个 run 里发布。
+- **发布版本**：`GITHUB_TOKEN` 推送的提交不会自动触发新 workflow，因此第一个 run 通过 `workflow_dispatch` 再启动一个 `Release`。新 run 的 `github.sha` 就是刚推送的版本提交：`changesets/action/select-mode@v2` 选出 publish 模式，`changesets/action/pack@v2` 构建并打包，`changesets/action/publish@v2` 用 `NPM_TOKEN` 发布到 npm，并创建指向版本提交的 git tag 和 GitHub Release。
+- **没有 changeset、也没有待发布版本**：构建校验后 `Select release mode` 返回 none，流程正常退出。
 
-打开 Version Packages PR 需要 GitHub 仓库允许 Actions 创建和批准 PR。本仓库的 **Allow GitHub Actions to create and approve pull requests** 已经开启。由 `GITHUB_TOKEN` 创建的 PR 通常不会自动触发 `pull_request` CI；如有需要，可以在 Actions 中手动运行 CI。
+`GITHUB_TOKEN` 推送版本提交后必须另起一个 run，否则 tag 会指向版本提交之前的旧 `github.sha`。因此一次版本发布通常会看到两个 `Release` run：第一个提交 `Version Packages` 并排队第二个，第二个完成 npm 发布和 tag。所需权限：job 的 `contents: write`（推送版本提交、tag、Release）和 `actions: write`（触发 workflow_dispatch）；`NODE_AUTH_TOKEN` 来自 secret `NPM_TOKEN`，`actions/setup-node` 的 `registry-url` 配置 npm 认证。`main` 当前没有分支保护，workflow 可以直接推送 bot commit。
 
 ## 一次性启用自动发布
 
@@ -67,7 +67,7 @@
 
 - [x] 发布 7 个包的 `1.0.0`。手动补发的首版不会自动创建 git tag；这不影响后续 Changesets 自动发布。
 - [x] 7 个发布包的 `package.json` 已配置完整的 `repository`（URL 和 directory），这是 npm 对公开包元数据的要求。
-- [x] 仓库已允许 GitHub Actions 创建和批准 PR。
+- [x] 旧 Version Packages PR 流程已废弃；全自动流程不需要开启 **Allow GitHub Actions to create and approve pull requests**。
 - [x] Release 工作流已经加入仓库，并将 `RELEASE_AUTOMATION_ENABLED` 设为 `true`。
 - [x] 已在仓库 **Settings → Secrets and variables → Actions → Secrets** 中添加 `NPM_TOKEN`。
 - [x] 已通过 `1.0.2` 自动发布验证 `NPM_TOKEN` 可用；请按 Token 有效期及时轮换。
@@ -92,9 +92,9 @@
 
 以下流程适用于已经完成上面一次性配置之后。
 
-### 第一步：在功能 PR 里加入 changeset
+### 第一步：记录本次需要发版
 
-从最新的 `main` 切分支，完成代码修改后：
+在最新 `main` 上完成代码修改后：
 
 ```bash
 pnpm changeset
@@ -102,27 +102,23 @@ pnpm changeset
 
 按提示选择本次受影响的包和版本级别（`patch` / `minor` / `major`）并填写变更说明。项目使用 fixed 组，**只选一个包即可，发版时会带动全部 7 个包统一到同一个版本**。
 
-把 `.changeset/*.md` 与代码改动一起提交并开 PR。CI 会执行 `pnpm verify`；changeset 状态检查只提醒、不阻塞合并。
+如果本次不涉及发布，可以运行 `pnpm exec changeset --empty`，或者跳过这一步。
 
-### 第二步：合并 PR，等待或审查 Version PR
+### 第二步：提交并推送到 main
 
-PR 合并到 `main` 后，Release 工作流自动判断为 `version` 模式，`changesets/action/version@v2` 会：
+```bash
+git add .
+git commit -m "feat: ..."
+git push origin main
+```
 
-- 运行 `pnpm version:packages`，更新 7 个包的 `version` 和 `CHANGELOG.md`；
-- 更新包之间的内部依赖范围和 `pnpm-lock.yaml`；
-- 删除已经消费的 `.changeset/*.md`；
-- 创建或更新 **Version Packages** PR。
+推送到 `main` 后，Release 自动完成：
 
-审查该 PR 的版本、依赖范围和 CHANGELOG。不要手动再在 `main` 上运行发版命令。
+1. 消费 `.changeset/*.md`，把 7 个包的版本、`CHANGELOG.md`、内部依赖范围和 `pnpm-lock.yaml` 更新到同一版本；
+2. `pnpm verify`，提交并推送 `Version Packages` 到 `main`；
+3. 自动发起新的 Release run，构建并打包，用 `NPM_TOKEN` 发布到 npm，然后创建 tag 和 GitHub Release。
 
-### 第三步：合并 Version PR，自动发布
-
-Version PR 合并后，`main` 上不再有待消费的 changeset，但新版本尚未发布到 npm。Release 工作流会：
-
-1. 选择 `publish` 模式；
-2. 重新构建 7 个包并打包成 tarball；
-3. 由 publish job 通过仓库 secret `NPM_TOKEN` 发布到 npm；
-4. 推送版本 tag，并创建 GitHub Release。
+整个过程不需要在 GitHub 上审批、合并或点击按钮。CI 也会在 push 上运行验证；`changeset status` 的 PR 提醒只是可选的开发提示。如果偏好功能分支，也可以合并自己的功能 PR 到 `main` 后再交给自动流程。
 
 发布完成后可以检查：
 
@@ -135,7 +131,7 @@ done
 git ls-remote --tags origin | grep "$VERSION"
 ```
 
-7 个包都应输出同一个版本号，git tag 和 GitHub Release 也应存在。如果工作流因 npm 认证失败，检查并更新仓库 secret `NPM_TOKEN` 后，在 **Actions → Release** 中重新运行失败的 workflow 即可。
+7 个包都应输出同一个版本号，git tag 和 GitHub Release 也应存在。如果发布偏晚，等到第二个 Release run 完成后再查。如果工作流失败，修好原因（例如更新 `NPM_TOKEN` secret）后，到 **Actions → Release → Run workflow** 手动发起一个新的 run；不要在旧 run 上点 Re-run，因为旧 run 的 `github.sha` 可能不是版本提交，会导致 tag 指错 commit。
 
 ## 本地 npm 认证
 
@@ -201,7 +197,7 @@ export NPM_CONFIG_CACHE=/tmp/arvin-npm-cache
 
 ## 本地手动发版（备用）
 
-排查问题或自动化暂时不可用时，可以手动走完整流程。**先到仓库 Settings 把 `RELEASE_AUTOMATION_ENABLED` 设为 `false`**，避免和 Actions 同时运行。
+排查问题或自动化暂时不可用时，可以手动走完整流程。**先把仓库变量 `RELEASE_AUTOMATION_ENABLED` 设为 `false`**，避免和 Actions 同时运行；否则 push 版本提交会再次触发自动流程。
 
 ```bash
 pnpm install --frozen-lockfile
@@ -237,13 +233,15 @@ pnpm exec changeset publish --from-pack-dir /tmp/arvin-pack
 | 现象 | 原因与处理 |
 | --- | --- |
 | 推送到 `main` 后 Release 所有 job 都 skipped | `RELEASE_AUTOMATION_ENABLED` 还不是 `true`，或触发的不是 `main`。这是首次配置完成前的预期行为。 |
-| Version job 无法创建 PR | 仓库没有开启 **Allow GitHub Actions to create and approve pull requests**。该设置在本仓库已经开启。 |
+| 发现旧的 `Version Packages` PR 或 `changeset-release/main` 分支 | 这是旧流程遗留，新流程不再使用。确认新流程已发布成功后，关闭该 PR 并删除远程分支即可。 |
+| 推送到 `main` 后只看到第一个 Release run，还没有新版本 | 有新 changeset 时第一个 run 只提交版本并 `workflow_dispatch` 第二个 run，等第二个 run 完成。若没有第二个 run，检查 job 是否有 `actions: write` 以及 `Queue publish run for the version commit` 步骤日志。 |
+| 第一个 run 推送了版本提交，但发布 run 失败 | 修复后在 **Actions → Release → Run workflow** 手动发起新 run（或推送任意新提交）。不要对旧 push run 直接 Re-run。 |
 | npm 报 `E403 ... Two-factor authentication or granular access token with bypass 2fa enabled is required` | 本地手动发布时未启用 2FA，或 Token 没有 Bypass 2FA 权限。按“本地 npm 认证”处理。CI 使用仓库 secret `NPM_TOKEN`，其权限要求相同。 |
 | npm 报 `E401` / `E403` / `ENEEDAUTH`（CI） | 检查仓库 secret `NPM_TOKEN` 是否存在、是否过期、对应 npm 账号是否有 `@arvin-studio` 发布权限，以及开启 2FA 时 Token 是否有免 2FA 发布权限。更新 secret 后重新运行 Release；不要把 Token 输出到日志。 |
 | `EOTP: This operation requires a one-time password` | 本地发布缺少动态验证码。用 `pnpm exec changeset publish --otp=<当前验证码>`，或改用 Bypass 2FA Token。 |
 | `pnpm install --frozen-lockfile` 在版本更新后失败 | 不要在升级版本后手工改 `package.json` 而不更新锁文件。使用 `pnpm version:packages`（已包含锁文件更新），然后重新提交。 |
 | `403 ... You cannot publish over the previously published versions` | 该版本已经发布过。先用 `npm view` 确认；不要通过手工改版本号绕过，重新走 changeset。 |
-| 发布成功但没看到 tag | 自动发布时检查 publish job 是否有 `contents: write`。手动发布时检查 `git tag --list`，必要时执行 `pnpm exec changeset git-tag` 再推送 tag。 |
+| 发布成功但没看到 tag | 自动发布时检查 release job 是否有 `contents: write`，并确认完成发布的是第二个 Release run。手动发布时检查 `git tag --list`，必要时执行 `pnpm exec changeset git-tag` 再推送 tag。 |
 
 发布结束后可以清理本机的临时认证文件和环境变量：
 
