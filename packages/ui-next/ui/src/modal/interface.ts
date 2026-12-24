@@ -85,6 +85,8 @@ interface ModalCommonProps extends Omit<
       }) => any)
     | VueNode;
   styles?: ModalStylesType;
+  /** Whether the modal can be dragged by its title area. Default is false. */
+  draggable?: boolean;
 }
 
 type getContainerFunc = () => HTMLElement;

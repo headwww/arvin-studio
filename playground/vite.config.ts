@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
 import { defineConfig } from 'vite';
@@ -5,6 +7,17 @@ import { lazyImport, VxeResolver } from 'vite-plugin-lazy-import';
 import { tsxResolveTypes } from 'vite-plugin-tsx-resolve-types';
 
 export default defineConfig({
+  resolve: {
+    alias: [
+      // 开发期直引源码，避免 dist 产物的 ESM 循环依赖初始化顺序问题。
+      {
+        find: /^@arvin-studio\/ui$/,
+        replacement: fileURLToPath(
+          new URL('../packages/ui-next/ui/src/index.ts', import.meta.url),
+        ),
+      },
+    ],
+  },
   plugins: [
     lazyImport({
       resolvers: [

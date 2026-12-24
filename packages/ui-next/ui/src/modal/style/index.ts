@@ -331,6 +331,22 @@ const genModalStyle: GenerateStyle<ModalToken> = (token) => {
           borderBottom: token.headerBorderBottom,
         },
 
+        [`&${componentCls}-draggable`]: {
+          [`${componentCls}-header, ${componentCls}-confirm-title`]: {
+            cursor: 'move',
+            touchAction: 'none',
+            userSelect: 'none',
+          },
+        },
+
+        [`&${componentCls}-dragging`]: {
+          cursor: 'grabbing',
+          userSelect: 'none',
+          [`${componentCls}-header, ${componentCls}-confirm-title`]: {
+            cursor: 'grabbing',
+          },
+        },
+
         [`${componentCls}-body`]: {
           fontSize: token.fontSize,
           lineHeight: token.lineHeight,

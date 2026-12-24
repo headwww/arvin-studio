@@ -12,7 +12,7 @@ import type {
   MousePosition,
 } from './interface';
 
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, shallowRef } from 'vue';
 
 import { Dialog, getTransitionName } from '@arvin-studio/headless';
 import { CloseOutlined } from '@arvin-studio/icons';
@@ -42,6 +42,7 @@ import Skeleton from '../skeleton';
 import { usePanelRef } from '../watermark/context';
 import { Footer, renderCloseIcon } from './shared';
 import useStyle from './style';
+import { useModalDrag } from './useModalDrag';
 
 let mousePosition: MousePosition;
 
@@ -291,8 +292,10 @@ const Modal = defineComponent<
       () =>
         `.${prefixCls.value}-${modalRenderRef.value ? 'render' : 'container'}`,
     );
+    const dragPanelRef = shallowRef<HTMLElement | null>(null);
     const innerPanelRef = usePanelRef(panelSelector);
     const mergedPanelRef = (instance: any) => {
+      dragPanelRef.value = instance ?? null;
       innerPanelRef(instance);
       const panelRef = panelRefRef?.value;
       if (typeof panelRef === 'function') {
@@ -301,6 +304,19 @@ const Modal = defineComponent<
         (panelRef as any).value = instance;
       }
     };
+
+    const { offset: dragOffset, dragging } = useModalDrag({
+      enabled: computed(() => Boolean(props.draggable)),
+      open: computed(() => Boolean(props.open)),
+      prefixCls,
+      panel: dragPanelRef,
+    });
+
+    const dragStyle = computed<CSSProperties>(() => {
+      const { x, y } = dragOffset.value;
+      return x !== 0 || y !== 0 ? { translate: `${x}px ${y}px` } : {};
+    });
+
     return () => {
       const {
         wrapClassName,
@@ -406,6 +422,7 @@ const Modal = defineComponent<
           'focusTriggerAfterClose',
           'panelRef',
           'focusable',
+          'draggable',
           '_semanticOmit',
           '_renderSemanticContent',
         ] as any,
@@ -438,6 +455,10 @@ const Modal = defineComponent<
         hashId.value,
         contextClassName.value,
         className,
+        {
+          [`${prefixCls.value}-draggable`]: props.draggable,
+          [`${prefixCls.value}-dragging`]: dragging.value,
+        },
       );
       const mergedRootClassName = clsx(
         hashId.value,
@@ -491,6 +512,7 @@ const Modal = defineComponent<
                 ...contextStyle.value,
                 ...responsiveWidthVars.value,
                 ...attrStyle,
+                ...dragStyle.value,
               }}
               styles={dialogStyles}
               title={titleNode}

@@ -62,6 +62,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: 'Button 按钮' },
       },
       {
+        path: 'modal',
+        name: 'ComponentModal',
+        component: () => import('../views/components/ModalView.vue'),
+        meta: { title: 'Modal 模态框' },
+      },
+      {
         path: 'scrollbar',
         name: 'ComponentScrollbar',
         component: () => import('../views/components/ScrollbarView.vue'),
