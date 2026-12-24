@@ -1,5 +1,13 @@
 # @arvin-studio/icons
 
+## 1.0.3
+
+### Patch Changes
+
+- @arvin-studio/icons-svg@1.0.3
+  - @arvin-studio/kit@1.0.3
+  - @arvin-studio/headless@1.0.3
+
 ## 1.0.2
 
 ### Patch Changes
