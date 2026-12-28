@@ -1,5 +1,16 @@
 # @arvin-studio/ui
 
+## 1.0.4
+
+### Patch Changes
+
+- 327df20: ArvinStudio默认导出修改
+- @arvin-studio/core@1.0.4
+  - @arvin-studio/icons@1.0.4
+  - @arvin-studio/kit@1.0.4
+  - @arvin-studio/cssinjs@1.0.4
+  - @arvin-studio/headless@1.0.4
+
 ## 1.0.3
 
 ### Patch Changes

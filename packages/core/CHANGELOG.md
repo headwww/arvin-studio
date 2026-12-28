@@ -1,5 +1,11 @@
 # @arvin-studio/core
 
+## 1.0.4
+
+### Patch Changes
+
+- @arvin-studio/kit@1.0.4
+
 ## 1.0.3
 
 ### Patch Changes
