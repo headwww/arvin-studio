@@ -14,8 +14,8 @@ export type {
   AsColumnEmits,
   AsColumnProps,
   AsColumnPropTypes,
-  AsColumnSlotTypes,
   AsColumnSlots,
+  AsColumnSlotTypes,
 } from './types/column';
 export type {
   AsTableConstructor,
@@ -31,7 +31,7 @@ export type {
   AsTablePrivateRef,
   AsTableProps,
   AsTablePropTypes,
-  AsTableSlotTypes,
   AsTableSlots,
+  AsTableSlotTypes,
 } from './types/table';
 export default Table;

@@ -1,6 +1,6 @@
 import type { App, Plugin } from 'vue';
 
-import ArvinStudio from '@arvin-studio/core';
+import { ArvinStudio } from '@arvin-studio/core';
 import { StyleProvider } from '@arvin-studio/cssinjs';
 
 import * as components from './components';
