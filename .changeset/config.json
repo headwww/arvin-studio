@@ -3,17 +3,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "format": false,
-  "fixed": [
-    [
-      "@arvin-studio/core",
-      "@arvin-studio/kit",
-      "@arvin-studio/cssinjs",
-      "@arvin-studio/headless",
-      "@arvin-studio/ui",
-      "@arvin-studio/icons",
-      "@arvin-studio/icons-svg"
-    ]
-  ],
+  "fixed": [],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

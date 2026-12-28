@@ -4,16 +4,16 @@
 
 项目使用 Changesets 3.2.0 与 pnpm 10.33.4，Changesets 配置位于 [.changeset/config.json](../.changeset/config.json)，CI/CD 配置位于 [.github/workflows](../.github/workflows)。
 
-## 当前状态（2026-12-24）
+## 当前状态（2026-12-28）
 
 - GitHub Actions 的 **CI** 已配置好，推送 PR 或 `main` 后会构建并检查打包产物。
 - **Release** 工作流也已配置好，仓库变量 `RELEASE_AUTOMATION_ENABLED` 已设为 `true`。从 2026-12-24 起，流程全自动消费 changeset、提交版本并发布，**不再创建或等待 Version Packages PR，也不需要在 GitHub 上审批或合并版本 PR**。
-- npm 上 7 个发布包的最新版本为 `1.0.3`。2026-12-24 已通过无 Version PR 的全自动流程完成 `1.0.3` 发布：第一个 Release run 提交 `Version Packages` 并通过 `workflow_dispatch` 启动第二个 run，第二个 run 成功发布 7 个包到 npm，并生成 7 个 git tag 和 GitHub Release。
+- npm 上 7 个发布包的最新版本为 `1.0.4`（registry 传播可能短暂延迟，以 `npm view` 为准）。2026-12-24 起已通过无 Version PR 的全自动流程完成 `1.0.3`、`1.0.4` 发布。
 - 自动发布当前使用仓库 Actions secret **`NPM_TOKEN`**：`publish` job 将 secret 注入为 `NODE_AUTH_TOKEN`，并由 `actions/setup-node` 的 `registry-url` 写入 npm 认证配置。Trusted Publisher 不再是当前流程的前置条件。
 
 ## 发布范围
 
-以下 7 个包属于同一个固定版本组，**任意一个包需要发版时，整组会统一到同一个版本**：
+以下 7 个包独立管理版本，不配置 `fixed` / `linked`；只为实际需要发版的包添加 changeset，不会把 7 个包一起强制升版本：
 
 | 包名                      | 目录                        |
 | ------------------------- | --------------------------- |
@@ -26,6 +26,23 @@
 | `@arvin-studio/icons-svg` | `packages/icons/icons-svg`  |
 
 根包、`playground` 和 `infra/**` 都是私有包，不参与版本升级，也不会发布到 npm。
+
+### 版本联动规则
+
+- 只改 `@arvin-studio/ui` 时，只为 `@arvin-studio/ui` 添加 changeset，**只有它会升版本**。
+- 7 个公开包之间的内部依赖目前使用 `workspace:*`。Changesets 会把该范围按依赖包的当前版本处理；被依赖包升级后，依赖它的包会自动至少升一个 patch。当前自动联动如下：
+
+| 添加 changeset 的包 | 会自动连带升版本的依赖方 |
+| --- | --- |
+| `@arvin-studio/ui` | 无 |
+| `@arvin-studio/core` | `@arvin-studio/ui` |
+| `@arvin-studio/cssinjs` | `@arvin-studio/ui` |
+| `@arvin-studio/icons` | `@arvin-studio/ui` |
+| `@arvin-studio/headless` | `@arvin-studio/cssinjs`、`@arvin-studio/icons`、`@arvin-studio/ui` |
+| `@arvin-studio/icons-svg` | `@arvin-studio/icons`、`@arvin-studio/ui` |
+| `@arvin-studio/kit` | `@arvin-studio/core`、`@arvin-studio/cssinjs`、`@arvin-studio/headless`、`@arvin-studio/icons`、`@arvin-studio/ui` |
+
+如果希望依赖范围兼容的升级不再连带升包，可以把内部依赖从 `workspace:*` 改为 `workspace:^`；当前没有改动，以免影响现有发布语义。
 
 ## 常用命令
 
@@ -55,7 +72,7 @@
 
 仅在推送 `main` 或手动触发，并且 `RELEASE_AUTOMATION_ENABLED == 'true'` 时执行：
 
-- **有未消费的 changeset**：第一个 run 只负责运行 `pnpm version:packages`，更新 7 个包的版本、`CHANGELOG.md`、内部依赖和 `pnpm-lock.yaml`；`pnpm verify` 通过后以 `github-actions[bot]` 身份提交并推送 `Version Packages` 到 `main`。它不会在这个 run 里发布。
+- **有未消费的 changeset**：第一个 run 只负责运行 `pnpm version:packages`，更新 Release Plan 中包的版本、`CHANGELOG.md`、必要时的内部依赖范围和 `pnpm-lock.yaml`；`pnpm verify` 通过后以 `github-actions[bot]` 身份提交并推送 `Version Packages` 到 `main`。它不会在这个 run 里发布。
 - **发布版本**：`GITHUB_TOKEN` 推送的提交不会自动触发新 workflow，因此第一个 run 通过 `workflow_dispatch` 再启动一个 `Release`。新 run 的 `github.sha` 就是刚推送的版本提交：`changesets/action/select-mode@v2` 选出 publish 模式，`changesets/action/pack@v2` 构建并打包，`changesets/action/publish@v2` 用 `NPM_TOKEN` 发布到 npm，并创建指向版本提交的 git tag 和 GitHub Release。
 - **没有 changeset、也没有待发布版本**：构建校验后 `Select release mode` 返回 none，流程正常退出。
 
@@ -70,7 +87,7 @@
 - [x] 旧 Version Packages PR 流程已废弃；全自动流程不需要开启 **Allow GitHub Actions to create and approve pull requests**。
 - [x] Release 工作流已经加入仓库，并将 `RELEASE_AUTOMATION_ENABLED` 设为 `true`。
 - [x] 已在仓库 **Settings → Secrets and variables → Actions → Secrets** 中添加 `NPM_TOKEN`。
-- [x] 已通过 `1.0.2` 自动发布验证 `NPM_TOKEN` 可用，并在 `1.0.3` 的全自动发布流程中再次验证；请按 Token 有效期及时轮换。
+- [x] 已通过 `1.0.2` 自动发布验证 `NPM_TOKEN` 可用，并在 `1.0.3`、`1.0.4` 的全自动发布流程中再次验证；请按 Token 有效期及时轮换。
 
 ### npm 认证：NPM_TOKEN
 
@@ -78,9 +95,9 @@
 
 1. 在 `actions/setup-node` 中设置 `registry-url: https://registry.npmjs.org`；
 2. 在 job 环境变量里将 `${{ secrets.NPM_TOKEN }}` 注入为 `NODE_AUTH_TOKEN`；
-3. 由 `changesets/action/publish@v2` 调用 pnpm 发布 7 个包。
+3. 由 `changesets/action/publish@v2` 调用 pnpm 发布 Release Plan 中的包。
 
-`publish` job 不再需要 `id-token: write`，也不再依赖 Trusted Publisher。`NPM_TOKEN` 必须能代表有权限的 npm 账号发布 `@arvin-studio/*` 这 7 个包。如果该 npm 账号启用了发布时的 2FA，Token 还需要具备对应的免 2FA 发布权限；请按 npm 当前政策创建和轮换 Token。
+`publish` job 不再需要 `id-token: write`，也不再依赖 Trusted Publisher。`NPM_TOKEN` 必须能代表有权限的 npm 账号发布 `@arvin-studio` scope 下的这 7 个包。如果该 npm 账号启用了发布时的 2FA，Token 还需要具备对应的免 2FA 发布权限；请按 npm 当前政策创建和轮换 Token。
 
 **不要把 Token 写进代码、`.npmrc`、提交记录或 Issue**。如果 Token 已暴露，立即到 npm 的 **Access Tokens** 页面撤销并重新生成，然后到 GitHub 更新 `NPM_TOKEN` secret，不需要修改工作流。
 
@@ -100,7 +117,7 @@
 pnpm changeset
 ```
 
-按提示选择本次受影响的包和版本级别（`patch` / `minor` / `major`）并填写变更说明。项目使用 fixed 组，**只选一个包即可，发版时会带动全部 7 个包统一到同一个版本**。
+按提示选择本次实际需要发布的包和版本级别（`patch` / `minor` / `major`）并填写变更说明。只改 `@arvin-studio/ui` 时就只选择它，其他不受影响且没有依赖它的包不会发版。改动的是被其他包依赖的底层包时，Changesets 会按上面的“版本联动规则”自动连带升级依赖方。
 
 如果本次不涉及发布，可以运行 `pnpm exec changeset --empty`，或者跳过这一步。
 
@@ -114,7 +131,7 @@ git push origin main
 
 推送到 `main` 后，Release 自动完成：
 
-1. 消费 `.changeset/*.md`，把 7 个包的版本、`CHANGELOG.md`、内部依赖范围和 `pnpm-lock.yaml` 更新到同一版本；
+1. 消费 `.changeset/*.md`，只升级 Release Plan 中需要发布的包，并更新对应 `CHANGELOG.md`、必要时的内部依赖范围和 `pnpm-lock.yaml`；
 2. `pnpm verify`，提交并推送 `Version Packages` 到 `main`；
 3. 自动发起新的 Release run，构建并打包，用 `NPM_TOKEN` 发布到 npm，然后创建 tag 和 GitHub Release。
 
@@ -131,7 +148,7 @@ done
 git ls-remote --tags origin | grep "$VERSION"
 ```
 
-7 个包都应输出同一个版本号，git tag 和 GitHub Release 也应存在。如果发布偏晚，等到第二个 Release run 完成后再查。如果工作流失败，修好原因（例如更新 `NPM_TOKEN` secret）后，到 **Actions → Release → Run workflow** 手动发起一个新的 run；不要在旧 run 上点 Re-run，因为旧 run 的 `github.sha` 可能不是版本提交，会导致 tag 指错 commit。
+应只有 Release Plan 中的包输出对应版本号；其他包仍保持原版本（独立版本后不再要求 7 个包版本一致）。实际发布的包都应有对应 git tag 和 GitHub Release。如果发布偏晚，等到第二个 Release run 完成后再查。如果工作流失败，修好原因（例如更新 `NPM_TOKEN` secret）后，到 **Actions → Release → Run workflow** 手动发起一个新的 run；不要在旧 run 上点 Re-run，因为旧 run 的 `github.sha` 可能不是版本提交，会导致 tag 指错 commit。
 
 ## 本地 npm 认证
 

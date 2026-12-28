@@ -4,10 +4,10 @@
 
 ## 规则
 
-- 固定版本组：`core`、`kit`、`cssinjs`、`headless`、`ui`、`icons`、`icons-svg`。其中任一包升级，整组 7 个包统一到相同版本。
+- 独立版本：7 个公开包不配置 `fixed` / `linked`。只为实际需要发版的包添加 changeset；例如只改 `@arvin-studio/ui` 时只升 `@arvin-studio/ui`。底层包升级时，依赖它的包会自动连带升版本（详见发布指南中的“版本联动规则”）。
 - 根包、`playground` 和 `infra/**` 不参与版本号和发布；`privatePackages` 默认不版本化、不打 tag。
-- 内网包依赖继续写 `workspace:*`，由 Changesets 在 `version` 阶段改写为实际版本范围。
-- 新增可发布包时，先确认 `publishConfig.access`，再把它加入上面的 `fixed` 组（如适用）。
+- 内部包依赖继续写 `workspace:*`；Changesets 在 `version` 阶段保留它，发布打包时由 pnpm 解析为对应包的当前版本。
+- 新增可发布包时，先确认 `publishConfig.access`，并确认它的发布范围和依赖方；只有确实需要强制同步版本时才加入 `fixed` 组（当前不使用）。
 
 ## 日常流程
 
