@@ -8,6 +8,7 @@ import type {
   AsTablePrivateMethods,
 } from './types/table';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import AsKit, {
   isArray,
   isBoolean,
@@ -18,7 +19,6 @@ import AsKit, {
   uniqueId,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '..';
 import { isPx } from '../_util/dom';
 import useLog from '../_util/logger';
 import { isEnableConf, toFilters } from './util';

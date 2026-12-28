@@ -6,6 +6,7 @@ import type {
 
 import { nextTick } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import {
   each,
   eachTree,
@@ -18,7 +19,6 @@ import {
   toNumber,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '../../..';
 import { scrollToView } from '../../../_util/dom';
 import useLog from '../../../_util/logger';
 import { eqEmptyValue, getRowid, handleFieldOrColumn } from '../../util';

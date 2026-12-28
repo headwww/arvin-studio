@@ -19,9 +19,9 @@ import {
   ref,
 } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { clsx, eqNull, isBoolean, isFunction } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '..';
 import { getPropClass, updateCellTitle } from '../_util/dom';
 import { getSlotVNs } from '../_util/vn';
 import enUS from '../locale/en_US';

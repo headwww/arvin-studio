@@ -18,9 +18,9 @@ import {
   ref,
 } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { isBoolean, isFunction } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '..';
 import { getPropClass, updateCellTitle } from '../_util/dom';
 import { getCalcHeight, getDefaultConfig } from './util';
 

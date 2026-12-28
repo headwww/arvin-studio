@@ -39,6 +39,7 @@ import {
   watch,
 } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import {
   StopOutlined,
   SubnodeOutlined,
@@ -91,7 +92,6 @@ import {
   uniqueId,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio, message, SharedTooltip } from '..';
 import {
   clearColAnimate,
   clearRowAnimate,
@@ -124,8 +124,10 @@ import { useSize } from '../config-provider/hooks/useSize';
 import { useLocaleContext } from '../locale';
 import enUS from '../locale/en_US';
 import useLocale from '../locale/useLocale';
+import message from '../message';
 import Spin from '../spin';
 import { genCssVar } from '../theme/util/genStyleUtils';
+import SharedTooltip from '../tooltip/SharedTooltip';
 import { getLastZIndex, nextZIndex } from '../tooltip/util';
 import version from '../version';
 import TableBodyComponent from './body';

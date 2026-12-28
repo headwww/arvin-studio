@@ -7,9 +7,9 @@ import type { TableCustomMethods, TableCustomPrivateMethods } from './custom';
 
 import { nextTick } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { eachTree, orderBy, toArrayTree } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '../../..';
 import { toCssUnit } from '../../../_util/dom';
 import { getColumnList } from '../../util';
 

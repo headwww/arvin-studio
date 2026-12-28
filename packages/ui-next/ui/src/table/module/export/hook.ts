@@ -5,6 +5,7 @@ import type {
 } from '../../types/table';
 import type { TableExportMethods } from './export';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import {
   eachTree,
   includes,
@@ -17,7 +18,6 @@ import {
   toNumber,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '../../..';
 import enUS from '../../../locale/en_US';
 import useLocale from '../../../locale/useLocale';
 import { formatText, getCellValue } from '../../util';

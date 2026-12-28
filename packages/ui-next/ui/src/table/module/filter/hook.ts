@@ -4,9 +4,9 @@ import type { TableFilterMethods, TableFilterPrivateMethods } from './filter';
 
 import { nextTick } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { clone } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '../../..';
 import { triggerEvent } from '../../../_util/dom';
 import {
   getRefElem,

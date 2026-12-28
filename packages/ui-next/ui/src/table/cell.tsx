@@ -9,6 +9,7 @@ import type {
 
 import { createCommentVNode, h, isVNode } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import {
   CaretDownOutlined,
   CaretRightOutlined,
@@ -23,7 +24,8 @@ import {
 } from '@arvin-studio/icons';
 import { eqNull, get, isArray, isString } from '@arvin-studio/kit';
 
-import { ArvinStudio, Checkbox, Radio } from '..';
+import Checkbox from '../checkbox';
+import Radio from '../radio';
 import { updateCellTitle } from '../_util/dom';
 import { getSlotVNs } from '../_util/vn';
 import {

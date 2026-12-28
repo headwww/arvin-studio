@@ -4,7 +4,9 @@ import type { AsTableConstructor } from '../../types/table';
 
 import { computed, defineComponent, inject } from 'vue';
 
-import { Button, Modal, Select } from '../../..';
+import Button from '../../../button';
+import Modal from '../../../modal';
+import Select from '../../../select';
 import enUS from '../../../locale/en_US';
 import useLocale from '../../../locale/useLocale';
 

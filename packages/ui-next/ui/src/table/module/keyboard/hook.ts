@@ -1,9 +1,9 @@
 import type { AsTableDefines } from '../../types/table';
 import type { TableKeyboardPrivateMethods } from './keyboard';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { findTree } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '../../..';
 import {
   addClass,
   getAbsolutePos,

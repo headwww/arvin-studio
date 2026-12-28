@@ -1,4 +1,4 @@
-import { ArvinStudio } from '../../..';
+import { ArvinStudio } from '@arvin-studio/core';
 import { createGanttChartExtension } from './gantt-chart';
 
 // TODO 还没有review这个插件实现的逻辑

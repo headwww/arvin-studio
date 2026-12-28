@@ -45,6 +45,7 @@ import {
   watch,
 } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { LeftOutlined, RightOutlined } from '@arvin-studio/icons';
 import {
   assign,
@@ -70,7 +71,6 @@ import {
   uniqueId,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio, Pagination, SharedTooltip, Table } from '..';
 import {
   addClass,
   getDomNode,
@@ -84,12 +84,15 @@ import useLog from '../_util/logger';
 import { getSlotVNs } from '../_util/vn';
 import { useComponentBaseConfig } from '../config-provider/context';
 import { useSize } from '../config-provider/hooks/useSize';
+import Pagination from '../pagination';
+import Table from '../table';
 import {
   formatText,
   getDefaultConfig,
   hasEnableConf,
   isEnableConf,
 } from '../table/util';
+import SharedTooltip from '../tooltip/SharedTooltip';
 import { getLastZIndex, nextZIndex } from '../tooltip/util';
 import { config } from './config';
 import GanttViewComponent from './gantt-view';

@@ -19,12 +19,14 @@ import {
   ref,
 } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { isBoolean, uniqueId } from '@arvin-studio/kit';
 
-import { ArvinStudio, Button, Checkbox, CheckboxGroup } from '../../..';
 import { toCssUnit } from '../../../_util/dom';
 import useLog from '../../../_util/logger';
 import { getSlotVNs } from '../../../_util/vn';
+import Button from '../../../button';
+import Checkbox, { CheckboxGroup } from '../../../checkbox';
 import enUS from '../../../locale/en_US';
 import useLocale from '../../../locale/useLocale';
 import PositionPopup from '../../../position-popup';

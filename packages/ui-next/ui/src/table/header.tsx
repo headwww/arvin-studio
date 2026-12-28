@@ -20,9 +20,9 @@ import {
   watch,
 } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { eachTree, eqNull, isBoolean, isFunction } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '..';
 import { getSlotVNs } from '../_util/vn';
 import {
   convertHeaderColumnToRows,

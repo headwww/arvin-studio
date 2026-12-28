@@ -9,7 +9,11 @@ import { computed, defineComponent, inject } from 'vue';
 
 import { eachTree, searchTree } from '@arvin-studio/kit';
 
-import { Button, Checkbox, Input, Modal, Select } from '../../..';
+import Button from '../../../button';
+import Checkbox from '../../../checkbox';
+import Input from '../../../input';
+import Modal from '../../../modal';
+import Select from '../../../select';
 import enUS from '../../../locale/en_US';
 import useLocale from '../../../locale/useLocale';
 import { formatText } from '../../util';

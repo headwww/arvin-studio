@@ -29,14 +29,12 @@ import {
 } from '@arvin-studio/icons';
 import { eachTree, findTree } from '@arvin-studio/kit';
 
-import {
-  Button,
-  Checkbox,
-  Drawer,
-  InputNumber,
-  Modal,
-  RadioGroup,
-} from '../../..';
+import Button from '../../../button';
+import Checkbox from '../../../checkbox';
+import Drawer from '../../../drawer';
+import InputNumber from '../../../input-number';
+import Modal from '../../../modal';
+import { RadioGroup } from '../../../radio';
 import { getSlotVNs } from '../../../_util/vn';
 import enUS from '../../../locale/en_US';
 import useLocale from '../../../locale/useLocale';

@@ -31,6 +31,7 @@ import {
   watch,
 } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import {
   arrayEach,
   assign,
@@ -56,7 +57,6 @@ import {
   uniqueId,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '..';
 import {
   addClass,
   hasClass,

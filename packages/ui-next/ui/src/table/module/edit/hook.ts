@@ -3,6 +3,7 @@ import type { TableEditMethods, TableEditPrivateMethods } from './edit';
 
 import { nextTick, reactive } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import {
   browse,
   eachTree,
@@ -16,7 +17,6 @@ import {
   toArrayTree,
 } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '../../..';
 import { addClass, removeClass } from '../../../_util/dom';
 import useLog from '../../../_util/logger';
 import enUS from '../../../locale/en_US';

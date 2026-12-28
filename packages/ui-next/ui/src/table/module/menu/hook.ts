@@ -3,9 +3,9 @@ import type { TableMenuMethods, TableMenuPrivateMethods } from './menu';
 
 import { nextTick } from 'vue';
 
+import { ArvinStudio } from '@arvin-studio/core';
 import { findIndexOf } from '@arvin-studio/kit';
 
-import { ArvinStudio } from '../../..';
 import {
   getAbsolutePos,
   getDomNode,
