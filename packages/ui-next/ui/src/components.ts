@@ -573,3 +573,36 @@ export type {
 } from './upload';
 export { default as Watermark } from './watermark';
 export type { WatermarkProps } from './watermark';
+export {
+  createWorkbenchEventBus,
+  default as Workbench,
+  useWorkbench,
+  workbenchEnUS,
+  workbenchZhCN,
+} from './workbench';
+export type {
+  CenterWidgetConfig,
+  CenterWidgetProps,
+  FocusableConfig,
+  InteractionWidgetAlign,
+  InteractionWidgetConfig,
+  InteractionWidgetProps,
+  ISkeleton,
+  IWidget,
+  MenuItemConfig,
+  PanelWidgetConfig,
+  PanelWidgetProps,
+  SkeletonConfig,
+  SkeletonState,
+  TitleContent,
+  ViewMode,
+  WidgetBaseConfig,
+  WorkbenchArea,
+  WorkbenchContent,
+  WorkbenchController,
+  WorkbenchEventBus,
+  WorkbenchLocale,
+  WorkbenchOptions,
+  WorkbenchProps,
+  WorkbenchWidgetType,
+} from './workbench';

@@ -12,6 +12,7 @@ import type { TimePickerLocale } from '../time-picker';
 import type { TourLocale } from '../tour';
 import type { TransferLocale } from '../transfer';
 import type { UploadLocale } from '../upload/interface.ts';
+import type { WorkbenchLocale } from '../workbench/types';
 
 import {
   computed,
@@ -87,6 +88,7 @@ export interface Locale {
   Tour?: TourLocale;
   Transfer?: TransferLocale;
   Upload?: UploadLocale;
+  Workbench?: WorkbenchLocale;
 }
 export function useLocaleProvider(props: LocaleContext) {
   provide(LocaleContextKey, props);

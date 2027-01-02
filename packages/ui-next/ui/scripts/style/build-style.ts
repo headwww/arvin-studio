@@ -30,6 +30,8 @@ const ComponentCustomizeRender: Record<string, RenderFn> = {
     ]),
   Dropdown: (Dropdown) =>
     h(Dropdown, { menu: { items: [] } }, { default: () => h('div') }),
+  Workbench: (Workbench) =>
+    h(Workbench, { controller: (as_ui as any).useWorkbench() }),
   Menu: (Menu) => h(Menu, { items: [] }),
   QRCode: (QRCode) => h(QRCode, { value: 'langtong' }),
   Tree: (Tree) => h(Tree, { treeData: [] }),

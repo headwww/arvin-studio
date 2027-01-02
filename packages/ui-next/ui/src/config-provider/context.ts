@@ -702,6 +702,7 @@ export interface ConfigComponentProps {
   space?: SpaceConfig;
   spin?: SpinConfig;
   splitter?: SplitterConfig;
+  workbench?: ComponentStyleConfig;
   statistic?: StatisticConfig;
   steps?: StepsConfig;
   switch?: SwitchStyleConfig;

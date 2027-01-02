@@ -67,6 +67,7 @@ import type { ComponentToken as TreeSelectComponentToken } from '../../tree-sele
 import type { ComponentToken as TreeComponentToken } from '../../tree/style';
 import type { ComponentToken as TypographyComponentToken } from '../../typography/style';
 import type { ComponentToken as UploadComponentToken } from '../../upload/style';
+import type { ComponentToken as WorkbenchComponentToken } from '../../workbench/style';
 export interface ComponentTokenMap {
   Affix?: AffixComponentToken;
   Alert?: AlertComponentToken;
@@ -137,6 +138,7 @@ export interface ComponentTokenMap {
   TreeSelect?: TreeSelectComponentToken;
   Typography?: TypographyComponentToken;
   Upload?: UploadComponentToken;
+  Workbench?: WorkbenchComponentToken;
   /** @private Internal TS definition. Do not use. */
   Wave?: WaveToken;
 }

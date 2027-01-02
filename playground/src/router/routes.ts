@@ -62,6 +62,18 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: 'Button 按钮' },
       },
       {
+        path: 'password',
+        name: 'ComponentPassword',
+        component: () => import('../views/components/PasswordView.vue'),
+        meta: { title: 'Password 密码输入框' },
+      },
+      {
+        path: 'workbench',
+        name: 'ComponentWorkbench',
+        component: () => import('../views/components/WorkbenchView.vue'),
+        meta: { title: 'Workbench 工作台' },
+      },
+      {
         path: 'modal',
         name: 'ComponentModal',
         component: () => import('../views/components/ModalView.vue'),

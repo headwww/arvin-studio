@@ -1,0 +1,20 @@
+export const WORKBENCH_DEFAULT_LEFT_WIDTH = 340;
+export const WORKBENCH_DEFAULT_RIGHT_WIDTH = 340;
+export const WORKBENCH_DEFAULT_BOTTOM_HEIGHT = 300;
+
+export const WORKBENCH_MIN_SIDE_WIDTH = 160;
+export const WORKBENCH_MAX_SIDE_WIDTH = 600;
+export const WORKBENCH_MIN_BOTTOM_HEIGHT = 80;
+export const WORKBENCH_MAX_BOTTOM_HEIGHT = 600;
+
+export const WORKBENCH_MIN_SPLIT_RATIO = 0.15;
+export const WORKBENCH_MAX_SPLIT_RATIO = 0.85;
+export const WORKBENCH_DEFAULT_SPLIT_RATIO = 0.5;
+
+export const WORKBENCH_STATE_DEBOUNCE = 300;
+
+export const WORKBENCH_VIEW_MODES = [
+  'DockPinned',
+  'DockUnpinned',
+  'Undock',
+] as const;

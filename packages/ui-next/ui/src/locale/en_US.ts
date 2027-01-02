@@ -269,6 +269,18 @@ const localeValues: Locale = {
     singleColor: 'Single',
     gradientColor: 'Gradient',
   },
+  Workbench: {
+    panel: {
+      viewMode: 'View Mode',
+      dockPinned: 'Dock Pinned',
+      dockUnpinned: 'Dock Unpinned',
+      undock: 'Undock',
+      help: 'Help',
+      more: 'More',
+      minimize: 'Minimize',
+    },
+    widgetError: 'Component "{name}" crashed',
+  },
 };
 
 export default localeValues;
