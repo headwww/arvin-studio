@@ -1,5 +1,11 @@
 # @arvin-studio/ui
 
+## 1.0.6
+
+### Patch Changes
+
+- 6f9079c: 新增workbench组件
+
 ## 1.0.5
 
 ### Patch Changes
